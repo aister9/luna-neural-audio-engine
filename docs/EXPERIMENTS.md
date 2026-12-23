@@ -89,6 +89,7 @@ On an unseen pitch (`runs/instrument_1000/comparison.png`, made with seed 0):
 
 - FourierKAN's loudness flutters irregularly through the note.
 - The MLP is smooth and closest overall.
+- SIREN is smooth while the note is held, but swells again after note-off instead of fading.
 - **No model reproduced the attack.** All start near full level instead of rising.
 
 Nobody has compared the WAV files by ear yet.
