@@ -199,6 +199,13 @@ class Batch:
 class NoteDataset:
     """All notes in RAM (about 150 MB). Batches are a pure function of (seed, step)."""
 
+    all_notes = False  # True once `use_all_notes` ran
+
+    def use_all_notes(self) -> None:
+        """Train on every split. The other splits stay, but no longer measure generalisation."""
+        self.splits["train"] = [note for notes in self.splits.values() for note in notes]
+        self.all_notes = True
+
     def __init__(self, root: str | Path, val_velocities: tuple[int, ...] = ()) -> None:
         """Training notes at any of `val_velocities` move to the validation split."""
         manifest = json.loads((Path(root) / "manifest.json").read_text(encoding="utf-8"))

@@ -107,7 +107,12 @@ class RecordedDataset(NoteDataset):
         return Batch(segment, audio.to(device), target, frames("reliable"))
 
 
-def load_dataset(path: str, val_velocities: tuple[int, ...] = ()) -> NoteDataset:
+def load_dataset(
+    path: str, val_velocities: tuple[int, ...] = (), all_notes: bool = False
+) -> NoteDataset:
     """A prepared recording (.pt) or a generated synthetic dataset (folder)."""
     kind = RecordedDataset if path.endswith(".pt") else NoteDataset
-    return kind(path, val_velocities)
+    dataset = kind(path, val_velocities)
+    if all_notes:
+        dataset.use_all_notes()
+    return dataset

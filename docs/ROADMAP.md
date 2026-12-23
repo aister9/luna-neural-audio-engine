@@ -7,7 +7,7 @@
 | 2 | FourierKAN, MLP and SIREN; function approximation | Done |
 | 3 | Synthetic instrument dataset | Done |
 | 4 | Neural instrument training | Done except the listening test; MLP best (E4) |
-| 5 | One real instrument (NSynth is the candidate) | First comparison done (E5); noise and listening open |
+| 5 | One real instrument (NSynth is the candidate) | First playable reed trained (E6); short-note release and listening open |
 | 6 | MIDI performance: polyphony, legato, several instruments | Not started |
 | 7 | Real-time C++/CUDA inference | Not started |
 | 8 | Multitrack mixing, then GUI or VST | Out of scope for now |
@@ -38,8 +38,9 @@ Still open: **listen** to `runs/instrument_v3/audio/`. Is the attack audible, do
 3. Done: targets are estimated from audio and checked on synthetic notes.
    Compared in E5: FourierKAN reproduces trained notes best; on unseen notes no model beats a
    blend of neighbours overall.
-   Next: supervise noise bands with the estimates, then listen. A playable instrument can train
-   on every recorded note, which favours accurate storage over predicting unseen notes.
+   E6: noise bands are supervised with the estimates, and FourierKAN is trained on all 214 notes
+   (`configs/reed_play.yaml`).
+   Next: fix the slow release of short notes, which the recordings never contain, then listen.
 4. Hold out velocities as well as pitches. That is where the models differed most.
 
 ## Later

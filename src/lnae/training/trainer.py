@@ -25,6 +25,7 @@ from lnae.training.losses import (
     envelope_loss,
     harmonic_loss,
     multi_resolution_stft_loss,
+    noise_loss,
     spectral_energy_distance,
 )
 from lnae.training.metrics import evaluate
@@ -48,9 +49,12 @@ class TrainConfig:
     # does not model. Recordings of low notes need 512 or more.
     fft_sizes: tuple[int, ...] = FFT_SIZES
     val_velocities: tuple[int, ...] = ()  # moved from training to validation
+    # Train on every note, for an instrument to play. Validation then uses notes seen in training.
+    all_notes: bool = False
     stft_weight: float = 1.0
     harmonic_weight: float = 1.0
     envelope_weight: float = 1.0
+    noise_weight: float = 0.0  # E1 to E5 learned noise only through the audio
     attack_weight: float = 1.0  # envelope-loss weight of the first 100 ms of a note
     onset_fraction: float = 0.0  # share of segments forced to start at the note onset
     lr_schedule: str = "constant"  # or "cosine": decay to zero over `steps`
@@ -86,6 +90,8 @@ def train(
         raise ValueError(f"unknown spectral_loss: {config.spectral_loss!r}")
     if dataset.val_velocities != config.val_velocities:
         raise ValueError("the dataset was loaded with different val_velocities")
+    if dataset.all_notes != config.all_notes:
+        raise ValueError("the dataset was loaded with a different all_notes")
     out.mkdir(parents=True, exist_ok=True)
     model = HarmonicNoiseInstrument(config.model, dataset.synth, config.seed).to(device)
     optimizer = torch.optim.AdamW(
@@ -145,8 +151,11 @@ def train(
                 attack_weights(batch.segment.times(dataset.synth.control_rate), config.attack_weight),
             ),
         }
+        if config.noise_weight:
+            parts["noise"] = noise_loss(params, batch.target)
         loss = (config.stft_weight * parts["stft"] + config.harmonic_weight * parts["harmonic"]
-                + config.envelope_weight * parts["envelope"])
+                + config.envelope_weight * parts["envelope"]
+                + config.noise_weight * parts.get("noise", 0.0))
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         norm = torch.nn.utils.clip_grad_norm_(model.parameters(), config.grad_clip)

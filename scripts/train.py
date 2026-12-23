@@ -33,7 +33,7 @@ def main() -> None:
     config = dataclasses.replace(config, **{k: v for k, v in overrides.items() if v is not None})
     if args.kind:
         config = dataclasses.replace(config, model=dataclasses.replace(config.model, kind=args.kind))
-    dataset = load_dataset(config.data, config.val_velocities)
+    dataset = load_dataset(config.data, config.val_velocities, config.all_notes)
     result = train(config, dataset, args.out, args.device, args.resume)
     first, last = result["history"][0], result["history"][-1]
     metric = config.spectral_loss

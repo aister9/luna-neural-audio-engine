@@ -10,7 +10,7 @@ from lnae.datasets.recorded import RecordedConfig, RecordedDataset, load_dataset
 from lnae.datasets.synthetic import SyntheticInstrument, note_segment
 from lnae.dsp import SynthConfig, nyquist_mask, synthesize, white_noise
 from lnae.models.instrument import ModelConfig
-from lnae.training.losses import harmonic_loss
+from lnae.training.losses import harmonic_loss, noise_loss
 from lnae.training.metrics import oracle
 from lnae.training.trainer import TrainConfig, train
 
@@ -111,3 +111,22 @@ def test_harmonic_loss_ignores_unreliable_targets() -> None:
     trust = torch.zeros_like(truth.harmonics, dtype=torch.bool)
     assert harmonic_loss(wrong, truth, SYNTH) > 0.1
     assert harmonic_loss(wrong, truth, SYNTH, trust) == 0
+
+
+def test_noise_loss_is_lowest_at_the_target_and_skips_silence() -> None:
+    _, truth = play(60)
+    quiet = dataclasses.replace(truth, noise=truth.noise / 2)
+    assert noise_loss(truth, truth) == 0 and noise_loss(quiet, truth) > 0.1
+    silent = dataclasses.replace(truth, envelope=torch.zeros_like(truth.envelope))
+    assert noise_loss(quiet, silent) == 0
+
+
+def test_all_notes_trains_on_every_split_and_must_match_the_config(prepared, tmp_path: Path) -> None:
+    dataset = load_dataset(str(prepared[0]), all_notes=True)
+    assert len(dataset.splits["train"]) == 11 and len(dataset.splits["val"]) == 2
+    config = TrainConfig(model=ModelConfig(kind="fourier_kan", width=8, hidden_layers=2, order=2), steps=2,
+                         val_every=2, segment_seconds=0.5, fft_sizes=(1024, 512), noise_weight=1.0)
+    with pytest.raises(ValueError, match="all_notes"):
+        train(config, dataset, tmp_path, "cpu")
+    summary = train(dataclasses.replace(config, all_notes=True), dataset, tmp_path, "cpu")
+    assert summary["history"][-1]["noise"] > 0

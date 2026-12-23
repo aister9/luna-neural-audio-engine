@@ -66,6 +66,16 @@ def harmonic_loss(
     return (difference.abs() * mask).sum() / mask.sum().clamp_min(1)
 
 
+def noise_loss(prediction: SynthParams, target: SynthParams) -> Tensor:
+    """L1 between log10 noise bands while the note sounds.
+
+    Near-silent frames are skipped: their targets are divided by a tiny envelope.
+    """
+    mask = (target.envelope.unsqueeze(-1) > 1e-3).expand_as(target.noise)
+    difference = (prediction.noise + 1e-5).log10() - (target.noise + 1e-5).log10()
+    return (difference.abs() * mask).sum() / mask.sum().clamp_min(1)
+
+
 def envelope_loss(
     prediction: SynthParams, target: SynthParams, frame_weights: Tensor | None = None
 ) -> Tensor:

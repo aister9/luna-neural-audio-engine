@@ -376,6 +376,38 @@ were chosen for unseen pitches, not for this, so each model might do better if t
 Limits: one instrument, one tuning seed, 16 validation notes, and targets that are estimates.
 Nobody has compared the audio by ear.
 
+## E6. Direct noise supervision, and a reed to play (Phase 5)
+
+`noise_weight` adds an L1 loss on log noise bands against the estimates, in sounding frames.
+Checked with FourierKAN (E5 settings, 3,000 steps, one seed, E5 splits, last checkpoint):
+
+| Metric | weight 0 | weight 0.3 | weight 1 |
+|---|---|---|---|
+| Noise-band error, trained notes, dB | 6.74 | 3.53 | **3.15** |
+| Noise-band error, unseen pitch, dB | 7.79 | 5.04 | **4.79** |
+| Noise-band error, unseen velocity, dB | 7.37 | 4.61 | **4.32** |
+| Noise level bias, trained notes, dB | -2.53 | -0.48 | **-0.29** |
+| Harmonic error, trained notes, dB | 1.88 | 1.88 | 1.90 |
+| Energy distance, trained notes | **0.320** | 0.324 | 0.327 |
+| Energy distance, validation | **0.807** | 0.821 | 0.828 |
+
+Noise bands are much closer to the estimates and harmonics are unchanged. The overall sound score
+did not improve; the differences are within the seed range of E5. MLP and SIREN were not rerun.
+
+`configs/reed_play.yaml` then trained FourierKAN on all 214 notes for 10,000 steps (one seed,
+471k parameters, 5.6 minutes, 222 MiB). Nothing is held out, so these are reproduction scores:
+
+| | Energy distance | Harmonics, dB | Noise bands, dB | Noise bias, dB | Envelope | Attack |
+|---|---|---|---|---|---|---|
+| Estimates | 0.211 | 0 | 0 | 0 | 0 | 0 |
+| FourierKAN | 0.279 | 1.48 | 2.84 | -0.27 | 0.017 | 0.050 |
+
+No note is worse than 2.8 dB in harmonics; the worst energy distance is 0.458 (pitch 59, velocity 127).
+
+**Short notes release too slowly.** Every recording holds the note for 3 s, so an earlier note-off
+is outside the training data. Mean level change 100 ms after note-off, over 12 notes: -24.5 dB
+after 3 s, -9.0 dB after 1 s, -7.1 dB after 0.3 s, -5.9 dB after 0.15 s. Not fixed yet.
+
 
 ## Limitations
 
@@ -409,6 +441,7 @@ uv run python scripts/compare_v2.py attack   # E3; then tune, edge, final, repor
 uv run python scripts/compare_v3.py tune     # E4; then final, report
 uv run python scripts/prepare_nsynth.py       # Phase 5 data, after downloading NSynth
 uv run python scripts/compare_reed.py tune      # E5; then final, report
+uv run python scripts/train.py --config configs/reed_play.yaml --out runs/reed_play  # E6
 uv run python scripts/diagnose.py             # E4 error analysis; also --checkpoint last
 ```
 
