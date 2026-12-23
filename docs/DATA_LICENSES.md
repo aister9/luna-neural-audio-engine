@@ -12,15 +12,26 @@ checkpoint on data not marked for commercial use.
 
 ## Candidates, not downloaded
 
-License terms below come from the planning notes and general knowledge. **They have not been
-checked against the publishers' pages.** Do that, and get approval, before downloading.
+Get approval before downloading any of these.
 
-| Dataset | License as understood | Commercial checkpoint |
-|---|---|---|
-| NSynth | CC BY 4.0 | Possible with attribution; check the source instruments' rights |
-| Slakh2100 | CC BY 4.0 | Possible with attribution; check the source instruments' rights |
-| MAESTRO | CC BY-NC-SA 4.0 | No |
-| FSD50K, Freesound | Varies per clip | Only clips individually cleared |
+| Dataset | License | Checked at the source | Commercial checkpoint |
+|---|---|---|---|
+| [NSynth](https://magenta.withgoogle.com/datasets/nsynth) | CC BY 4.0 | 2026-12-24 | Not cleared: see below |
+| [Salamander Grand Piano](https://sfzinstruments.github.io/pianos/salamander) | CC BY 3.0 | 2026-12-24, library page | Possible with attribution |
+| [VCSL](https://github.com/sgossner/VCSL) | CC0 | 2026-12-24 | Yes |
+| Slakh2100 | CC BY 4.0 | No | Possible with attribution; check the source instruments' rights |
+| MAESTRO | CC BY-NC-SA 4.0 | No | No |
+| FSD50K, Freesound | Varies per clip | No | Only clips individually cleared |
+
+### NSynth
+
+- Google licenses it under CC BY 4.0: attribute it and cite Engel et al. 2017, arXiv:1704.01279.
+- The notes were rendered from *commercial sample libraries*. The page does not say what those
+  vendors agreed to. Record it as `commercial_use=False` unless that is settled.
+- 305,979 notes, 1,006 instruments, 16 kHz, 4 s each: held 3 s, then 1 s of decay. MIDI pitches
+  21-108; velocities 25, 50, 75, 100, 127, sometimes with the same sound at several velocities.
+- JSON/WAV archives: train 23.8 GB, validation 1.07 GB, test 0.35 GB. Neither small archive
+  shares instruments with train. Validation plus test is 16,774 notes, about 2.2 GB unpacked.
 
 A license to use a VST or SoundFont does not necessarily allow training on its output.
 This is a working record, not legal advice.
