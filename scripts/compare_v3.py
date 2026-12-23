@@ -32,21 +32,21 @@ START = {"fourier_kan": ((2, 4), (2.0, 3.0), (3e-4, 1e-3)),
 Point = tuple  # one value per knob
 
 
-def kan_width(order: int, hidden_layers: int) -> int:
+def kan_width(order: int, hidden_layers: int, outputs: int = 98) -> int:
     """FourierKAN width nearest PARAMETERS; `build_matched` sizes the baselines from it."""
 
     def count(w: int) -> int:
-        edges = 4 * w + (hidden_layers - 1) * w * w + w * 98
-        return 2 * order * edges + hidden_layers * w + 98
+        edges = 4 * w + (hidden_layers - 1) * w * w + w * outputs
+        return 2 * order * edges + hidden_layers * w + outputs
 
     return min(range(4, 3000), key=lambda w: abs(count(w) - PARAMETERS))
 
 
-def settings(kind: str, point: Point) -> Settings:
+def settings(kind: str, point: Point, outputs: int = 98) -> Settings:
     knobs = dict(zip(KNOBS[kind], point, strict=True))
     order, layers = knobs.get("order", 1), knobs.get("hidden_layers", 3)
     model = {k: v for k, v in knobs.items() if k != "learning_rate"}
-    model.update(kind=kind, order=order, hidden_layers=layers, width=kan_width(order, layers))
+    model.update(kind=kind, order=order, hidden_layers=layers, width=kan_width(order, layers, outputs))
     return {"learning_rate": knobs["learning_rate"], **{f"model.{k}": v for k, v in model.items()}}
 
 

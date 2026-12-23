@@ -15,5 +15,5 @@ fft_sizes: [2048, 1024, 512]
 onset_fraction: 0.5
 attack_weight: 10.0
 lr_schedule: cosine
-val_every: 100
-patience: 20
+val_every: 500
+patience: 20  # never triggers in 10,000 steps
