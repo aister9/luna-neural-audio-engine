@@ -7,7 +7,7 @@
 | 2 | FourierKAN, MLP and SIREN; function approximation | Done |
 | 3 | Synthetic instrument dataset | Done |
 | 4 | Neural instrument training | Done except the listening test; MLP best (E4) |
-| 5 | One real instrument (NSynth is the candidate) | License checked; download needs approval |
+| 5 | One real instrument (NSynth is the candidate) | Data downloaded; instrument proposed |
 | 6 | MIDI performance: polyphony, legato, several instruments | Not started |
 | 7 | Real-time C++/CUDA inference | Not started |
 | 8 | Multitrack mixing, then GUI or VST | Out of scope for now |
@@ -27,10 +27,13 @@ Still open: **listen** to `runs/instrument_v3/audio/`. Is the attack audible, do
 
 ## Next milestone: Phase 5, one real instrument
 
-1. Data. NSynth is cleared for research use ([license notes](DATA_LICENSES.md)). Its validation
-   and test archives (1.42 GB) are enough. **Download needs approval.** Pick one sustained
-   acoustic instrument with five distinct velocities; avoid piano, which needs inharmonicity.
-   Every note is held 3 s, so other note lengths cannot be verified.
+1. Data. NSynth validation and test are downloaded, research use only
+   ([notes](DATA_LICENSES.md)). Proposed instrument: `reed_acoustic_011`, 215 notes, pitches
+   35-77. All five velocities are different recordings, brightness rises steadily with velocity,
+   the pitch is steady and nothing clips. `brass_acoustic_016` is the runner-up.
+   - Its velocity changes tone, **not loudness**. The model can learn only tone from it; a
+     loudness curve has to be added at performance time.
+   - Every note is held 3 s, so other note lengths cannot be verified.
 2. Carry the MLP forward, and keep FourierKAN as a comparison: real timbre may be less smooth.
 3. Real recordings have no true parameters, so harmonic and envelope targets must be
    estimated from audio. The energy-distance loss already needs only audio.
