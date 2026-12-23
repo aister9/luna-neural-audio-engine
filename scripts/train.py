@@ -9,7 +9,7 @@ from pathlib import Path
 import torch
 
 from lnae.config import load_config
-from lnae.datasets.synthetic import NoteDataset
+from lnae.datasets.recorded import load_dataset
 from lnae.models import MODEL_KINDS
 from lnae.training.trainer import TrainConfig, train
 
@@ -33,7 +33,7 @@ def main() -> None:
     config = dataclasses.replace(config, **{k: v for k, v in overrides.items() if v is not None})
     if args.kind:
         config = dataclasses.replace(config, model=dataclasses.replace(config.model, kind=args.kind))
-    dataset = NoteDataset(config.data, config.val_velocities)
+    dataset = load_dataset(config.data, config.val_velocities)
     result = train(config, dataset, args.out, args.device, args.resume)
     first, last = result["history"][0], result["history"][-1]
     metric = config.spectral_loss

@@ -33,10 +33,12 @@ class NoteSegment:
     gate: Tensor  # [B] note-off time, seconds
     start_frame: Tensor  # [B] int64
     n_frames: int
+    track: Tensor | None = None  # [B, F] measured pitch in Hz; None means the exact MIDI pitch
 
     def to(self, device: torch.device | str) -> NoteSegment:
         moved = (x.to(device) for x in (self.pitch, self.velocity, self.gate, self.start_frame))
-        return NoteSegment(*moved, self.n_frames)
+        track = None if self.track is None else self.track.to(device)
+        return NoteSegment(*moved, self.n_frames, track)
 
     def times(self, control_rate: int) -> Tensor:
         """Absolute note time of every frame, [B, F] seconds."""
@@ -55,6 +57,8 @@ class NoteSegment:
         return torch.stack(columns, dim=-1)
 
     def f0(self) -> Tensor:
+        if self.track is not None:
+            return self.track
         return midi_to_hz(self.pitch).unsqueeze(1).expand(-1, self.n_frames)
 
     def initial_state(self, synth: SynthConfig) -> SynthState:
@@ -189,6 +193,7 @@ class Batch:
     segment: NoteSegment
     audio: Tensor  # [B, T]
     target: SynthParams
+    reliable: Tensor | None = None  # [B, F, K] harmonics whose target can be trusted
 
 
 class NoteDataset:

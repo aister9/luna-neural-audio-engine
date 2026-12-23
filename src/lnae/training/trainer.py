@@ -20,6 +20,7 @@ from lnae.environment import gpu_load
 from lnae.models import count_parameters
 from lnae.models.instrument import HarmonicNoiseInstrument, ModelConfig
 from lnae.training.losses import (
+    FFT_SIZES,
     attack_weights,
     envelope_loss,
     harmonic_loss,
@@ -43,6 +44,9 @@ class TrainConfig:
     grad_clip: float = 1.0
     # Also the validation metric that picks best.pt. "mrstft" makes noise too quiet (E3).
     spectral_loss: str = "mrstft"  # or "energy_distance"
+    # A window shorter than two periods of a note compares harmonic phases, which the engine
+    # does not model. Recordings of low notes need 512 or more.
+    fft_sizes: tuple[int, ...] = FFT_SIZES
     val_velocities: tuple[int, ...] = ()  # moved from training to validation
     stft_weight: float = 1.0
     harmonic_weight: float = 1.0
@@ -128,12 +132,14 @@ def train(
         audio = model.render(params, batch.segment, noise)
         if config.spectral_loss == "energy_distance":
             other = swap_noise(audio, params, noise, white_noise(*batch.audio.shape, generator, device))
-            spectral = spectral_energy_distance(audio, other, batch.audio)
+            spectral = spectral_energy_distance(
+                audio, other, batch.audio, fft_sizes=config.fft_sizes
+            )
         else:
-            spectral = multi_resolution_stft_loss(audio, batch.audio)
+            spectral = multi_resolution_stft_loss(audio, batch.audio, fft_sizes=config.fft_sizes)
         parts = {
             "stft": spectral,
-            "harmonic": harmonic_loss(params, batch.target, dataset.synth),
+            "harmonic": harmonic_loss(params, batch.target, dataset.synth, batch.reliable),
             "envelope": envelope_loss(
                 params, batch.target,
                 attack_weights(batch.segment.times(dataset.synth.control_rate), config.attack_weight),
@@ -154,7 +160,7 @@ def train(
             seconds += time.perf_counter() - clock  # validation is not training time
             if device == "cuda":
                 peak = max(peak, torch.cuda.max_memory_allocated() / 2**20)
-            metrics = evaluate(lambda b: model.predict(b.segment), val_batches, dataset.synth)
+            metrics = evaluate(lambda b: model.predict(b.segment), val_batches, dataset.synth, config.fft_sizes)
             history.append({**row, "seconds": seconds, **{f"val_{k}": v for k, v in metrics.items()}})
             score = metrics[config.spectral_loss]
             improved = score < best

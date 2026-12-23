@@ -10,6 +10,7 @@ from torch import Tensor
 from lnae.datasets.synthetic import Batch, NoteDataset
 from lnae.dsp import SynthConfig, SynthParams, nyquist_mask, swap_noise, synthesize, white_noise
 from lnae.training.losses import (
+    FFT_SIZES,
     envelope_loss,
     multi_resolution_stft_loss,
     spectral_energy_distance,
@@ -29,7 +30,8 @@ def db_error(prediction: Tensor, target: Tensor, mask: Tensor, signed: bool = Fa
 
 @torch.no_grad()
 def evaluate(
-    predict: Callable[[Batch], SynthParams], batches: list[Batch], synth: SynthConfig
+    predict: Callable[[Batch], SynthParams], batches: list[Batch], synth: SynthConfig,
+    fft_sizes: tuple[int, ...] = FFT_SIZES,
 ) -> dict[str, float]:
     """Note-weighted mean metrics. Every model hears the same evaluation noise."""
     totals: dict[str, float] = {}
@@ -46,10 +48,14 @@ def evaluate(
         )
         audible = target.envelope.unsqueeze(-1) > 1e-3
         mask = nyquist_mask(target.f0, synth.n_harmonics, synth.sample_rate) * audible
+        if batch.reliable is not None:
+            mask = mask * batch.reliable
         values = {
-            "mrstft": multi_resolution_stft_loss(audio, batch.audio),
+            "mrstft": multi_resolution_stft_loss(audio, batch.audio, fft_sizes=fft_sizes),
             # Unlike mrstft, lowest at the true noise level.
-            "energy_distance": spectral_energy_distance(audio, other, batch.audio),
+            "energy_distance": spectral_energy_distance(
+                audio, other, batch.audio, fft_sizes=fft_sizes
+            ),
             "harmonic_db": db_error(params.harmonics, target.harmonics, mask),
             "noise_db": db_error(params.noise, target.noise, audible.float()),
             # Negative means too quiet.
@@ -65,9 +71,11 @@ def evaluate(
     return {key: value / count for key, value in totals.items()}
 
 
-def oracle(dataset: NoteDataset, batches: list[Batch]) -> dict[str, float]:
+def oracle(
+    dataset: NoteDataset, batches: list[Batch], fft_sizes: tuple[int, ...] = FFT_SIZES
+) -> dict[str, float]:
     """Score of the true parameters. Its MR-STFT comes from unpredictable noise.
 
     It is a reference, not a floor: quieter noise than the truth scores better (E3).
     """
-    return evaluate(lambda batch: batch.target, batches, dataset.synth)
+    return evaluate(lambda batch: batch.target, batches, dataset.synth, fft_sizes)

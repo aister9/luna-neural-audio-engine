@@ -289,6 +289,46 @@ Peak VRAM 193 / 184 / 184 MiB. No useful speed comparison: other programs filled
 Windows paged GPU memory, and three parallel runs nearly stopped for 40 minutes. They resumed
 from checkpoints, two at a time. Seed 2 of all models then ran at 19 to 20 steps/s.
 
+## Phase 5 preparation: estimating targets from recordings
+
+Recordings have no true parameters, so `lnae.datasets.analysis` estimates pitch, harmonics and
+noise. Checked on synthetic notes where the truth is known (33 notes, starting 17 cents off;
+harmonic level relative to the strongest):
+
+| MIDI pitch | Pitch error | Harmonics 0 to -20 dB | -20 to -40 dB | -40 to -60 dB |
+|---|---|---|---|---|
+| 35-47 | 0.04 cents | 0.04 dB | 0.34 dB (92% usable) | 1.08 dB (30%) |
+| 48-59 | 0.06 cents | 0.06 dB | 0.49 dB (87%) | 1.03 dB (25%) |
+| 60-77 | 0.06 cents | 0.10 dB | 0.57 dB (84%) | 0.75 dB (45%) |
+
+"Usable" harmonics stand clear of the noise. The others are flagged and take no part in the
+harmonic loss or error. Error in the first 100 ms is 0.5 to 1% of peak level. On 58 notes of
+`synthetic_001`, noise bands come out 0.2 dB low on average. The synthetic notes have steady
+pitch and smooth spectra; accuracy on real notes cannot be measured directly.
+
+Resynthesising a quarter of the reed's notes from their own estimates (energy distance):
+
+| MIDI pitch | One pitch per note, all FFT sizes | Pitch track, all sizes | Pitch track, 512 and up |
+|---|---|---|---|
+| 35-47 | 0.563 | 0.517 | 0.199 |
+| 48-59 | 0.381 | 0.274 | 0.189 |
+| 60-77 | 0.267 | 0.190 | 0.223 |
+
+- FFT windows of 128 and 256 are shorter than two periods of low notes, so they compare
+  harmonic phases, which the engine does not model. Recordings therefore use 512, 1024 and
+  2048; fast attacks rely on the envelope loss. Columns with different sizes measure different
+  things, so only the first two compare directly.
+- Pitch wobbles by 1.6 to 15 cents (median 4.6). Batches carry the measured pitch track, so
+  models are compared on timbre. Playing new notes will need a pitch model or a steady pitch.
+
+Prepared set `reed_acoustic_011`: 214 of 215 notes. `035-025` was rejected: it sounds 98 cents
+below its label. Train 127, validation 16 (4 unseen pitches), test 35 (7 unseen pitches) and 36
+(unseen velocity 75). Scored with the estimates themselves, energy distance is 0.21 to 0.23 on
+every split. That is a reference, not a floor.
+
+A 300-step MLP run only checked the pipeline (energy distance 1.05 -> 0.92). **No model has been
+compared on real data yet.**
+
 ## Limitations
 
 - E2 stopped early and used untuned settings. E3 overturned its ranking.
@@ -319,6 +359,7 @@ uv run python scripts/benchmark_instruments.py sweep
 uv run python scripts/benchmark_instruments.py report
 uv run python scripts/compare_v2.py attack   # E3; then tune, edge, final, report
 uv run python scripts/compare_v3.py tune     # E4; then final, report
+uv run python scripts/prepare_nsynth.py       # Phase 5 data, after downloading NSynth
 uv run python scripts/diagnose.py             # E4 error analysis; also --checkpoint last
 ```
 

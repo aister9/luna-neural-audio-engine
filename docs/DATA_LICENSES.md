@@ -34,7 +34,7 @@ Get approval before downloading any of these.
   shares instruments with train. Validation plus test is 16,774 notes, about 2.2 GB unpacked.
 - Downloaded from `storage.googleapis.com/download.magenta.tensorflow.org/datasets/nsynth/`. MD5
   matches the server's: `nsynth-valid.jsonwav.tar.gz` 87e94a00a19b6dbc99cf6d4c0c0cae87,
-  `nsynth-test.jsonwav.tar.gz` 5e6f8719bf7e16ad0a00d518b78af77d. Not used for training yet.
+  `nsynth-test.jsonwav.tar.gz` 5e6f8719bf7e16ad0a00d518b78af77d. `reed_acoustic_011` is prepared for training.
 
 Measured with `scripts/survey_nsynth.py` on the 26 acoustic instruments (of 53):
 

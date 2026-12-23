@@ -53,6 +53,13 @@ from a paper:
 
 `build_matched` picks the MLP or SIREN width whose parameter count is nearest.
 
+## Recorded instruments
+
+`prepare_nsynth.py` analyses each note once and stores pitch track, envelope, harmonics, noise
+and a reliability mask. `RecordedDataset` serves them through the same interface as the synthetic
+`NoteDataset`, so the trainer and metrics are shared. Level is divided into an envelope that peaks
+at 1 and harmonics that keep the recorded amplitude; nothing is normalised.
+
 ## Instruments and research methods
 
 `NeuralInstrument.forward(notes, noise) -> audio` is the contract for every method:

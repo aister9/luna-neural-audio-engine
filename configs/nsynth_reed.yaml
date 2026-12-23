@@ -1,0 +1,19 @@
+# Phase 5: one recorded reed instrument (NSynth, CC BY 4.0, research only).
+# Prepare the data first: scripts/prepare_nsynth.py
+data: data/nsynth/prepared/reed_acoustic_011.pt
+purpose: research
+# 1.0 s of release covers everything after note-off at 3.0 s.
+model: {kind: mlp, width: 64, hidden_layers: 4, order: 16, pitch_range: [35, 77], max_release: 1.0, time_warp: 0.02}
+seed: 0
+steps: 1000
+batch_size: 4
+segment_seconds: 1.0
+learning_rate: 3.0e-3
+weight_decay: 1.0e-4
+spectral_loss: energy_distance
+fft_sizes: [2048, 1024, 512]
+onset_fraction: 0.5
+attack_weight: 10.0
+lr_schedule: cosine
+val_every: 100
+patience: 20

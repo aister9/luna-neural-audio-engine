@@ -21,21 +21,24 @@ def _distance(a: Tensor, b: Tensor, scale: Tensor, floor: float) -> Tensor:
     return (a - b).norm() / scale + ((a + floor).log() - (b + floor).log()).abs().mean()
 
 
-def multi_resolution_stft_loss(prediction: Tensor, target: Tensor, floor: float = 1e-4) -> Tensor:
+def multi_resolution_stft_loss(
+    prediction: Tensor, target: Tensor, floor: float = 1e-4, fft_sizes: tuple[int, ...] = FFT_SIZES
+) -> Tensor:
     """Spectral convergence plus log-magnitude L1, averaged over FFT sizes.
 
     `floor` (-80 dB) stops inaudible residue in silent passages from dominating. With
     noisy signals this is smallest for noise that is too quiet; see `spectral_energy_distance`.
     """
     total = prediction.new_zeros(())
-    for n_fft in FFT_SIZES:
+    for n_fft in fft_sizes:
         p, t = stft_magnitude(prediction, n_fft), stft_magnitude(target, n_fft)
         total = total + _distance(p, t, t.norm().clamp_min(1e-4), floor)
-    return total / len(FFT_SIZES)
+    return total / len(fft_sizes)
 
 
 def spectral_energy_distance(
-    first: Tensor, second: Tensor, target: Tensor, floor: float = 1e-4
+    first: Tensor, second: Tensor, target: Tensor, floor: float = 1e-4,
+    fft_sizes: tuple[int, ...] = FFT_SIZES,
 ) -> Tensor:
     """The same distance d, corrected for randomness: E d(x, target) - E d(x, x') / 2.
 
@@ -44,19 +47,23 @@ def spectral_energy_distance(
     expected value is lowest for the true distribution, where it is above zero.
     """
     total = target.new_zeros(())
-    for n_fft in FFT_SIZES:
+    for n_fft in fft_sizes:
         a, b, t = (stft_magnitude(x, n_fft) for x in (first, second, target))
         scale = t.norm().clamp_min(1e-4)
         total = total + (_distance(a, t, scale, floor) + _distance(b, t, scale, floor)
                          - _distance(a, b, scale, floor)) / 2
-    return total / len(FFT_SIZES)
+    return total / len(fft_sizes)
 
 
-def harmonic_loss(prediction: SynthParams, target: SynthParams, synth: SynthConfig) -> Tensor:
-    """L1 between log10 amplitudes of the harmonics below Nyquist."""
+def harmonic_loss(
+    prediction: SynthParams, target: SynthParams, synth: SynthConfig, reliable: Tensor | None = None
+) -> Tensor:
+    """L1 between log10 amplitudes of the harmonics below Nyquist, where the target is `reliable`."""
     mask = nyquist_mask(target.f0, synth.n_harmonics, synth.sample_rate)
+    if reliable is not None:
+        mask = mask * reliable
     difference = (prediction.harmonics + 1e-5).log10() - (target.harmonics + 1e-5).log10()
-    return (difference.abs() * mask).sum() / mask.sum()
+    return (difference.abs() * mask).sum() / mask.sum().clamp_min(1)
 
 
 def envelope_loss(
