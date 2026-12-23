@@ -22,6 +22,7 @@ The network never sees audio rate: one second of sound needs 251 evaluations, no
 | `lnae.models` | Control networks, parameter matching, `HarmonicNoiseInstrument`. |
 | `lnae.datasets` | Test signals, synthetic instrument, splits, license provenance. |
 | `lnae.training` | Losses, metrics, trainer, speed probes. |
+| `lnae.performance` | MIDI reader, and `Performer`: notes of any length, mixed. |
 | `lnae.audio` | WAV I/O and plots. |
 | `lnae.environment`, `lnae.config` | Environment check; strict YAML to dataclasses. |
 
@@ -59,6 +60,19 @@ from a paper:
 and a reliability mask. `RecordedDataset` serves them through the same interface as the synthetic
 `NoteDataset`, so the trainer and metrics are shared. Level is divided into an envelope that peaks
 at 1 and harmonics that keep the recorded amplitude; nothing is normalised.
+
+## Performance
+
+`scripts/play_midi.py song.mid` -> `read_midi` -> `Performer.perform` -> one mono WAV.
+
+- **Length.** NSynth notes are all held 3 s, so the network is only asked about that note. Shorter
+  notes stop early and use its learned fade, per harmonic; longer notes freeze at 3 s.
+- **Loudness.** The reed's recordings change tone but not level with velocity, so the script adds
+  `(velocity / 127) ** 2`. Use `--dynamics 0` for the synthetic instrument, which has its own.
+- **Range.** Notes outside the recorded pitches get the nearest recorded tone at their own pitch.
+- **Mix.** One gain for the whole song, lowered (and reported) only if the song would clip.
+- **Not supported.** Pitch bend, volume and expression controllers, legato, several instruments
+  and drums. Every other channel plays the same instrument.
 
 ## Instruments and research methods
 

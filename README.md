@@ -28,6 +28,12 @@ uv run python scripts/train.py --steps 1000 --out runs/my_instrument
 uv run python scripts/render.py runs/my_instrument/best.pt --pitch 60 --velocity 100
 ```
 
+With the recorded reed trained (`configs/reed_play.yaml`), play any MIDI file on it:
+
+```powershell
+uv run python scripts/play_midi.py examples/ode_to_joy.mid   # writes runs/songs/ode_to_joy.wav
+```
+
 Add `--resume` to `train.py`, with a larger `--steps`, to continue a run. To reproduce the
 comparisons, use `scripts/benchmark_functions.py`, `scripts/benchmark_instruments.py` and
 `scripts/compare_v3.py`.

@@ -406,7 +406,12 @@ No note is worse than 2.8 dB in harmonics; the worst energy distance is 0.458 (p
 
 **Short notes release too slowly.** Every recording holds the note for 3 s, so an earlier note-off
 is outside the training data. Mean level change 100 ms after note-off, over 12 notes: -24.5 dB
-after 3 s, -9.0 dB after 1 s, -7.1 dB after 0.3 s, -5.9 dB after 0.15 s. Not fixed yet.
+after 3 s, -9.0 dB after 1 s, -7.1 dB after 0.3 s, -5.9 dB after 0.15 s.
+
+Fixed at playing time, without retraining: `Performer` asks the network only about the 3 s note,
+and a note-off at any moment then follows that note's learned fade. The same measurement now gives
+-24.5 to -24.8 dB for every length from 0.15 to 6 s. There are no recordings of short notes, so
+whether a real short note fades like a 3 s note cannot be checked with this data.
 
 
 ## Limitations

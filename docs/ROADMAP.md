@@ -7,8 +7,8 @@
 | 2 | FourierKAN, MLP and SIREN; function approximation | Done |
 | 3 | Synthetic instrument dataset | Done |
 | 4 | Neural instrument training | Done except the listening test; MLP best (E4) |
-| 5 | One real instrument (NSynth is the candidate) | First playable reed trained (E6); short-note release and listening open |
-| 6 | MIDI performance: polyphony, legato, several instruments | Not started |
+| 5 | One real instrument (NSynth is the candidate) | First playable reed (E6); listening open |
+| 6 | MIDI performance: polyphony, legato, several instruments | Polyphonic MIDI to WAV works; one instrument, no legato |
 | 7 | Real-time C++/CUDA inference | Not started |
 | 8 | Multitrack mixing, then GUI or VST | Out of scope for now |
 | 9 | Vocals and LLM composition | Out of scope for now |
@@ -40,7 +40,8 @@ Still open: **listen** to `runs/instrument_v3/audio/`. Is the attack audible, do
    blend of neighbours overall.
    E6: noise bands are supervised with the estimates, and FourierKAN is trained on all 214 notes
    (`configs/reed_play.yaml`).
-   Next: fix the slow release of short notes, which the recordings never contain, then listen.
+   The slow release of short notes is fixed in `Performer`, and `play_midi.py` plays MIDI files.
+   Next: listen to `runs/songs/ode_to_joy.wav`.
 4. Hold out velocities as well as pitches. That is where the models differed most.
 
 ## Later
