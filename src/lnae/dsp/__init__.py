@@ -9,7 +9,7 @@ from lnae.dsp.oscillator import (
     sine_oscillator,
     waveform_amplitudes,
 )
-from lnae.dsp.synthesis import SynthConfig, SynthParams, SynthState, synthesize
+from lnae.dsp.synthesis import SynthConfig, SynthParams, SynthState, swap_noise, synthesize
 
 __all__ = [
     "SynthConfig",
@@ -21,6 +21,7 @@ __all__ = [
     "filtered_noise",
     "nyquist_mask",
     "sine_oscillator",
+    "swap_noise",
     "synthesize",
     "upsample_control",
     "waveform_amplitudes",

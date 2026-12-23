@@ -86,7 +86,7 @@ def winners(out: Path) -> dict[str, tuple[str, Settings]]:
     }
 
 
-def run(jobs: dict[str, Settings], out: Path, parallel: int) -> None:
+def run(jobs: dict[str, Settings], out: Path, parallel: int, config: str = CONFIG) -> None:
     def one(item: tuple[str, Settings]) -> str:
         name, settings = item
         if (out / name / "summary.json").exists():
@@ -94,7 +94,7 @@ def run(jobs: dict[str, Settings], out: Path, parallel: int) -> None:
         overrides = [f"{key}={value!r}" if isinstance(value, float) else f"{key}={value}"
                      for key, value in settings.items()]
         done = subprocess.run(
-            [sys.executable, "scripts/train.py", "--config", CONFIG, "--out", str(out / name),
+            [sys.executable, "scripts/train.py", "--config", config, "--out", str(out / name),
              "--set", *overrides], capture_output=True, text=True)
         if done.returncode:
             raise RuntimeError(f"{name} failed:\n{done.stderr[-2000:]}")
@@ -105,13 +105,13 @@ def run(jobs: dict[str, Settings], out: Path, parallel: int) -> None:
             print(line, flush=True)
 
 
-def report(out: Path, device: str) -> None:
-    dataset = NoteDataset("data/synthetic_001")
+def report(out: Path, device: str, chosen: dict[str, str], val_velocities: tuple[int, ...] = ()) -> None:
+    dataset = NoteDataset("data/synthetic_001", val_velocities)
     splits = {s: dataset.full_notes(s, 8, device) for s in ("val", "test_pitch", "test_velocity")}
     results: dict = {"oracle": {s: oracle(dataset, b) for s, b in splits.items()}}
     results["quieter_true_noise"] = {
         gain: {s: evaluate(lambda b: replace(b.target, noise=b.target.noise * gain), batches,
-                           dataset.synth)["mrstft"] for s, batches in splits.items()}
+                           dataset.synth) for s, batches in splits.items()}
         for gain in (0.6, 0.7, 0.8, 0.9, 1.0)}
     demo = next(b for b in splits["test_pitch"] if b.audio.shape[1] > 30000)
     signals = {"reference": demo.audio[3]}
@@ -125,7 +125,7 @@ def report(out: Path, device: str) -> None:
                 noise = white_noise(*demo.audio.shape, torch.Generator().manual_seed(1), device)
                 with torch.no_grad():
                     signals[kind] = model(demo.segment, noise)[3]
-        results[kind] = {"setting": winners(out)[kind][0], **{
+        results[kind] = {"setting": chosen[kind], **{
             split: {m: {"mean": statistics.mean(r[m] for r in rows), "min": min(r[m] for r in rows),
                         "max": max(r[m] for r in rows)} for m in rows[0]}
             for split, rows in runs.items()}}
@@ -133,9 +133,12 @@ def report(out: Path, device: str) -> None:
         write_wav(out / "audio" / f"{name}.wav", signal, dataset.synth.sample_rate)
     plot_audio(out / "comparison.png", signals, dataset.synth.sample_rate)
     (out / "report.json").write_text(json.dumps(results, indent=2))
-    print("MR-STFT of the true parameters by noise gain:", results["quieter_true_noise"])
+    for metric in ("mrstft", "energy_distance"):
+        print(f"true parameters by noise gain, unseen pitch, {metric}:", {
+            g: round(r["test_pitch"][metric], 4) for g, r in results["quieter_true_noise"].items()})
     for split in splits:
-        print(f"\n{split}: oracle MR-STFT {results['oracle'][split]['mrstft']:.4f}")
+        truth = results["oracle"][split]
+        print(f"\n{split}: truth mrstft {truth['mrstft']:.4f} energy {truth['energy_distance']:.4f}")
         for kind in MODEL_KINDS:
             print(f"  {kind:<12}" + "  ".join(
                 f"{m}={v['mean']:.4f} [{v['min']:.4f},{v['max']:.4f}]"
@@ -163,7 +166,7 @@ def main() -> None:
              for seed in SEEDS for kind, (_, settings) in best.items()},
             args.out / "final", args.parallel)
     else:
-        report(args.out, args.device)
+        report(args.out, args.device, {k: name for k, (name, _) in winners(args.out).items()})
 
 
 if __name__ == "__main__":

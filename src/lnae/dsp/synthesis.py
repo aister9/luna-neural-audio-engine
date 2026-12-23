@@ -63,3 +63,12 @@ def synthesize(
         noise, (params.noise * gain)[:, :-1], state.noise_tail if state else None
     )
     return harmonic + noisy, SynthState(phase, tail)
+
+
+def swap_noise(audio: Tensor, params: SynthParams, old: Tensor, new: Tensor) -> Tensor:
+    """`audio`, rendered with noise `old`, as if rendered with `new`; oscillators are reused.
+
+    Exact because noise filtering is linear. For renders that began without a noise tail.
+    """
+    magnitudes = (params.noise * params.envelope.unsqueeze(-1))[:, :-1]
+    return audio + filtered_noise(new - old, magnitudes)[0]

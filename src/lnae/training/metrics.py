@@ -8,8 +8,12 @@ import torch
 from torch import Tensor
 
 from lnae.datasets.synthetic import Batch, NoteDataset
-from lnae.dsp import SynthConfig, SynthParams, nyquist_mask, synthesize, white_noise
-from lnae.training.losses import envelope_loss, multi_resolution_stft_loss
+from lnae.dsp import SynthConfig, SynthParams, nyquist_mask, swap_noise, synthesize, white_noise
+from lnae.training.losses import (
+    envelope_loss,
+    multi_resolution_stft_loss,
+    spectral_energy_distance,
+)
 
 EVAL_NOISE_SEED = 777
 ATTACK_SECONDS = 0.1
@@ -32,14 +36,20 @@ def evaluate(
     count = 0
     attack = round(ATTACK_SECONDS * synth.control_rate)
     generator = torch.Generator().manual_seed(EVAL_NOISE_SEED)
+    second = torch.Generator().manual_seed(EVAL_NOISE_SEED + 1)
     for batch in batches:
         params, target = predict(batch), batch.target
         noise = white_noise(*batch.audio.shape, generator, batch.audio.device)
         audio, _ = synthesize(params, noise, synth, batch.segment.initial_state(synth))
+        other = swap_noise(
+            audio, params, noise, white_noise(*batch.audio.shape, second, batch.audio.device)
+        )
         audible = target.envelope.unsqueeze(-1) > 1e-3
         mask = nyquist_mask(target.f0, synth.n_harmonics, synth.sample_rate) * audible
         values = {
             "mrstft": multi_resolution_stft_loss(audio, batch.audio),
+            # Unlike mrstft, lowest at the true noise level.
+            "energy_distance": spectral_energy_distance(audio, other, batch.audio),
             "harmonic_db": db_error(params.harmonics, target.harmonics, mask),
             "noise_db": db_error(params.noise, target.noise, audible.float()),
             # Negative means too quiet.

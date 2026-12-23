@@ -194,13 +194,17 @@ class Batch:
 class NoteDataset:
     """All notes in RAM (about 150 MB). Batches are a pure function of (seed, step)."""
 
-    def __init__(self, root: str | Path) -> None:
+    def __init__(self, root: str | Path, val_velocities: tuple[int, ...] = ()) -> None:
+        """Training notes at any of `val_velocities` move to the validation split."""
         manifest = json.loads((Path(root) / "manifest.json").read_text(encoding="utf-8"))
         self.provenance = Provenance(**manifest["provenance"])
         self.instrument = SyntheticInstrument(**manifest["instrument"])
         self.synth = SynthConfig(**manifest["synth"])
         self.splits: dict[str, list[dict]] = {}
+        self.val_velocities = tuple(val_velocities)
         for note in manifest["notes"]:
+            if note["split"] == "train" and note["velocity"] in self.val_velocities:
+                note["split"] = "val"
             audio, rate = read_wav(Path(root) / note["file"])
             if rate != self.synth.sample_rate:
                 raise ValueError(f"{note['file']}: {rate} Hz, expected {self.synth.sample_rate}")

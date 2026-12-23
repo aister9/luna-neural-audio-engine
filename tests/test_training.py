@@ -8,10 +8,10 @@ import torch
 
 from lnae.audio.wav import read_wav
 from lnae.datasets.synthetic import DatasetConfig, NoteDataset, generate_dataset
-from lnae.dsp import SynthConfig, white_noise
+from lnae.dsp import SynthConfig, swap_noise, synthesize, white_noise
 from lnae.models import MODEL_KINDS, count_parameters
 from lnae.models.instrument import HarmonicNoiseInstrument, ModelConfig
-from lnae.training.losses import attack_weights, multi_resolution_stft_loss
+from lnae.training.losses import attack_weights, multi_resolution_stft_loss, spectral_energy_distance
 from lnae.training.metrics import evaluate, oracle
 from lnae.training.trainer import TrainConfig, load_instrument, train
 
@@ -147,3 +147,41 @@ def test_tuned_variants_keep_the_parameter_budget() -> None:
 def test_attack_weights_only_change_the_first_100_ms() -> None:
     weights = attack_weights(torch.tensor([[0.0, 0.096, 0.1, 1.0]]), 10.0)
     assert weights.tolist() == [[10, 10, 1, 1]]
+
+
+def test_swap_noise_equals_a_second_render(dataset: NoteDataset) -> None:
+    batch = dataset.training_batch(2, 0.3, 0, 0, "cpu")
+    first, second = (white_noise(*batch.audio.shape, torch.Generator().manual_seed(s)) for s in (1, 2))
+    state = batch.segment.initial_state(dataset.synth)
+    a, b = (synthesize(batch.target, n, dataset.synth, state)[0] for n in (first, second))
+    assert torch.allclose(swap_noise(a, batch.target, first, second), b, atol=1e-6)
+    assert not torch.allclose(a, b, atol=1e-4)
+
+
+def test_only_the_energy_distance_is_lowest_at_the_true_noise_level() -> None:
+    def noise(seed: int) -> torch.Tensor:
+        return white_noise(8, 32000, torch.Generator().manual_seed(seed)) * 0.05
+
+    gains = (0.7, 0.8, 0.9, 1.0, 1.1, 1.2)
+    a, b, target = noise(1), noise(2), noise(3)
+    old = [float(multi_resolution_stft_loss(a * g, target)) for g in gains]
+    new = [float(spectral_energy_distance(a * g, b * g, target)) for g in gains]
+    assert gains[old.index(min(old))] < 1.0
+    assert gains[new.index(min(new))] == 1.0
+
+
+def test_energy_distance_trains_and_resumes(dataset: NoteDataset, tmp_path: Path) -> None:
+    config = TrainConfig(model=TINY, steps=40, val_every=20, segment_seconds=0.5, learning_rate=3e-3,
+                         spectral_loss="energy_distance")
+    whole = train(config, dataset, tmp_path / "whole", "cpu")
+    rows = [r["val_energy_distance"] for r in whole["history"]]
+    assert rows[-1] < rows[0] and whole["best_val_energy_distance"] == min(rows)
+    train(dataclasses.replace(config, steps=20), dataset, tmp_path / "split", "cpu")
+    train(config, dataset, tmp_path / "split", "cpu", resume=True)
+    x, y = (load_instrument(tmp_path / d / "last.pt")[0].state_dict() for d in ("whole", "split"))
+    assert all(torch.equal(x[k], y[k]) for k in x)
+
+
+def test_validation_velocity_must_match_the_dataset(dataset: NoteDataset, tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="val_velocities"):
+        train(TrainConfig(model=TINY, steps=1, val_velocities=(40,)), dataset, tmp_path, "cpu")

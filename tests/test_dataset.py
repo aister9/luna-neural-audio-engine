@@ -16,9 +16,14 @@ SMALL = {"pitch_low": 60, "n_pitches": 4, "velocities": (40, 80, 120), "duration
 
 
 @pytest.fixture(scope="module")
-def dataset(tmp_path_factory: pytest.TempPathFactory) -> NoteDataset:
-    root = tmp_path_factory.mktemp("data")
-    generate_dataset(DatasetConfig(root=str(root), **SMALL), "cpu")
+def root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    path = tmp_path_factory.mktemp("data")
+    generate_dataset(DatasetConfig(root=str(path), **SMALL), "cpu")
+    return path
+
+
+@pytest.fixture(scope="module")
+def dataset(root: Path) -> NoteDataset:
     return NoteDataset(root)
 
 
@@ -92,3 +97,12 @@ def test_noncommercial_data_cannot_enter_commercial_checkpoints() -> None:
     check_purpose("research", [clean, nc])
     with pytest.raises(PermissionError, match="maestro"):
         check_purpose("commercial", [clean, nc])
+
+
+def test_validation_velocity_leaves_training_and_not_the_test_splits(root: Path, dataset: NoteDataset) -> None:
+    held = NoteDataset(root, (40,))
+    assert 40 not in {n["velocity"] for n in held.splits["train"]}
+    assert 40 in {n["velocity"] for n in held.splits["val"]}
+    for split in ("test_pitch", "test_velocity"):
+        assert [n["file"] for n in held.splits[split]] == [n["file"] for n in dataset.splits[split]]
+    assert sum(map(len, held.splits.values())) == sum(map(len, dataset.splits.values()))

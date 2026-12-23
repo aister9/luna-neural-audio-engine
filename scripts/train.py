@@ -33,14 +33,17 @@ def main() -> None:
     config = dataclasses.replace(config, **{k: v for k, v in overrides.items() if v is not None})
     if args.kind:
         config = dataclasses.replace(config, model=dataclasses.replace(config.model, kind=args.kind))
-    result = train(config, NoteDataset(config.data), args.out, args.device, args.resume)
+    dataset = NoteDataset(config.data, config.val_velocities)
+    result = train(config, dataset, args.out, args.device, args.resume)
     first, last = result["history"][0], result["history"][-1]
+    metric = config.spectral_loss
     print(
         f"{result['kind']:<12} lr={result['learning_rate']:g} seed={result['seed']} "
         f"steps={result['steps']} params={result['parameters']} "
-        f"val {first['val_mrstft']:.4f}->{last['val_mrstft']:.4f} best={result['best_val_mrstft']:.4f} "
+        f"{metric} {first[f'val_{metric}']:.4f}->{last[f'val_{metric}']:.4f} "
+        f"best={result[f'best_val_{metric}']:.4f} "
         f"harm={last['val_harmonic_db']:.2f}dB env={last['val_envelope_mae']:.4f} "
-        f"attack={last['val_attack_mae']:.4f} "
+        f"attack={last['val_attack_mae']:.4f} noise={last['val_noise_bias_db']:+.2f}dB "
         f"{result['steps_per_second']:.1f} steps/s vram={result['peak_vram_mib'] or 0:.0f}MiB"
     )
 

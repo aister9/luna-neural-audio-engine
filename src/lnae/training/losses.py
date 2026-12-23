@@ -17,16 +17,38 @@ def stft_magnitude(audio: Tensor, n_fft: int) -> Tensor:
     return (spec.real.square() + spec.imag.square() + 1e-14).sqrt() * 2 / window.sum()
 
 
+def _distance(a: Tensor, b: Tensor, scale: Tensor, floor: float) -> Tensor:
+    return (a - b).norm() / scale + ((a + floor).log() - (b + floor).log()).abs().mean()
+
+
 def multi_resolution_stft_loss(prediction: Tensor, target: Tensor, floor: float = 1e-4) -> Tensor:
     """Spectral convergence plus log-magnitude L1, averaged over FFT sizes.
 
-    `floor` (-80 dB) stops inaudible residue in silent passages from dominating.
+    `floor` (-80 dB) stops inaudible residue in silent passages from dominating. With
+    noisy signals this is smallest for noise that is too quiet; see `spectral_energy_distance`.
     """
     total = prediction.new_zeros(())
     for n_fft in FFT_SIZES:
         p, t = stft_magnitude(prediction, n_fft), stft_magnitude(target, n_fft)
-        convergence = (p - t).norm() / t.norm().clamp_min(1e-4)
-        total = total + convergence + ((p + floor).log() - (t + floor).log()).abs().mean()
+        total = total + _distance(p, t, t.norm().clamp_min(1e-4), floor)
+    return total / len(FFT_SIZES)
+
+
+def spectral_energy_distance(
+    first: Tensor, second: Tensor, target: Tensor, floor: float = 1e-4
+) -> Tensor:
+    """The same distance d, corrected for randomness: E d(x, target) - E d(x, x') / 2.
+
+    `first` and `second` are one prediction rendered with independent noise. Subtracting
+    their mutual distance stops the loss from rewarding noise that is too quiet. The
+    expected value is lowest for the true distribution, where it is above zero.
+    """
+    total = target.new_zeros(())
+    for n_fft in FFT_SIZES:
+        a, b, t = (stft_magnitude(x, n_fft) for x in (first, second, target))
+        scale = t.norm().clamp_min(1e-4)
+        total = total + (_distance(a, t, scale, floor) + _distance(b, t, scale, floor)
+                         - _distance(a, b, scale, floor)) / 2
     return total / len(FFT_SIZES)
 
 

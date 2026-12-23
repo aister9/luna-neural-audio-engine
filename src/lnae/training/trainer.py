@@ -15,7 +15,7 @@ import torch
 from lnae.config import from_dict
 from lnae.datasets.provenance import check_purpose
 from lnae.datasets.synthetic import NoteDataset
-from lnae.dsp import SynthConfig, white_noise
+from lnae.dsp import SynthConfig, swap_noise, white_noise
 from lnae.environment import gpu_load
 from lnae.models import count_parameters
 from lnae.models.instrument import HarmonicNoiseInstrument, ModelConfig
@@ -24,6 +24,7 @@ from lnae.training.losses import (
     envelope_loss,
     harmonic_loss,
     multi_resolution_stft_loss,
+    spectral_energy_distance,
 )
 from lnae.training.metrics import evaluate
 
@@ -40,6 +41,9 @@ class TrainConfig:
     learning_rate: float = 1e-3
     weight_decay: float = 1e-4
     grad_clip: float = 1.0
+    # Also the validation metric that picks best.pt. "mrstft" makes noise too quiet (E3).
+    spectral_loss: str = "mrstft"  # or "energy_distance"
+    val_velocities: tuple[int, ...] = ()  # moved from training to validation
     stft_weight: float = 1.0
     harmonic_weight: float = 1.0
     envelope_weight: float = 1.0
@@ -74,6 +78,10 @@ def train(
     check_purpose(config.purpose, [dataset.provenance])
     if config.lr_schedule not in ("constant", "cosine"):
         raise ValueError(f"unknown lr_schedule: {config.lr_schedule!r}")
+    if config.spectral_loss not in ("mrstft", "energy_distance"):
+        raise ValueError(f"unknown spectral_loss: {config.spectral_loss!r}")
+    if dataset.val_velocities != config.val_velocities:
+        raise ValueError("the dataset was loaded with different val_velocities")
     out.mkdir(parents=True, exist_ok=True)
     model = HarmonicNoiseInstrument(config.model, dataset.synth, config.seed).to(device)
     optimizer = torch.optim.AdamW(
@@ -118,8 +126,13 @@ def train(
         noise = white_noise(*batch.audio.shape, generator, device)
         params = model.predict(batch.segment)
         audio = model.render(params, batch.segment, noise)
+        if config.spectral_loss == "energy_distance":
+            other = swap_noise(audio, params, noise, white_noise(*batch.audio.shape, generator, device))
+            spectral = spectral_energy_distance(audio, other, batch.audio)
+        else:
+            spectral = multi_resolution_stft_loss(audio, batch.audio)
         parts = {
-            "stft": multi_resolution_stft_loss(audio, batch.audio),
+            "stft": spectral,
             "harmonic": harmonic_loss(params, batch.target, dataset.synth),
             "envelope": envelope_loss(
                 params, batch.target,
@@ -143,8 +156,9 @@ def train(
                 peak = max(peak, torch.cuda.max_memory_allocated() / 2**20)
             metrics = evaluate(lambda b: model.predict(b.segment), val_batches, dataset.synth)
             history.append({**row, "seconds": seconds, **{f"val_{k}": v for k, v in metrics.items()}})
-            improved = metrics["mrstft"] < best
-            best, stale = (metrics["mrstft"], 0) if improved else (best, stale + 1)
+            score = metrics[config.spectral_loss]
+            improved = score < best
+            best, stale = (score, 0) if improved else (best, stale + 1)
             if improved:
                 checkpoint("best.pt")
             checkpoint("last.pt")
@@ -156,7 +170,7 @@ def train(
     summary = {
         "kind": config.model.kind, "parameters": count_parameters(model), "seed": config.seed,
         "learning_rate": config.learning_rate, "steps": step, "first_step": first_step,
-        "early_stopped": stopped, "best_val_mrstft": best, "train_seconds": seconds,
+        "early_stopped": stopped, f"best_val_{config.spectral_loss}": best, "train_seconds": seconds,
         "steps_per_second": step / seconds if seconds else None,
         "audio_seconds_per_second": step * config.batch_size * config.segment_seconds / seconds
         if seconds else None,
