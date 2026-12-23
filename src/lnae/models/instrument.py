@@ -1,0 +1,71 @@
+"""Learned instruments: note controls in, audio out.
+
+`NeuralInstrument` is the contract for all three research methods. Only method C is
+implemented. Method A (direct waveform regression) and method B (spectral coefficients
+with inverse STFT) would be further subclasses that implement `forward`.
+"""
+
+from __future__ import annotations
+
+import math
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+
+import torch
+from torch import Tensor, nn
+
+from lnae.datasets.synthetic import NoteSegment
+from lnae.dsp import SynthConfig, SynthParams, nyquist_mask, synthesize
+from lnae.models import build_matched
+
+
+class NeuralInstrument(nn.Module, ABC):
+    @abstractmethod
+    def forward(self, notes: NoteSegment, noise: Tensor) -> Tensor:
+        """Render [B, (F - 1) * hop] samples. `noise` is white and has the same shape."""
+
+
+@dataclass(frozen=True)
+class ModelConfig:
+    kind: str = "fourier_kan"
+    width: int = 64  # FourierKAN width; baselines are resized to match its parameter count
+    hidden_layers: int = 3
+    order: int = 16
+    pitch_range: tuple[float, float] = (48.0, 83.0)
+    max_time: float = 4.0
+    max_release: float = 0.4
+
+
+def exp_sigmoid(x: Tensor) -> Tensor:
+    """Positive amplitude in (1e-7, 2), roughly exponential for small x (from DDSP)."""
+    return 2 * torch.sigmoid(x) ** math.log(10) + 1e-7
+
+
+class HarmonicNoiseInstrument(NeuralInstrument):
+    """Method C: a control-rate network driving the differentiable DSP engine."""
+
+    def __init__(self, config: ModelConfig, synth: SynthConfig, seed: int) -> None:
+        super().__init__()
+        self.config, self.synth = config, synth
+        ranges = [(0.0, config.max_time), config.pitch_range, (0.0, 127.0), (0.0, config.max_release)]
+        n_outputs = synth.n_harmonics + synth.n_noise_bands + 1
+        self.network = build_matched(
+            config.kind, ranges, n_outputs, config.width, config.hidden_layers, config.order, seed
+        )
+
+    def predict(self, notes: NoteSegment) -> SynthParams:
+        """Synthesis parameters. Pitch is known, so f0 is given rather than predicted."""
+        raw = self.network(notes.controls(self.synth.control_rate, self.config.max_release))
+        harmonics, noise, envelope = raw.split([self.synth.n_harmonics, self.synth.n_noise_bands, 1], -1)
+        f0 = notes.f0()
+        mask = nyquist_mask(f0, self.synth.n_harmonics, self.synth.sample_rate)
+        # The offsets start training quiet instead of with 64 full-scale harmonics.
+        return SynthParams(
+            f0, exp_sigmoid(harmonics - 3) * mask, torch.sigmoid(envelope[..., 0]), exp_sigmoid(noise - 4)
+        )
+
+    def render(self, params: SynthParams, notes: NoteSegment, noise: Tensor) -> Tensor:
+        return synthesize(params, noise, self.synth, notes.initial_state(self.synth))[0]
+
+    def forward(self, notes: NoteSegment, noise: Tensor) -> Tensor:
+        return self.render(self.predict(notes), notes, noise)

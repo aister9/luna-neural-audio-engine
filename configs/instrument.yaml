@@ -1,0 +1,13 @@
+# Phase 4: neural instrument training. Sample rate, control rate and harmonic count come
+# from the dataset manifest, so model and data cannot disagree.
+data: data/synthetic_001
+purpose: research
+model: {kind: fourier_kan, width: 64, hidden_layers: 3, order: 16}
+seed: 0
+steps: 1000
+batch_size: 4
+segment_seconds: 1.0
+learning_rate: 1.0e-3
+weight_decay: 1.0e-4
+val_every: 100
+patience: 10

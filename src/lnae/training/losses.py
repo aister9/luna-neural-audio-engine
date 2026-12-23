@@ -1,0 +1,41 @@
+"""Training losses."""
+
+from __future__ import annotations
+
+import torch
+from torch import Tensor
+
+from lnae.dsp import SynthConfig, SynthParams, nyquist_mask
+
+FFT_SIZES = (2048, 1024, 512, 256, 128)
+
+
+def stft_magnitude(audio: Tensor, n_fft: int) -> Tensor:
+    """Magnitude scaled so that a sine of amplitude A peaks at A."""
+    window = torch.hann_window(n_fft, device=audio.device)
+    spec = torch.stft(audio, n_fft, n_fft // 4, window=window, return_complex=True)
+    return (spec.real.square() + spec.imag.square() + 1e-14).sqrt() * 2 / window.sum()
+
+
+def multi_resolution_stft_loss(prediction: Tensor, target: Tensor, floor: float = 1e-4) -> Tensor:
+    """Spectral convergence plus log-magnitude L1, averaged over FFT sizes.
+
+    `floor` (-80 dB) stops inaudible residue in silent passages from dominating.
+    """
+    total = prediction.new_zeros(())
+    for n_fft in FFT_SIZES:
+        p, t = stft_magnitude(prediction, n_fft), stft_magnitude(target, n_fft)
+        convergence = (p - t).norm() / t.norm().clamp_min(1e-4)
+        total = total + convergence + ((p + floor).log() - (t + floor).log()).abs().mean()
+    return total / len(FFT_SIZES)
+
+
+def harmonic_loss(prediction: SynthParams, target: SynthParams, synth: SynthConfig) -> Tensor:
+    """L1 between log10 amplitudes of the harmonics below Nyquist."""
+    mask = nyquist_mask(target.f0, synth.n_harmonics, synth.sample_rate)
+    difference = (prediction.harmonics + 1e-5).log10() - (target.harmonics + 1e-5).log10()
+    return (difference.abs() * mask).sum() / mask.sum()
+
+
+def envelope_loss(prediction: SynthParams, target: SynthParams) -> Tensor:
+    return (prediction.envelope - target.envelope).abs().mean()

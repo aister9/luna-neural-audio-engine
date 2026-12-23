@@ -1,0 +1,12 @@
+# Phase 3: 36 pitches x 8 velocities x 4 durations = 1152 notes, about 74 MB.
+root: data/synthetic_001
+seed: 9110
+synth: {sample_rate: 16000, control_rate: 250, n_harmonics: 64, n_noise_bands: 33}
+pitch_low: 48
+n_pitches: 36
+velocities: [16, 32, 48, 64, 80, 96, 112, 127]
+durations: [0.5, 1.0, 2.0, 3.0]
+# Held out completely: never seen in training or validation.
+test_pitches: [51, 57, 63, 69, 75, 81]
+test_velocities: [80]
+val_fraction: 0.1

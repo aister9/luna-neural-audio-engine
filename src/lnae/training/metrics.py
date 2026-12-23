@@ -1,0 +1,53 @@
+"""Evaluation on complete notes."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import torch
+from torch import Tensor
+
+from lnae.datasets.synthetic import Batch, NoteDataset
+from lnae.dsp import SynthConfig, SynthParams, nyquist_mask, synthesize, white_noise
+from lnae.training.losses import envelope_loss, multi_resolution_stft_loss
+
+EVAL_NOISE_SEED = 777
+
+
+def db_error(prediction: Tensor, target: Tensor, mask: Tensor) -> Tensor:
+    """Mean absolute dB error where the target is audible (above -80 dB)."""
+    mask = mask * (target > 1e-4)
+    error = 20 * (prediction.clamp_min(1e-6).log10() - target.clamp_min(1e-6).log10()).abs()
+    return (error * mask).sum() / mask.sum().clamp_min(1)
+
+
+@torch.no_grad()
+def evaluate(
+    predict: Callable[[Batch], SynthParams], batches: list[Batch], synth: SynthConfig
+) -> dict[str, float]:
+    """Note-weighted mean metrics. Every model hears the same evaluation noise."""
+    totals: dict[str, float] = {}
+    count = 0
+    generator = torch.Generator().manual_seed(EVAL_NOISE_SEED)
+    for batch in batches:
+        params, target = predict(batch), batch.target
+        noise = white_noise(*batch.audio.shape, generator, batch.audio.device)
+        audio, _ = synthesize(params, noise, synth, batch.segment.initial_state(synth))
+        audible = target.envelope.unsqueeze(-1) > 1e-3
+        mask = nyquist_mask(target.f0, synth.n_harmonics, synth.sample_rate) * audible
+        values = {
+            "mrstft": multi_resolution_stft_loss(audio, batch.audio),
+            "harmonic_db": db_error(params.harmonics, target.harmonics, mask),
+            "noise_db": db_error(params.noise, target.noise, audible.float()),
+            "envelope_mae": envelope_loss(params, target),
+        }
+        size = len(audio)
+        count += size
+        for key, value in values.items():
+            totals[key] = totals.get(key, 0.0) + float(value) * size
+    return {key: value / count for key, value in totals.items()}
+
+
+def oracle(dataset: NoteDataset, batches: list[Batch]) -> dict[str, float]:
+    """Score of the true parameters. Its MR-STFT is the floor set by unpredictable noise."""
+    return evaluate(lambda batch: batch.target, batches, dataset.synth)
