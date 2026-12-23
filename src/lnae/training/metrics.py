@@ -12,6 +12,7 @@ from lnae.dsp import SynthConfig, SynthParams, nyquist_mask, synthesize, white_n
 from lnae.training.losses import envelope_loss, multi_resolution_stft_loss
 
 EVAL_NOISE_SEED = 777
+ATTACK_SECONDS = 0.1
 
 
 def db_error(prediction: Tensor, target: Tensor, mask: Tensor) -> Tensor:
@@ -28,6 +29,7 @@ def evaluate(
     """Note-weighted mean metrics. Every model hears the same evaluation noise."""
     totals: dict[str, float] = {}
     count = 0
+    attack = round(ATTACK_SECONDS * synth.control_rate)
     generator = torch.Generator().manual_seed(EVAL_NOISE_SEED)
     for batch in batches:
         params, target = predict(batch), batch.target
@@ -40,6 +42,8 @@ def evaluate(
             "harmonic_db": db_error(params.harmonics, target.harmonics, mask),
             "noise_db": db_error(params.noise, target.noise, audible.float()),
             "envelope_mae": envelope_loss(params, target),
+            # Whole notes start at their onset, so the first frames are the attack.
+            "attack_mae": (params.envelope - target.envelope)[:, :attack].abs().mean(),
         }
         size = len(audio)
         count += size

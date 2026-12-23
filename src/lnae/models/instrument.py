@@ -34,6 +34,11 @@ class ModelConfig:
     pitch_range: tuple[float, float] = (48.0, 83.0)
     max_time: float = 4.0
     max_release: float = 0.4
+    init_decay: float = 1.0  # FourierKAN only
+    omega: float = 30.0  # SIREN only
+    # Seconds. If positive, time enters as log(1 + t / time_warp), which gives the first
+    # milliseconds of a note far more of the input range. 0 keeps time linear.
+    time_warp: float = 0.0
 
 
 def exp_sigmoid(x: Tensor) -> Tensor:
@@ -47,15 +52,23 @@ class HarmonicNoiseInstrument(NeuralInstrument):
     def __init__(self, config: ModelConfig, synth: SynthConfig, seed: int) -> None:
         super().__init__()
         self.config, self.synth = config, synth
-        ranges = [(0.0, config.max_time), config.pitch_range, (0.0, 127.0), (0.0, config.max_release)]
+        latest = config.max_time
+        if config.time_warp > 0:
+            latest = math.log1p(latest / config.time_warp)
+        ranges = [(0.0, latest), config.pitch_range, (0.0, 127.0), (0.0, config.max_release)]
         n_outputs = synth.n_harmonics + synth.n_noise_bands + 1
         self.network = build_matched(
-            config.kind, ranges, n_outputs, config.width, config.hidden_layers, config.order, seed
+            config.kind, ranges, n_outputs, config.width, config.hidden_layers, config.order, seed,
+            config.init_decay, config.omega,
         )
 
     def predict(self, notes: NoteSegment) -> SynthParams:
         """Synthesis parameters. Pitch is known, so f0 is given rather than predicted."""
-        raw = self.network(notes.controls(self.synth.control_rate, self.config.max_release))
+        controls = notes.controls(self.synth.control_rate, self.config.max_release)
+        if self.config.time_warp > 0:
+            time = torch.log1p(controls[..., :1] / self.config.time_warp)
+            controls = torch.cat([time, controls[..., 1:]], dim=-1)
+        raw = self.network(controls)
         harmonics, noise, envelope = raw.split([self.synth.n_harmonics, self.synth.n_noise_bands, 1], -1)
         f0 = notes.f0()
         mask = nyquist_mask(f0, self.synth.n_harmonics, self.synth.sample_rate)

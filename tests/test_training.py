@@ -8,10 +8,10 @@ import torch
 
 from lnae.audio.wav import read_wav
 from lnae.datasets.synthetic import DatasetConfig, NoteDataset, generate_dataset
-from lnae.dsp import white_noise
-from lnae.models import MODEL_KINDS
+from lnae.dsp import SynthConfig, white_noise
+from lnae.models import MODEL_KINDS, count_parameters
 from lnae.models.instrument import HarmonicNoiseInstrument, ModelConfig
-from lnae.training.losses import multi_resolution_stft_loss
+from lnae.training.losses import attack_weights, multi_resolution_stft_loss
 from lnae.training.metrics import evaluate, oracle
 from lnae.training.trainer import TrainConfig, load_instrument, train
 
@@ -102,3 +102,48 @@ def test_render_script_plays_a_checkpoint(dataset: NoteDataset, tmp_path: Path) 
     )
     audio, rate = read_wav(out)
     assert rate == 16000 and len(audio) == round((0.5 + 0.4) * 16000) and audio.abs().max() > 0
+
+
+def test_onset_fraction_forces_note_starts(dataset: NoteDataset) -> None:
+    def starts(fraction: float) -> list[int]:
+        batches = (dataset.training_batch(8, 0.2, 0, s, "cpu", fraction) for s in range(20))
+        return [int(x) for b in batches for x in b.segment.start_frame]
+
+    assert set(starts(1.0)) == {0}
+    assert 0.35 < sum(s == 0 for s in starts(0.5)) / 160 < 0.65
+
+
+def test_time_warp_expands_the_attack_and_stays_in_range(dataset: NoteDataset) -> None:
+    def normalised_times(warp: float) -> torch.Tensor:
+        model = HarmonicNoiseInstrument(dataclasses.replace(TINY, time_warp=warp), dataset.synth, 0)
+        seen = []
+        model.network.normalize.register_forward_hook(lambda m, i, o: seen.append(o[0, :, 0]))
+        segment = dataset.training_batch(1, 0.5, 0, 0, "cpu", 1.0).segment
+        model.predict(dataclasses.replace(segment, n_frames=1001))  # 4 s
+        return seen[0]
+
+    linear, warped = normalised_times(0.0), normalised_times(0.02)
+    assert warped[0] == linear[0] == -1 and warped[-1] == pytest.approx(1, abs=1e-5)
+    assert (warped[25] - warped[0]) > 10 * (linear[25] - linear[0])  # first 100 ms
+
+
+def test_cosine_resume_is_exact_and_cannot_change_length(dataset: NoteDataset, tmp_path: Path) -> None:
+    config = TrainConfig(model=TINY, steps=4, val_every=2, segment_seconds=0.5, lr_schedule="cosine")
+    train(config, dataset, tmp_path, "cpu")
+    with pytest.raises(ValueError, match="cannot resume"):
+        train(dataclasses.replace(config, steps=8), dataset, tmp_path, "cpu", resume=True)
+
+
+def test_tuned_variants_keep_the_parameter_budget() -> None:
+    synth = SynthConfig()
+    counts = [
+        count_parameters(HarmonicNoiseInstrument(ModelConfig(kind=k, width=w, order=o), synth, 0))
+        for k, w, o in [("fourier_kan", 64, 16), ("fourier_kan", 98, 8), ("fourier_kan", 148, 4),
+                        ("mlp", 64, 16), ("siren", 64, 16)]
+    ]
+    assert max(counts) / min(counts) < 1.02
+
+
+def test_attack_weights_only_change_the_first_100_ms() -> None:
+    weights = attack_weights(torch.tensor([[0.0, 0.096, 0.1, 1.0]]), 10.0)
+    assert weights.tolist() == [[10, 10, 1, 1]]

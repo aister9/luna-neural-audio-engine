@@ -37,5 +37,16 @@ def harmonic_loss(prediction: SynthParams, target: SynthParams, synth: SynthConf
     return (difference.abs() * mask).sum() / mask.sum()
 
 
-def envelope_loss(prediction: SynthParams, target: SynthParams) -> Tensor:
-    return (prediction.envelope - target.envelope).abs().mean()
+def envelope_loss(
+    prediction: SynthParams, target: SynthParams, frame_weights: Tensor | None = None
+) -> Tensor:
+    """L1 envelope error, optionally as a weighted mean over frames [B, F]."""
+    error = (prediction.envelope - target.envelope).abs()
+    if frame_weights is None:
+        return error.mean()
+    return (error * frame_weights).sum() / frame_weights.sum()
+
+
+def attack_weights(times: Tensor, weight: float, seconds: float = 0.1) -> Tensor:
+    """`weight` during the first `seconds` of the note and 1 afterwards."""
+    return torch.where(times < seconds, weight, 1.0)

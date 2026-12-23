@@ -215,7 +215,11 @@ class NoteDataset:
         segment = note_segment(notes, torch.tensor(starts), n_frames).to(device)
         return Batch(segment, audio.to(device), self.instrument.parameters(segment, self.synth))
 
-    def training_batch(self, batch_size: int, seconds: float, seed: int, step: int, device: str) -> Batch:
+    def training_batch(
+        self, batch_size: int, seconds: float, seed: int, step: int, device: str,
+        onset_fraction: float = 0.0,
+    ) -> Batch:
+        """Random segments. `onset_fraction` of them are forced to begin at the note onset."""
         generator = torch.Generator().manual_seed(seed * 1_000_003 + step)
         pool, n_frames = self.splits["train"], round(seconds * self.synth.control_rate) + 1
         picks = torch.randint(len(pool), (batch_size,), generator=generator).tolist()
@@ -223,7 +227,10 @@ class NoteDataset:
         starts = []
         for note in notes:
             last = max(0, len(note["audio"]) // self.synth.hop + 1 - n_frames)
-            starts.append(int(torch.randint(last + 1, (1,), generator=generator)))
+            start = int(torch.randint(last + 1, (1,), generator=generator))
+            if onset_fraction > 0 and float(torch.rand(1, generator=generator)) < onset_fraction:
+                start = 0
+            starts.append(start)
         return self._batch(notes, starts, n_frames, device)
 
     def full_notes(self, split: str, batch_size: int, device: str) -> list[Batch]:

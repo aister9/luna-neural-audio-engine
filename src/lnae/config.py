@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import random
 import typing
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, TypeVar
 
@@ -34,9 +35,20 @@ def from_dict(cls: type[T], data: dict[str, Any]) -> T:
     return cls(**kwargs)
 
 
-def load_config(path: str | Path, cls: type[T]) -> T:
+def load_config(path: str | Path, cls: type[T], overrides: Iterable[str] = ()) -> T:
+    """Load YAML, then apply `dotted.key=value` overrides with YAML-typed values."""
     with open(path, encoding="utf-8") as handle:
-        return from_dict(cls, yaml.safe_load(handle) or {})
+        data = yaml.safe_load(handle) or {}
+    for item in overrides:
+        key, separator, value = item.partition("=")
+        if not separator:
+            raise ValueError(f"expected KEY=VALUE, got {item!r}")
+        *parents, leaf = key.split(".")
+        node = data
+        for parent in parents:
+            node = node.setdefault(parent, {})
+        node[leaf] = yaml.safe_load(value)
+    return from_dict(cls, data)
 
 
 def seed_everything(seed: int) -> None:

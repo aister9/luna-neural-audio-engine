@@ -21,12 +21,14 @@ def main() -> None:
     parser.add_argument("--steps", type=int)
     parser.add_argument("--lr", type=float)
     parser.add_argument("--seed", type=int)
+    parser.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE",
+                        help="override any config field, e.g. model.order=8")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
 
-    config = load_config(args.config, TrainConfig)
+    config = load_config(args.config, TrainConfig, args.set)
     overrides = {"steps": args.steps, "learning_rate": args.lr, "seed": args.seed}
     config = dataclasses.replace(config, **{k: v for k, v in overrides.items() if v is not None})
     if args.kind:
@@ -38,6 +40,7 @@ def main() -> None:
         f"steps={result['steps']} params={result['parameters']} "
         f"val {first['val_mrstft']:.4f}->{last['val_mrstft']:.4f} best={result['best_val_mrstft']:.4f} "
         f"harm={last['val_harmonic_db']:.2f}dB env={last['val_envelope_mae']:.4f} "
+        f"attack={last['val_attack_mae']:.4f} "
         f"{result['steps_per_second']:.1f} steps/s vram={result['peak_vram_mib'] or 0:.0f}MiB"
     )
 

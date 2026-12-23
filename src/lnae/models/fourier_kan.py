@@ -19,14 +19,19 @@ from lnae.models.common import InputNormalizer
 
 class FourierKANLayer(nn.Module):
     def __init__(
-        self, in_features: int, out_features: int, order: int, generator: torch.Generator
+        self,
+        in_features: int,
+        out_features: int,
+        order: int,
+        generator: torch.Generator,
+        init_decay: float = 1.0,
     ) -> None:
         super().__init__()
         k = torch.arange(1, order + 1, dtype=torch.float32)
         self.register_buffer("k", k, persistent=False)
-        # Coefficients fall as 1/k so the initial function is smooth. Since
+        # Coefficients fall as k^-init_decay so the initial function is smooth. Since
         # cos^2 + sin^2 = 1, this scale gives unit output variance for any input.
-        scale = 1 / (k * torch.sqrt(in_features * (k**-2).sum()))
+        scale = k**-init_decay / torch.sqrt(in_features * (k ** (-2 * init_decay)).sum())
         # Columns are ordered (input, cos/sin, k) to match `basis`.
         weight = torch.randn(out_features, in_features, 2, order, generator=generator) * scale
         self.weight = nn.Parameter(weight.flatten(1))
@@ -56,13 +61,14 @@ class FourierKAN(nn.Module):
         hidden_layers: int = 3,
         order: int = 16,
         seed: int = 0,
+        init_decay: float = 1.0,
     ) -> None:
         super().__init__()
         generator = torch.Generator().manual_seed(seed)
         self.normalize = InputNormalizer(input_ranges)
         sizes = [len(input_ranges), *[width] * hidden_layers, out_features]
         self.layers = nn.ModuleList(
-            FourierKANLayer(a, b, order, generator)
+            FourierKANLayer(a, b, order, generator, init_decay)
             for a, b in zip(sizes[:-1], sizes[1:], strict=True)
         )
 

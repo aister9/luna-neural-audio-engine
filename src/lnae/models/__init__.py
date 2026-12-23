@@ -43,10 +43,14 @@ def build_matched(
     hidden_layers: int,
     order: int,
     seed: int,
+    init_decay: float = 1.0,
+    omega: float = 30.0,
 ) -> nn.Module:
     """Build a model; baselines are sized to match the FourierKAN described by the arguments."""
     if kind == "fourier_kan":
-        return FourierKAN(input_ranges, out_features, kan_width, hidden_layers, order, seed)
+        return FourierKAN(
+            input_ranges, out_features, kan_width, hidden_layers, order, seed, init_decay
+        )
     n_in, w = len(input_ranges), kan_width
     edges = n_in * w + (hidden_layers - 1) * w * w + w * out_features
     target = 2 * order * edges + hidden_layers * w + out_features
@@ -54,5 +58,5 @@ def build_matched(
     if kind == "mlp":
         return MLP(input_ranges, out_features, width, hidden_layers, seed)
     if kind == "siren":
-        return SIREN(input_ranges, out_features, width, hidden_layers, seed=seed)
+        return SIREN(input_ranges, out_features, width, hidden_layers, omega, seed)
     raise ValueError(f"unknown model kind: {kind}")

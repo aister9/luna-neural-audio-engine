@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import time
 from dataclasses import asdict, dataclass, field
@@ -18,7 +19,12 @@ from lnae.dsp import SynthConfig, white_noise
 from lnae.environment import gpu_load
 from lnae.models import count_parameters
 from lnae.models.instrument import HarmonicNoiseInstrument, ModelConfig
-from lnae.training.losses import envelope_loss, harmonic_loss, multi_resolution_stft_loss
+from lnae.training.losses import (
+    attack_weights,
+    envelope_loss,
+    harmonic_loss,
+    multi_resolution_stft_loss,
+)
 from lnae.training.metrics import evaluate
 
 
@@ -37,6 +43,9 @@ class TrainConfig:
     stft_weight: float = 1.0
     harmonic_weight: float = 1.0
     envelope_weight: float = 1.0
+    attack_weight: float = 1.0  # envelope-loss weight of the first 100 ms of a note
+    onset_fraction: float = 0.0  # share of segments forced to start at the note onset
+    lr_schedule: str = "constant"  # or "cosine": decay to zero over `steps`
     val_every: int = 100
     patience: int = 10  # validations without improvement before stopping
 
@@ -63,6 +72,8 @@ def train(
     """Train and return a summary. Batches and noise depend only on (seed, step), so a
     resumed run sees exactly the data an uninterrupted one would."""
     check_purpose(config.purpose, [dataset.provenance])
+    if config.lr_schedule not in ("constant", "cosine"):
+        raise ValueError(f"unknown lr_schedule: {config.lr_schedule!r}")
     out.mkdir(parents=True, exist_ok=True)
     model = HarmonicNoiseInstrument(config.model, dataset.synth, config.seed).to(device)
     optimizer = torch.optim.AdamW(
@@ -71,7 +82,9 @@ def train(
     step, best, stale, seconds, history = 0, float("inf"), 0, 0.0, []
     if resume:
         state = torch.load(out / "last.pt", map_location=device, weights_only=True)
-        saved = {**state["config"], "steps": config.steps}  # only the length may change
+        saved = dict(state["config"])
+        if config.lr_schedule == "constant":
+            saved["steps"] = config.steps  # extending a cosine run would change its schedule
         if from_dict(TrainConfig, saved) != config:
             raise ValueError("cannot resume: the configuration differs from the checkpoint")
         model.load_state_dict(state["model"])
@@ -94,7 +107,13 @@ def train(
         torch.cuda.reset_peak_memory_stats()
     clock = time.perf_counter()
     while step < config.steps and not stopped:
-        batch = dataset.training_batch(config.batch_size, config.segment_seconds, config.seed, step, device)
+        if config.lr_schedule == "cosine":
+            scale = 0.5 * (1 + math.cos(math.pi * step / config.steps))
+            for group in optimizer.param_groups:
+                group["lr"] = config.learning_rate * scale
+        batch = dataset.training_batch(
+            config.batch_size, config.segment_seconds, config.seed, step, device, config.onset_fraction
+        )
         generator = torch.Generator().manual_seed(config.seed * 7_000_003 + step)
         noise = white_noise(*batch.audio.shape, generator, device)
         params = model.predict(batch.segment)
@@ -102,7 +121,10 @@ def train(
         parts = {
             "stft": multi_resolution_stft_loss(audio, batch.audio),
             "harmonic": harmonic_loss(params, batch.target, dataset.synth),
-            "envelope": envelope_loss(params, batch.target),
+            "envelope": envelope_loss(
+                params, batch.target,
+                attack_weights(batch.segment.times(dataset.synth.control_rate), config.attack_weight),
+            ),
         }
         loss = (config.stft_weight * parts["stft"] + config.harmonic_weight * parts["harmonic"]
                 + config.envelope_weight * parts["envelope"])
