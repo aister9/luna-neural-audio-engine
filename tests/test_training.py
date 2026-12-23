@@ -1,9 +1,12 @@
 import dataclasses
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 import torch
 
+from lnae.audio.wav import read_wav
 from lnae.datasets.synthetic import DatasetConfig, NoteDataset, generate_dataset
 from lnae.dsp import white_noise
 from lnae.models import MODEL_KINDS
@@ -87,3 +90,15 @@ def test_early_stopping(dataset: NoteDataset, tmp_path: Path) -> None:
     config = TrainConfig(model=TINY, steps=50, val_every=1, patience=2, segment_seconds=0.5, learning_rate=0.0)
     result = train(config, dataset, tmp_path, "cpu")
     assert result["early_stopped"] and result["steps"] == 3
+
+
+def test_render_script_plays_a_checkpoint(dataset: NoteDataset, tmp_path: Path) -> None:
+    train(TrainConfig(model=TINY, steps=2, segment_seconds=0.5), dataset, tmp_path, "cpu")
+    out = tmp_path / "note.wav"
+    script = Path(__file__).parents[1] / "scripts" / "render.py"
+    subprocess.run(
+        [sys.executable, str(script), str(tmp_path / "best.pt"), "--duration", "0.5", "--out", str(out)],
+        check=True,
+    )
+    audio, rate = read_wav(out)
+    assert rate == 16000 and len(audio) == round((0.5 + 0.4) * 16000) and audio.abs().max() > 0

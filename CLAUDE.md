@@ -1,0 +1,40 @@
+# LNAE working notes
+
+Research project: a local, modular neural audio engine. The question is whether FourierKAN
+represents instrument timbre efficiently. **Never assume it does**; results so far are in
+`docs/EXPERIMENTS.md`.
+
+## Commands
+
+```
+uv sync                                            # environment (Python 3.11, torch cu126)
+.venv/Scripts/python scripts/check_environment.py  # must print RESULT: OK
+.venv/Scripts/python -m pytest -q
+```
+
+Test files are independent; run them in parallel processes when time matters.
+Other scripts: `dsp_demo`, `benchmark_functions`, `generate_dataset`, `train`,
+`benchmark_instruments`, `render`. Each has `--help`.
+
+## Constraints
+
+- RTX 2070 SUPER (8 GB), 32 GB RAM, 100 GB storage budget. Local only, no paid services.
+- Ask before downloading any dataset and before any training run beyond a short benchmark.
+- Never let non-commercial data into a commercial checkpoint. `check_purpose` enforces it;
+  record every dataset in `docs/DATA_LICENSES.md`.
+- Out of scope for now: GUI, VST, vocals, LLM composition.
+
+## Rules that are easy to break
+
+- `lnae.dsp` must not import from `lnae.models`. Networks predict control-rate parameters;
+  only the DSP engine makes audio.
+- Phase is in cycles, FP32, accumulated with `wrapped_cumsum`. A plain cumsum drifts, and
+  harmonic k multiplies the drift by k.
+- Never normalise a note's level. `write_wav` warns on clipping; fix the synthesis gain.
+- Control frames are fence posts: F frames make (F - 1) * hop samples, and adjacent blocks
+  share a frame.
+- Batches and noise are functions of (seed, step). Resume and model comparisons rely on it.
+- Split data by pitch and velocity, never by duration: that leaks (see `plan_notes`).
+- Baselines must match FourierKAN's parameter count, data, splits and learning-rate search.
+- Time GPU work alone, and record `gpu_load()` with it. Other programs often use this GPU.
+- Report numbers that were measured, with their conditions, including the unfavourable ones.

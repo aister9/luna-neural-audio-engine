@@ -1,0 +1,69 @@
+# Architecture
+
+```
+NoteSegment (pitch, velocity, note-off time, start frame)
+    |  controls(): time, pitch, velocity, time since release      250 Hz
+    v
+control network: FourierKAN | MLP | SIREN                         lnae.models
+    |  SynthParams: 64 harmonic amplitudes, envelope, 33 noise bands
+    v
+synthesize(): additive oscillators + filtered noise               lnae.dsp
+    v
+waveform                                                          16 kHz
+```
+
+The network never sees audio rate: one second of sound needs 251 evaluations, not 16,000.
+
+## Modules
+
+| Module | Responsibility |
+|---|---|
+| `lnae.dsp` | Oscillators, ADSR, interpolation, noise, `synthesize`. No learned parts. |
+| `lnae.models` | Control networks, parameter matching, `HarmonicNoiseInstrument`. |
+| `lnae.datasets` | Test signals, synthetic instrument, splits, license provenance. |
+| `lnae.training` | Losses, metrics, trainer, speed probes. |
+| `lnae.audio` | WAV I/O and plots. |
+| `lnae.environment`, `lnae.config` | Environment check; strict YAML to dataclasses. |
+
+## DSP engine
+
+- **Phase.** Measured in cycles, FP32. `wrapped_cumsum` sums in chunks of 64 and wraps at
+  every level, so values stay small and error does not grow with note length. What remains
+  is FP32 rounding of `f / sample_rate`: a constant detune of about 1e-7 relative.
+- **Streaming.** `synthesize` returns a `SynthState` (phase and noise-filter tail). Passing
+  it on makes blocks identical to one long render.
+- **Aliasing.** Harmonics at or above Nyquist are muted per sample. The cut is hard, so a
+  harmonic gliding across Nyquist switches on or off abruptly.
+- **Noise.** One linear-phase FIR per control frame; 33 bands delay noise by 32 samples (2 ms).
+- **Rates.** Any sample rate that is a multiple of the control rate. 44.1 kHz therefore
+  needs a control rate such as 252 or 300, not 250.
+- **Level.** Nothing is normalised.
+
+## Models
+
+`FourierKANLayer` computes `cos(kx), sin(kx)` once per input and aggregates with one matrix
+product, so memory scales with `in * 2K`, not `out * in * K`. Choices that are ours, not
+from a paper:
+
+- coefficients start with standard deviation proportional to 1/k, for a smooth start with
+  unit output variance;
+- inputs map to [-pi/2, pi/2], half a period, because a full period would force the first
+  and last input value to give the same output;
+- no activation or normalisation between layers.
+
+`build_matched` picks the MLP or SIREN width whose parameter count is nearest.
+
+## Instruments and research methods
+
+`NeuralInstrument.forward(notes, noise) -> audio` is the contract for every method:
+
+- **C, harmonic + noise DSP:** implemented as `HarmonicNoiseInstrument`.
+- **A, direct waveform** and **B, spectral coefficients + inverse STFT:** not implemented;
+  each would be another subclass.
+
+One checkpoint is one instrument. It holds the weights, configuration, synthesis settings
+and data provenance, so `load_instrument(path)` needs nothing else.
+
+Time and time-since-release fully determine the note's state, and a segment's starting
+phase is computed from its start frame. Training can therefore cut a segment anywhere in a
+note.
