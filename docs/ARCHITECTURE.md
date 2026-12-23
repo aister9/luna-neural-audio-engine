@@ -67,3 +67,6 @@ and data provenance, so `load_instrument(path)` needs nothing else.
 Time and time-since-release fully determine the note's state, and a segment's starting
 phase is computed from its start frame. Training can therefore cut a segment anywhere in a
 note.
+
+With `time_warp` set (`configs/instrument_v2.yaml`), the network sees `log1p(time / time_warp)`
+instead of time, which gives the attack more of the input range. Time since release stays linear.

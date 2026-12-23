@@ -15,10 +15,11 @@ EVAL_NOISE_SEED = 777
 ATTACK_SECONDS = 0.1
 
 
-def db_error(prediction: Tensor, target: Tensor, mask: Tensor) -> Tensor:
-    """Mean absolute dB error where the target is audible (above -80 dB)."""
+def db_error(prediction: Tensor, target: Tensor, mask: Tensor, signed: bool = False) -> Tensor:
+    """Mean dB error where the target is audible (above -80 dB); absolute unless `signed`."""
     mask = mask * (target > 1e-4)
-    error = 20 * (prediction.clamp_min(1e-6).log10() - target.clamp_min(1e-6).log10()).abs()
+    error = 20 * (prediction.clamp_min(1e-6).log10() - target.clamp_min(1e-6).log10())
+    error = error if signed else error.abs()
     return (error * mask).sum() / mask.sum().clamp_min(1)
 
 
@@ -41,6 +42,8 @@ def evaluate(
             "mrstft": multi_resolution_stft_loss(audio, batch.audio),
             "harmonic_db": db_error(params.harmonics, target.harmonics, mask),
             "noise_db": db_error(params.noise, target.noise, audible.float()),
+            # Negative means too quiet.
+            "noise_bias_db": db_error(params.noise, target.noise, audible.float(), signed=True),
             "envelope_mae": envelope_loss(params, target),
             # Whole notes start at their onset, so the first frames are the attack.
             "attack_mae": (params.envelope - target.envelope)[:, :attack].abs().mean(),
@@ -53,5 +56,8 @@ def evaluate(
 
 
 def oracle(dataset: NoteDataset, batches: list[Batch]) -> dict[str, float]:
-    """Score of the true parameters. Its MR-STFT is the floor set by unpredictable noise."""
+    """Score of the true parameters. Its MR-STFT comes from unpredictable noise.
+
+    It is a reference, not a floor: quieter noise than the truth scores better (E3).
+    """
     return evaluate(lambda batch: batch.target, batches, dataset.synth)
