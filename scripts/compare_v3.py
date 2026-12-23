@@ -92,7 +92,7 @@ def main() -> None:
     parser.add_argument("stage", choices=["tune", "final", "report"])
     parser.add_argument("--out", type=Path, default=Path("runs/instrument_v3"))
     parser.add_argument("--steps", type=int, default=10000, help="length of the final runs")
-    parser.add_argument("--parallel", type=int, default=3)
+    parser.add_argument("--parallel", type=int, default=2)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
     winners = tune(args.out / "tune", args.parallel)

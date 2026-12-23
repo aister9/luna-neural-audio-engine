@@ -30,7 +30,7 @@ uv run python scripts/render.py runs/my_instrument/best.pt --pitch 60 --velocity
 
 Add `--resume` to `train.py`, with a larger `--steps`, to continue a run. To reproduce the
 comparisons, use `scripts/benchmark_functions.py`, `scripts/benchmark_instruments.py` and
-`scripts/compare_v2.py`.
+`scripts/compare_v3.py`.
 Generated files go to `data/` and `runs/`, which Git ignores.
 
 ## Documents

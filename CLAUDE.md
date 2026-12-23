@@ -14,7 +14,8 @@ uv sync                                            # environment (Python 3.11, t
 
 Test files are independent; run them in parallel processes when time matters.
 Other scripts: `dsp_demo`, `benchmark_functions`, `generate_dataset`, `train`,
-`benchmark_instruments` (E2), `compare_v2` (E3, current best settings), `render`. Each has `--help`.
+`benchmark_instruments` (E2), `compare_v2` (E3), `compare_v3` (E4, current
+best settings), `diagnose`, `render`. Each has `--help`.
 
 ## Constraints
 
@@ -35,8 +36,10 @@ Other scripts: `dsp_demo`, `benchmark_functions`, `generate_dataset`, `train`,
   share a frame.
 - Batches and noise are functions of (seed, step). Resume and model comparisons rely on it.
 - Split data by pitch and velocity, never by duration: that leaks (see `plan_notes`).
-- The MR-STFT loss rewards noise that is too quiet, so scores below the true-parameter
-  reference are not better than perfect. Check `noise_bias_db`.
+- Use `spectral_loss: energy_distance`. Plain MR-STFT rewards noise that is too quiet, so
+  MR-STFT below the true-parameter reference is not better than perfect.
+- Run at most two trainings at once: when VRAM fills up, Windows pages it and runs stall.
+  `compare_v3.py --parallel 2` resumes interrupted runs.
 - Baselines must match FourierKAN's parameter count, data, splits and learning-rate search.
 - Time GPU work alone, and record `gpu_load()` with it. Other programs often use this GPU.
 - Report numbers that were measured, with their conditions, including the unfavourable ones.

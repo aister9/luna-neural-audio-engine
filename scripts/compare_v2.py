@@ -95,6 +95,7 @@ def run(jobs: dict[str, Settings], out: Path, parallel: int, config: str = CONFI
                      for key, value in settings.items()]
         done = subprocess.run(
             [sys.executable, "scripts/train.py", "--config", config, "--out", str(out / name),
+             *(["--resume"] if (out / name / "last.pt").exists() else []),  # interrupted earlier
              "--set", *overrides], capture_output=True, text=True)
         if done.returncode:
             raise RuntimeError(f"{name} failed:\n{done.stderr[-2000:]}")

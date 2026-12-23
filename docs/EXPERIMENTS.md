@@ -3,10 +3,9 @@
 All runs: 2026-12-23, RTX 2070 SUPER, Ryzen 5 5600, Python 3.11.18, PyTorch 2.14.1+cu126.
 Raw output is in `runs/` (not in Git).
 
-**FourierKAN has not beaten the best baseline overall in any experiment.** After tuning and
-10,000 steps (E3) it is close to SIREN on unseen pitches, with a better attack, but worse at an
-unseen velocity. SIREN is best overall. All E3 settings were at the edge of their search range,
-so that ranking is provisional.
+**FourierKAN has not beaten the best baseline overall in any experiment.** In the fairest
+comparison so far (E4) a plain MLP is best. FourierKAN and SIREN fit trained velocities more
+closely, but go wrong between them. FourierKAN's advantages are narrow: attack and noise level.
 
 ## Environment
 
@@ -200,11 +199,106 @@ better than perfect. E2 used the same STFT loss, so it is probably affected too.
 about 14 minutes for each group of three. Seed 2 took twice as long. These are not isolated timings;
 use E2's cost table to compare models. Peak VRAM 154 / 145 / 145 MiB.
 
+## E4. Unbiased noise loss, wider tuning, 10,000 steps (Phase 4)
+
+Changes from E3, for all models:
+
+- **Loss.** An energy distance replaces the STFT loss: each prediction is rendered with two
+  noises x, x' and scored as E d(x, target) - E d(x, x') / 2. d is the E3 STFT distance.
+- **Validation velocity.** Velocity 48 moved from training to validation, so 652 notes train
+  (E3: 756) and 188 validate. Test notes are unchanged.
+- **Tuning.** One rule: start from 8 settings, then try the neighbours of the best until none is
+  better (limit 24). 1,000 steps, seed 0. All settings have 468k-474k parameters.
+
+E3 and E4 scores are therefore not directly comparable.
+
+### The loss now prefers the true noise level
+
+Score of the true parameters with their noise scaled, on validation:
+
+| Noise gain | 0.7 | 0.8 | 0.9 | 1.0 (truth) | 1.1 | 1.2 |
+|---|---|---|---|---|---|---|
+| Old STFT loss | 0.2132 | **0.2118** | 0.2141 | 0.2195 | 0.2275 | 0.2377 |
+| Energy distance | 0.1261 | 0.1167 | 0.1115 | **0.1099** | 0.1112 | 0.1150 |
+
+### Tuning
+
+| Model | Settings tried | Chosen | Validation score |
+|---|---|---|---|
+| FourierKAN | 23 | order 4, initial decay 6, lr 3e-4 | 0.133 |
+| SIREN | 10 | omega 2, lr 1e-3 | 0.135 |
+| MLP | 9 | 4 hidden layers, lr 1e-2 | 0.180 |
+
+FourierKAN's decay is the last value on its ladder, so a steeper one might do better.
+
+### Final runs
+
+Best validation checkpoint, mean of 3 seeds, [min, max]. Closest to the truth is best.
+
+| Metric | True parameters | FourierKAN | MLP | SIREN |
+|---|---|---|---|---|
+| Energy distance, unseen pitch | 0.114 | 0.133 [0.129, 0.135] | **0.119** [0.117, 0.120] | 0.138 [0.128, 0.143] |
+| Energy distance, unseen velocity | 0.126 | 0.164 [0.149, 0.176] | **0.130** [0.128, 0.132] | 0.159 [0.142, 0.181] |
+| Harmonic error, unseen pitch, dB | 0 | 0.60 [0.58, 0.65] | **0.31** [0.22, 0.39] | 0.74 [0.47, 0.90] |
+| Harmonic error, unseen velocity, dB | 0 | 0.93 [0.75, 1.15] | **0.27** [0.18, 0.38] | 0.85 [0.46, 1.23] |
+| Envelope error, unseen pitch | 0 | 0.0053 | **0.0032** | 0.0120 |
+| Envelope error, unseen velocity | 0 | 0.0067 | **0.0031** | 0.0138 |
+| Attack error, unseen pitch | 0 | **0.0066** [0.0050, 0.0087] | 0.0097 [0.0040, 0.0149] | 0.0181 [0.0106, 0.0231] |
+| Noise-band error, unseen pitch, dB | 0 | **2.07** | 3.57 | 2.69 |
+
+**The MLP is best, on both test splits and in every seed's energy distance.** FourierKAN has the
+lowest mean attack error, but its range overlaps the MLP's, and the lowest noise-band error.
+
+### Why: the periodic models go wrong between trained velocities
+
+Harmonic error in dB at the last step, mean of 3 seeds:
+
+| | FourierKAN | MLP | SIREN |
+|---|---|---|---|
+| Validation, trained velocities | 0.16 | 0.27 | **0.11** |
+| Validation, velocity 48 (never trained) | 1.70 | **0.34** | 1.49 |
+
+FourierKAN and SIREN fit what they saw better than the MLP does, then miss between the trained
+velocities. Only 6 velocities are trained, and 32 and 64 are the neighbours of 48. For the
+same reason both peaked before 10,000 steps and all six of their runs ended with a worse
+validation score than their 1,000-step tuning winner.
+
+The checkpoint rule matters: choosing by velocity 48 costs them accuracy elsewhere. With the
+last checkpoint, SIREN ties the MLP on harmonic error at unseen pitches (0.30 and 0.31 dB). The
+MLP still leads both test splits on energy distance (pitch 0.119, against 0.127 for SIREN and
+0.130 for FourierKAN; velocity 0.130, 0.143, 0.161).
+
+### Noise level: fixed where it is loud
+
+Mean noise-band bias on unseen pitches by true band level, range over seeds:
+
+| True level | E3, all models | FourierKAN | MLP | SIREN |
+|---|---|---|---|---|
+| -50 to -40 dB | -2.4 to -2.0 | -0.2 to +0.2 | -0.6 to -0.1 | -0.5 to 0.0 |
+| -60 to -50 dB | -3.1 to -2.9 | -0.2 to +0.1 | -4.0 to 0.0 | -3.0 to -0.1 |
+| -70 to -60 dB | -4.2 to -3.5 | -0.1 to +0.2 | -7.6 to -0.5 | -3.6 to 0.0 |
+
+FourierKAN learned the right level throughout this range. Some MLP and SIREN seeds still set
+quiet bands too low. Bands above -40 dB (2% of them, at the attack) remain 0.5 to 6 dB low.
+Total noise power is now 0.6 to 2.4 dB too *high* (E3: 1.2 to 2.2 dB too low); the cause has not
+been investigated.
+
+### Cost and incident
+
+Peak VRAM 193 / 184 / 184 MiB. No useful speed comparison: other programs filled the GPU's 8 GB,
+Windows paged GPU memory, and three parallel runs nearly stopped for 40 minutes. They resumed
+from checkpoints, two at a time. Seed 2 of all models then ran at 19 to 20 steps/s.
+
 ## Limitations
 
 - E2 stopped early and used untuned settings. E3 overturned its ranking.
 - E3 is tuned on one seed, and better settings exist past the edges of its grids. The MLP had
   a third of the tuning runs.
+- The leader changed from SIREN (E3) to MLP (E4). Loss, training notes and settings all
+  changed, so no single cause is proven.
+- E4 chooses settings after 1,000 steps, which did not predict 10,000: the MLP was last then.
+  Settings for FourierKAN and SIREN might differ if tuned at full length.
+- Only 6 or 7 trained velocities. Data with denser velocities may favour other models.
 - The target is smooth in time, pitch and velocity, which favours an MLP. Real instruments
   may not be.
 - The same DSP engine makes the target and the reconstruction, so a perfect answer exists.
@@ -224,6 +318,8 @@ uv run python scripts/benchmark_instruments.py speed
 uv run python scripts/benchmark_instruments.py sweep
 uv run python scripts/benchmark_instruments.py report
 uv run python scripts/compare_v2.py attack   # E3; then tune, edge, final, report
+uv run python scripts/compare_v3.py tune     # E4; then final, report
+uv run python scripts/diagnose.py             # E4 error analysis; also --checkpoint last
 ```
 
 SIREN at 3e-6 was a single extra `train.py` run outside the sweep.

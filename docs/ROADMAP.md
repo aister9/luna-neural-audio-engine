@@ -6,7 +6,7 @@
 | 1 | Differentiable DSP engine | Done |
 | 2 | FourierKAN, MLP and SIREN; function approximation | Done |
 | 3 | Synthetic instrument dataset | Done |
-| 4 | Neural instrument training | 10,000-step comparison done; noise bias and listening test open |
+| 4 | Neural instrument training | Done except the listening test; MLP best (E4) |
 | 5 | One real instrument (NSynth is the candidate) | Needs download approval and a license check |
 | 6 | MIDI performance: polyphony, legato, several instruments | Not started |
 | 7 | Real-time C++/CUDA inference | Not started |
@@ -16,21 +16,22 @@
 Phase 3 was missing from the written brief. It follows the project's planning notes: 36
 pitches x 8 velocities x 4 durations.
 
-## Next milestone: close Phase 4
+## Phase 4 result
 
-The numeric targets are met on unseen pitches by all three models over 3 seeds: harmonic error
-below 1 dB and envelope error below 0.01 ([E3](EXPERIMENTS.md)). FourierKAN matches neither
-SIREN's accuracy nor its consistency at an unseen velocity. Still open:
+All three models meet the numeric targets on unseen pitches over 3 seeds: harmonic error below
+1 dB and mean attack error below 0.02. Mean envelope error is below 0.01 for FourierKAN and the
+MLP, but 0.012 for SIREN in E4. **FourierKAN showed no overall advantage**; the MLP is best in E4
+([details](EXPERIMENTS.md)).
 
-1. **Listen** to `runs/instrument_v2/audio/`: is the attack audible, do the models differ?
-2. **Noise level.** The loss makes noise 3 dB too quiet. Compare noise energy per band instead
-   of individual STFT bins, for all models.
-3. **Settle the ranking.** Widen the grids past their edges, give the MLP an equal number of
-   tuning runs, hold out a validation velocity, then repeat the nine 10,000-step runs (about an
-   hour last time). **Needs approval.**
+Still open: **listen** to `runs/instrument_v3/audio/`. Is the attack audible, do they differ?
 
-If FourierKAN still loses, carry the best model into Phase 5. The engine does not depend on
-which network wins.
+## Next milestone: Phase 5, one real instrument
+
+1. Check the license of the candidate dataset, then ask before downloading.
+2. Carry the MLP forward, and keep FourierKAN as a comparison: real timbre may be less smooth.
+3. Real recordings have no true parameters, so harmonic and envelope targets must be
+   estimated from audio. The energy-distance loss already needs only audio.
+4. Hold out velocities as well as pitches. That is where the models differed most.
 
 ## Later
 
