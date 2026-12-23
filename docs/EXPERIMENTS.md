@@ -5,7 +5,12 @@ Raw output is in `runs/` (not in Git).
 
 **FourierKAN has not beaten the best baseline overall in any experiment.** In the fairest
 comparison so far (E4) a plain MLP is best. FourierKAN and SIREN fit trained velocities more
-closely, but go wrong between them. FourierKAN's advantages are narrow: attack and noise level.
+closely, but go wrong between them.
+
+**On a recorded reed (E5) FourierKAN shows its first clear advantage: it reproduces the notes it
+was trained on best**, at 1.1 dB harmonic error against 2.0 (SIREN) and 3.9 (MLP). That does not
+carry over to unseen notes, where all three are about 4 to 5 dB off and none beats a simple blend
+of neighbouring notes on overall sound.
 
 ## Environment
 
@@ -326,8 +331,51 @@ below its label. Train 127, validation 16 (4 unseen pitches), test 35 (7 unseen 
 (unseen velocity 75). Scored with the estimates themselves, energy distance is 0.21 to 0.23 on
 every split. That is a reference, not a floor.
 
-A 300-step MLP run only checked the pipeline (energy distance 1.05 -> 0.92). **No model has been
-compared on real data yet.**
+## E5. A recorded reed, 10,000 steps (Phase 5)
+
+`reed_acoustic_011`, 127 training notes. Eight settings per model, 3,000 steps each, chosen by
+validation energy distance on 4 unseen pitches; then 3 seeds of 10,000 steps. 471k-474k
+parameters. Chosen: FourierKAN order 4, decay 6, lr 3e-4; SIREN omega 3, lr 3e-4; MLP 4 layers,
+lr 1e-2. FourierKAN's decay and the MLP's learning rate are at the edge of their grids.
+
+"Blend" uses no network: it averages the nearest training notes in pitch and velocity.
+"Estimates" is the recording's own analysis, resynthesised.
+
+### Notes seen in training (last checkpoint, mean of 3 seeds, [min, max])
+
+| Metric | Estimates | FourierKAN | MLP | SIREN |
+|---|---|---|---|---|
+| Energy distance | 0.207 | **0.237** [0.237, 0.238] | 0.589 [0.584, 0.598] | 0.339 [0.334, 0.343] |
+| Harmonic error, dB | 0 | **1.10** [1.09, 1.12] | 3.90 [3.86, 3.97] | 2.00 [1.97, 2.03] |
+| Envelope error | 0 | **0.011** | 0.052 | 0.028 |
+
+At equal size and training length FourierKAN stores these notes far more accurately. Settings
+were chosen for unseen pitches, not for this, so each model might do better if tuned for it.
+
+### Unseen notes (best validation checkpoint)
+
+| Metric | Estimates | Blend | FourierKAN | MLP | SIREN |
+|---|---|---|---|---|---|
+| Energy distance, unseen pitch | 0.219 | **0.765** | 0.784 [0.760, 0.817] | 0.779 [0.750, 0.795] | 0.766 [0.700, 0.843] |
+| Energy distance, unseen velocity | 0.216 | **0.573** | 0.636 [0.607, 0.668] | 0.711 [0.628, 0.760] | 0.597 [0.560, 0.627] |
+| Harmonic error, unseen pitch, dB | 0 | 5.85 | 4.63 | 4.77 | **4.52** |
+| Harmonic error, unseen velocity, dB | 0 | 5.08 | 4.44 | 4.63 | **4.10** |
+| Noise-band error, unseen pitch, dB | 0 | **4.63** | 8.22 | 10.56 | 8.20 |
+| Attack error, unseen pitch | 0 | 0.119 | 0.118 | 0.117 | 0.123 |
+
+- On unseen pitches the models tie: every seed range overlaps.
+- On the unseen velocity SIREN leads. With the last checkpoint its lead is clear: 0.567 [0.557,
+  0.577] against 0.629 [0.607, 0.647] for FourierKAN and 0.638 [0.632, 0.646] for the MLP.
+- The networks beat the blend on harmonics by 0.5 to 1.3 dB, but not on energy distance. Their
+  noise bands are much worse, even on training notes (7 to 11 dB), and mostly too quiet. Noise
+  is learned only through the audio loss.
+- Neighbouring notes of this reed differ by about 5 to 7 dB per harmonic. Pitch and velocity do
+  not predict those differences well, so a large part of the error on unseen notes may be
+  unavoidable with 127 notes.
+
+Limits: one instrument, one tuning seed, 16 validation notes, and targets that are estimates.
+Nobody has compared the audio by ear.
+
 
 ## Limitations
 
@@ -360,6 +408,7 @@ uv run python scripts/benchmark_instruments.py report
 uv run python scripts/compare_v2.py attack   # E3; then tune, edge, final, report
 uv run python scripts/compare_v3.py tune     # E4; then final, report
 uv run python scripts/prepare_nsynth.py       # Phase 5 data, after downloading NSynth
+uv run python scripts/compare_reed.py tune      # E5; then final, report
 uv run python scripts/diagnose.py             # E4 error analysis; also --checkpoint last
 ```
 

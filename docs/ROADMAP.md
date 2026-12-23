@@ -7,7 +7,7 @@
 | 2 | FourierKAN, MLP and SIREN; function approximation | Done |
 | 3 | Synthetic instrument dataset | Done |
 | 4 | Neural instrument training | Done except the listening test; MLP best (E4) |
-| 5 | One real instrument (NSynth is the candidate) | Data prepared; model comparison needs approval |
+| 5 | One real instrument (NSynth is the candidate) | First comparison done (E5); noise and listening open |
 | 6 | MIDI performance: polyphony, legato, several instruments | Not started |
 | 7 | Real-time C++/CUDA inference | Not started |
 | 8 | Multitrack mixing, then GUI or VST | Out of scope for now |
@@ -34,9 +34,12 @@ Still open: **listen** to `runs/instrument_v3/audio/`. Is the attack audible, do
    - Its velocity changes tone, **not loudness**. The model can learn only tone from it; a
      loudness curve has to be added at performance time.
    - Every note is held 3 s, so other note lengths cannot be verified.
-2. Carry the MLP forward, and keep FourierKAN as a comparison: real timbre may be less smooth.
+2. Done: all three models were compared, because real timbre may be less smooth. It is.
 3. Done: targets are estimated from audio and checked on synthetic notes.
-   Next: tune and compare the three models (`configs/nsynth_reed.yaml`). **Needs approval.**
+   Compared in E5: FourierKAN reproduces trained notes best; on unseen notes no model beats a
+   blend of neighbours overall.
+   Next: supervise noise bands with the estimates, then listen. A playable instrument can train
+   on every recorded note, which favours accurate storage over predicting unseen notes.
 4. Hold out velocities as well as pitches. That is where the models differed most.
 
 ## Later
