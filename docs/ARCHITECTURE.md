@@ -23,6 +23,7 @@ The network never sees audio rate: one second of sound needs 251 evaluations, no
 | `lnae.datasets` | Test signals, synthetic instrument, splits, license provenance. |
 | `lnae.training` | Losses, metrics, trainer, speed probes. |
 | `lnae.performance` | MIDI reader, and `Performer`: notes of any length, mixed. |
+| `lnae.composition` | Text score, checker, `Studio` (renders songs), MCP server. |
 | `lnae.audio` | WAV I/O and plots. |
 | `lnae.environment`, `lnae.config` | Environment check; strict YAML to dataclasses. |
 

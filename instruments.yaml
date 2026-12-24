@@ -1,0 +1,5 @@
+# Instruments that scores may use. Paths are relative to this file.
+reed:
+  checkpoint: runs/reed_play/last.pt
+  dynamics: 2.0  # its recordings change tone but not loudness with velocity
+  about: Acoustic reed (NSynth, research use only). Warm and buzzy, sustained, slow attack of about 50 ms. Works for melody, inner voices and bass.

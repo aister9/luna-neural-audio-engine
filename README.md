@@ -39,9 +39,12 @@ comparisons, use `scripts/benchmark_functions.py`, `scripts/benchmark_instrument
 `scripts/compare_v3.py`.
 Generated files go to `data/` and `runs/`, which Git ignores.
 
+An LLM app can write and render songs through the local MCP server: see [docs/LLM.md](docs/LLM.md).
+
 ## Documents
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Composing with an LLM](docs/LLM.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Experiments and measurements](docs/EXPERIMENTS.md)
 - [Data provenance and licenses](docs/DATA_LICENSES.md)

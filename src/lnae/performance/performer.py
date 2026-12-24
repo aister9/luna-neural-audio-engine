@@ -13,6 +13,13 @@ from lnae.performance.midi import MidiNote
 BLOCK_FRAMES = 1000  # 4 s at 250 Hz, so long notes need no more memory than short ones
 
 
+def song_level(mix: Tensor, gain: float) -> tuple[Tensor, float]:
+    """Apply one gain to a whole song, lowered if it would clip, and return the gain used."""
+    peak = float(mix.abs().max()) if len(mix) else 0.0
+    gain = min(gain, 0.98 / peak) if peak > 0 else gain
+    return mix * gain, gain
+
+
 class Performer:
     """Turns the one note length an instrument was trained on into any length.
 
@@ -82,12 +89,12 @@ class Performer:
             blocks.append(audio[0].cpu())
         return torch.cat(blocks)
 
-    def perform(self, notes: list[MidiNote]) -> Tensor:
+    def perform(self, notes: list[MidiNote], first_seed: int = 0) -> Tensor:
         """Mix all notes into [T] samples. Each note has its own noise; nothing is normalised."""
         rate = self.synth.sample_rate
         mix = torch.zeros(0)
         for index, note in enumerate(notes):
-            audio = self.play(note.pitch, note.velocity, note.duration, seed=index)
+            audio = self.play(note.pitch, note.velocity, note.duration, seed=first_seed + index)
             start = round(note.start * rate)
             if start + len(audio) > len(mix):
                 mix = torch.nn.functional.pad(mix, (0, start + len(audio) - len(mix) + 10 * rate))

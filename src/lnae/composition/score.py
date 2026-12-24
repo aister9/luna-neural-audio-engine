@@ -1,0 +1,324 @@
+"""The text score: parse it, check it, and turn it into notes."""
+
+from __future__ import annotations
+
+import random
+import re
+from dataclasses import dataclass, field
+from fractions import Fraction
+
+import yaml
+
+from lnae.performance.midi import MidiNote
+
+MAX_BEATS = 4000
+STEPS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+SCALES = {"major": (0, 2, 4, 5, 7, 9, 11), "minor": (0, 2, 3, 5, 7, 8, 10, 11)}  # minor: with raised 7th
+PITCH = re.compile(r"([A-G])([#b]?)(-?\d)")
+TOKEN = re.compile(r"(\[[^\]]*\]|[^\s:\[\]]+):(\d+(?:\.\d+)?(?:/\d+)?)(?:@(\d+))?(~?)")
+
+FORMAT = """\
+A score is YAML:
+
+title: Short name
+tempo: 92              # quarter notes per minute
+beats_per_bar: 3
+key: D minor           # optional: "<note> major" or "<note> minor", used only for checking
+humanize: 0.5          # optional, 0 to 1: small random timing and velocity differences
+parts:                 # one entry per voice
+  melody: {instrument: reed, volume: 1.0, length: 0.95}
+  bass: {instrument: reed, volume: 0.8}
+sections:
+  A:
+    bars: 2
+    melody: "A4:1.5@84 D5:0.5 E5:1 | F5:3"
+    bass: "D3:3@70 | [D2 A2]:3"
+form: [A, A]           # the order in which sections are played; sections can repeat
+
+Notes are PITCH:BEATS. C4 is middle C; write sharps as F#4 and flats as Bb3.
+  r:1          rest
+  [C3 E3]:2    several notes together
+  A4:1/3       fractions are allowed; triplets need them
+  A4:1@90      velocity 1 to 127; it stays until the part changes it or the section ends (default 80)
+  A4:1~        tie to the same pitch in the next note, also across a bar line or into the next section
+Separate bars with |. Every bar must add up to beats_per_bar and every part must fill `bars`.
+A part that a section leaves out rests. `length` is the share of each note that sounds (staccato 0.5).
+"""
+
+
+class ScoreError(ValueError):
+    """Everything that stops a score from being played, one problem per line."""
+
+
+@dataclass(frozen=True)
+class Part:
+    instrument: str
+    volume: float = 1.0
+    length: float = 0.95
+
+
+@dataclass(frozen=True)
+class Note:
+    beat: Fraction
+    beats: Fraction
+    pitch: int
+    velocity: int
+    part: str
+
+
+@dataclass
+class Score:
+    title: str
+    tempo: float
+    beats_per_bar: Fraction
+    parts: dict[str, Part]
+    sections: list[tuple[str, int]]  # (name, bars) in playing order
+    notes: list[Note]
+    key: tuple[int, str] | None = None
+    humanize: float = 0.5
+    bars_text: dict[str, list[str]] = field(default_factory=dict)  # part -> text of every bar
+
+    @property
+    def beats(self) -> Fraction:
+        return self.beats_per_bar * sum(bars for _, bars in self.sections)
+
+    @property
+    def seconds(self) -> float:
+        return float(self.beats) * 60 / self.tempo
+
+    def where(self, beat: Fraction) -> str:
+        bar = int(beat / self.beats_per_bar)
+        inside = bar
+        for name, bars in self.sections:
+            if inside < bars:
+                return f"section {name} bar {inside + 1} (bar {bar + 1} of the song)"
+            inside -= bars
+        return f"bar {bar + 1}"
+
+
+def pitch_number(name: str) -> int:
+    match = PITCH.fullmatch(name)
+    if not match:
+        raise ValueError(f"{name!r} is not a pitch such as C4, F#3 or Bb2")
+    step, accidental, octave = match.groups()
+    return 12 * (int(octave) + 1) + STEPS[step] + {"#": 1, "b": -1, "": 0}[accidental]
+
+
+def pitch_name(number: int) -> str:
+    return f"{NAMES[number % 12]}{number // 12 - 1}"
+
+
+def _bar(text: str, velocity: int) -> tuple[list[tuple[list[int], Fraction, int, bool]], int]:
+    events, at = [], 0
+    text = text.strip()
+    while at < len(text):
+        match = TOKEN.match(text, at)
+        if not match or (match.end() < len(text) and not text[match.end()].isspace()):
+            raise ValueError(f"cannot read {text[at:].split()[0]!r}; expected PITCH:BEATS")
+        what, beats, loud, tie = match.groups()
+        velocity = int(loud) if loud else velocity
+        if not 1 <= velocity <= 127:
+            raise ValueError(f"velocity {velocity} is not between 1 and 127")
+        try:
+            top, _, bottom = beats.partition("/")
+            length = Fraction(top) / Fraction(bottom or 1)
+        except ZeroDivisionError:
+            length = Fraction(0)
+        if length <= 0:
+            raise ValueError(f"{match.group()!r} has no length")
+        names = what[1:-1].split() if what.startswith("[") else [what]
+        if not names:
+            raise ValueError("[] holds no notes")
+        events.append(([] if what == "r" else [pitch_number(n) for n in names], length, velocity, bool(tie)))
+        at = match.end()
+        while at < len(text) and text[at].isspace():
+            at += 1
+    return events, velocity
+
+
+def _number(data: dict, key: str, default: float | None, low: float, high: float, where: str,
+            problems: list[str]) -> float:
+    value = data.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+        problems.append(f"{where}{key} must be a number from {low:g} to {high:g}")
+        return low
+    return value
+
+
+def parse_score(text: str) -> Score:
+    """Raises ScoreError listing every problem, so that one round of corrections can fix them all."""
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as error:
+        raise ScoreError(f"not valid YAML: {error}") from error
+    if not isinstance(data, dict):
+        raise ScoreError("the score must be a YAML mapping with title, tempo, parts, sections and form")
+    problems = [f"unknown key {k!r}" for k in data
+                if k not in ("title", "tempo", "beats_per_bar", "key", "humanize", "parts", "sections", "form")]
+    tempo = _number(data, "tempo", None, 20, 300, "", problems)
+    per_bar = Fraction(str(_number(data, "beats_per_bar", 4, 1, 16, "", problems)))
+    humanize = _number(data, "humanize", 0.5, 0, 1, "", problems)
+    key = None
+    if data.get("key") is not None:
+        tonic, _, mode = str(data["key"]).partition(" ")
+        if PITCH.fullmatch(tonic + "4") and mode in SCALES:
+            key = pitch_number(tonic + "4") % 12, mode
+        else:
+            problems.append(f"key {data['key']!r} is not like 'D minor' or 'Bb major'")
+
+    parts: dict[str, Part] = {}
+    raw_parts, raw_sections, form = (data.get(k) for k in ("parts", "sections", "form"))
+    if not isinstance(raw_parts, dict) or not raw_parts:
+        problems.append("parts must name at least one part")
+        raw_parts = {}
+    for name, raw in raw_parts.items():
+        where = f"part {name}: "
+        if name == "bars" or not isinstance(raw, dict) or not isinstance(raw.get("instrument"), str):
+            problems.append(where + "needs {instrument: name} and may not be called 'bars'")
+            continue
+        problems += [f"{where}unknown key {k!r}" for k in raw if k not in ("instrument", "volume", "length")]
+        parts[name] = Part(raw["instrument"], _number(raw, "volume", 1.0, 0, 2, where, problems),
+                           _number(raw, "length", 0.95, 0.05, 1, where, problems))
+    if not isinstance(raw_sections, dict) or not raw_sections:
+        problems.append("sections must hold at least one section")
+        raw_sections = {}
+    raw_sections = {str(name): raw for name, raw in raw_sections.items()}  # YAML reads 1 as a number
+    parsed: dict = {}  # section -> part -> list of bars
+    for name, raw in raw_sections.items():
+        bars = raw.get("bars") if isinstance(raw, dict) else None
+        if isinstance(bars, bool) or not isinstance(bars, int) or not 1 <= bars <= 1000:
+            problems.append(f"section {name}: needs `bars`, a whole number")
+            continue
+        parsed[name] = {}
+        for part, music in raw.items():
+            if part == "bars":
+                continue
+            where = f"section {name}, part {part}"
+            if part not in raw_parts or not isinstance(music, str):
+                problems.append(f"{where}: must be listed under parts and hold text")
+                continue
+            texts = [t.strip() for t in music.strip().strip("|").split("|")]
+            if len(texts) != bars:
+                problems.append(f"{where}: has {len(texts)} bars, expected {bars}")
+            velocity, result = 80, []
+            for number, bar in enumerate(texts, 1):
+                try:
+                    events, velocity = _bar(bar, velocity)
+                    total = sum((e[1] for e in events), Fraction(0))
+                    if total != per_bar:
+                        raise ValueError(f"adds up to {float(total):g} beats, expected {float(per_bar):g}")
+                    result.append((bar, events))
+                except ValueError as error:
+                    problems.append(f"{where}, bar {number}: {error}")
+            parsed[name][part] = result
+    if not isinstance(form, list) or not form:
+        problems.append("form must list the sections in playing order")
+        form = []
+    form = [str(name) for name in form]
+    problems += [f"form: there is no section {n!r}" for n in dict.fromkeys(form) if n not in raw_sections]
+    if problems:
+        raise ScoreError("\n".join(problems))
+    sections = [(n, raw_sections[n]["bars"]) for n in form]
+    if per_bar * sum(b for _, b in sections) > MAX_BEATS:
+        raise ScoreError(f"the song is longer than {MAX_BEATS} beats")
+
+    notes: list[Note] = []
+    bars_text: dict[str, list[str]] = {}
+    for part in parts:
+        texts, beat = [], Fraction(0)
+        waiting: dict[int, int] = {}  # pitch -> index of a tied note that may continue
+        for name in form:
+            bars = parsed[name].get(part) or [("", [([], per_bar, 80, False)])] * raw_sections[name]["bars"]
+            for bar_text, events in bars:
+                texts.append(bar_text)
+                for pitches, length, velocity, tied in events:
+                    still = {}
+                    for pitch in pitches:
+                        if pitch in waiting:
+                            index = waiting[pitch]
+                            old = notes[index]
+                            notes[index] = Note(old.beat, old.beats + length, pitch, old.velocity, part)
+                        else:
+                            index = len(notes)
+                            notes.append(Note(beat, length, pitch, velocity, part))
+                        if tied:
+                            still[pitch] = index
+                    waiting = still
+                    beat += length
+        bars_text[part] = texts
+    if not notes:
+        raise ScoreError("the score holds no notes")
+    return Score(str(data.get("title") or "Untitled"), tempo, per_bar, parts, sections, notes, key,
+                 humanize, bars_text)
+
+
+def review(score: Score, ranges: dict[str, tuple[float, float]]) -> tuple[list[str], list[str]]:
+    """(warnings, facts). Warnings are worth a look, not necessarily wrong.
+
+    `ranges` holds the recorded pitch range of every known instrument.
+    """
+    warnings, facts = [], []
+
+    def warn(kind: str, places: list[str]) -> None:
+        if places:
+            more = f" and {len(places) - 4} more" if len(places) > 4 else ""
+            warnings.append(f"{kind}: " + "; ".join(places[:4]) + more)
+
+    facts.append(f"{score.seconds:.0f} s, {sum(b for _, b in score.sections)} bars, {len(score.notes)} notes")
+    for name, part in score.parts.items():
+        own = [n for n in score.notes if n.part == name]
+        if not own:
+            warnings.append(f"part {name} never plays")
+            continue
+        low, high = min(n.pitch for n in own), max(n.pitch for n in own)
+        facts.append(f"part {name}: {len(own)} notes, {pitch_name(low)} to {pitch_name(high)}, "
+                     f"velocity {min(n.velocity for n in own)} to {max(n.velocity for n in own)}")
+        bottom, top = ranges[part.instrument]
+        warn(f"part {name} leaves the recorded range {pitch_name(int(bottom))} to {pitch_name(int(top))} "
+             f"of {part.instrument}",
+             [f"{pitch_name(n.pitch)} in {score.where(n.beat)}" for n in own if not bottom <= n.pitch <= top])
+        run = longest = 1
+        for before, now in zip(score.bars_text[name], score.bars_text[name][1:]):
+            run = run + 1 if now and now == before else 1
+            longest = max(longest, run)
+        if longest >= 4:
+            warnings.append(f"part {name} plays the same bar {longest} times in a row")
+    clashes, mud = [], []
+    ordered = sorted(score.notes, key=lambda n: n.beat)
+    for i, a in enumerate(ordered):
+        for b in ordered[i + 1 :]:
+            if b.beat >= a.beat + a.beats:
+                break
+            together = min(a.beat + a.beats, b.beat + b.beats) - b.beat
+            low, high = sorted((a.pitch, b.pitch))
+            place = f"{pitch_name(low)} and {pitch_name(high)} in {score.where(b.beat)}"
+            if together >= 1 and high - low in (1, 13):
+                clashes.append(place)
+            if together >= 1 and high < 48 and 0 < high - low < 5:
+                mud.append(place)
+    warn("semitone clash held for a beat or more", clashes)
+    warn("close interval in the bass sounds muddy", mud)
+    if score.key:
+        tonic, mode = score.key
+        scale = {(tonic + step) % 12 for step in SCALES[mode]}
+        outside = [n for n in score.notes if n.pitch % 12 not in scale]
+        facts.append(f"{100 * len(outside) / len(score.notes):.0f}% of the notes are outside the key"
+                     + (f", first {pitch_name(outside[0].pitch)} in {score.where(outside[0].beat)}"
+                        if outside else ""))
+    return warnings, facts
+
+
+def score_notes(score: Score, seed: int = 0) -> dict[str, list[MidiNote]]:
+    """Notes of every part in seconds. `humanize` 1 means up to 12 ms and 6 velocity steps."""
+    beat_seconds = 60 / score.tempo
+    chance = random.Random(seed)
+    result: dict[str, list[MidiNote]] = {name: [] for name in score.parts}
+    for n in score.notes:
+        shift = 0.012 * score.humanize * chance.uniform(-1, 1)
+        accent = 4 * score.humanize if n.beat % score.beats_per_bar == 0 else 0
+        velocity = round(n.velocity + accent + 6 * score.humanize * chance.uniform(-1, 1))
+        length = float(n.beats) * beat_seconds * score.parts[n.part].length
+        result[n.part].append(MidiNote(max(0.0, float(n.beat) * beat_seconds + shift), length, n.pitch,
+                                       min(max(velocity, 1), 127), 0))
+    return result

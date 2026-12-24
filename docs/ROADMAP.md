@@ -11,7 +11,8 @@
 | 6 | MIDI performance: polyphony, legato, several instruments | Polyphonic MIDI to WAV works; one instrument, no legato |
 | 7 | Real-time C++/CUDA inference | Not started |
 | 8 | Multitrack mixing, then GUI or VST | Out of scope for now |
-| 9 | Vocals and LLM composition | Out of scope for now |
+| 9 | LLM composition | Text scores, checker and MCP server work; no app connected yet |
+| 10 | Vocals | Later, after the engine sounds good |
 
 Phase 3 was missing from the written brief. It follows the project's planning notes: 36
 pitches x 8 velocities x 4 durations.
@@ -43,6 +44,19 @@ Still open: **listen** to `runs/instrument_v3/audio/`. Is the attack audible, do
    The slow release of short notes is fixed in `Performer`, and `play_midi.py` plays MIDI files.
    Next: listen to `runs/songs/ode_to_joy.wav`.
 4. Hold out velocities as well as pitches. That is where the models differed most.
+
+## Towards complete songs
+
+The user decided on 2026-12-24 to delegate composition to frontier LLMs through existing
+subscriptions (MCP), not to paid APIs or a fine-tuned model. Order:
+
+1. Text score, checker, MCP server ([docs](LLM.md)). Done.
+2. Bass, keys and drums. Drums need a different engine from the harmonic one.
+3. Stereo, reverb, mixing, and a sample rate above 16 kHz.
+4. Learned performance: timing, dynamics, legato. The first candidate for training a small model.
+5. Vocals.
+
+Fine-tune for composition only if a blind comparison shows that prompting is not enough.
 
 ## Later
 

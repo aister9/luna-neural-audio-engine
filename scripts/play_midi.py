@@ -10,7 +10,7 @@ import torch
 
 from lnae.audio.wav import write_wav
 from lnae.performance.midi import DRUM_CHANNEL, read_midi
-from lnae.performance.performer import Performer
+from lnae.performance.performer import Performer, song_level
 from lnae.training.trainer import load_instrument
 
 
@@ -45,13 +45,11 @@ def main() -> None:
               f"{low:g}-{high:g}; they use the nearest recorded tone (try --transpose)")
 
     clock = time.perf_counter()
-    audio = Performer(model, dynamics=args.dynamics).perform(notes) * args.gain
+    mix = Performer(model, dynamics=args.dynamics).perform(notes)
     taken = time.perf_counter() - clock
-    peak = float(audio.abs().max())
-    if peak > 1:  # one gain for the whole song keeps the balance between notes
-        audio = audio * (0.98 / peak)
-        print(f"lowered the whole song by {peak / 0.98:.2f}x to avoid clipping "
-              f"(same as --gain {args.gain * 0.98 / peak:.3f})")
+    audio, gain = song_level(mix, args.gain)
+    if gain < args.gain:
+        print(f"lowered the whole song to --gain {gain:.3f} to avoid clipping")
     out = args.out or Path("runs/songs") / f"{args.midi.stem}.wav"
     write_wav(out, audio, model.synth.sample_rate)
     seconds = len(audio) / model.synth.sample_rate

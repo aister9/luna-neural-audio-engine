@@ -15,18 +15,20 @@ uv sync                                            # environment (Python 3.11, t
 Test files are independent; run them in parallel processes when time matters.
 Other scripts: `dsp_demo`, `benchmark_functions`, `generate_dataset`, `train`,
 `benchmark_instruments` (E2), `compare_v2` (E3), `compare_v3` (E4, current
-best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E5), `render`, `play_midi`. Each has `--help`.
+best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E5), `render`, `play_midi`, `mcp_server` (docs/LLM.md). Each has `--help`.
 
 ## Constraints
 
-- RTX 2070 SUPER (8 GB), 32 GB RAM, 100 GB storage budget. Local only, no paid services.
+- RTX 2070 SUPER (8 GB), 32 GB RAM, 100 GB storage budget. Sound is made and trained locally.
+- Composition may use LLM apps the user already subscribes to, through the MCP server. No paid APIs.
 - Ask before downloading any dataset and before any training run beyond a short benchmark.
 - Never let non-commercial data into a commercial checkpoint. `check_purpose` enforces it;
   record every dataset in `docs/DATA_LICENSES.md`.
-- Out of scope for now: GUI, VST, vocals, LLM composition.
+- Out of scope for now: GUI, VST, vocals, fine-tuning an LLM.
 
 ## Rules that are easy to break
 
+- `mcp_server.py` may write only protocol messages to stdout.
 - `lnae.dsp` must not import from `lnae.models`. Networks predict control-rate parameters;
   only the DSP engine makes audio.
 - Phase is in cycles, FP32, accumulated with `wrapped_cumsum`. A plain cumsum drifts, and
