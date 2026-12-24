@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 
 from lnae.audio.wav import write_wav
+from lnae.performance.midi import MidiNote
 from lnae.performance.performer import Performer
 from lnae.training.trainer import load_instrument
 
@@ -23,7 +24,7 @@ def main() -> None:
     low, high = model.config.pitch_range
     if not low <= args.pitch <= high:
         print(f"warning: pitch {args.pitch:g} is outside the trained range {low:g}-{high:g}")
-    audio = Performer(model).play(args.pitch, args.velocity, args.duration)
+    audio = Performer(model).play([MidiNote(0.0, args.duration, args.pitch, args.velocity, 0)])
     write_wav(args.out, audio, model.synth.sample_rate)
     print(f"wrote {args.out} (peak {audio.abs().max():.3f})")
 

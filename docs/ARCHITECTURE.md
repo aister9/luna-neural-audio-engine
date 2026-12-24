@@ -79,6 +79,10 @@ at 1 and harmonics that keep the recorded amplitude; nothing is normalised.
   down only peaks above -1 dB. Balance between notes, parts and sections stays as written.
 - **Drums.** `lnae.dsp.drums` synthesises 12 drums from tuned decays and shaped noise. They are
   neither learned nor recorded. `DrumKit` maps General MIDI notes to them.
+- **Expression.** `Style` holds legato, vibrato, drift and variation; all zero plays notes exactly as
+  learned. A slurred phrase is one synthesis with continuous phase: the pitch glides and the learned levels
+  crossfade in 50 ms, and later notes skip the first 120 ms. Random parts depend only on the seed.
+- **Chord names.** `lnae.composition.chords` picks the inversion that moves least from the chord before.
 - **Several instruments.** Scores choose one per part from `instruments.yaml`; `drums` is built in.
   `play_midi.py` plays every channel except drums on one instrument.
 - **Not supported.** Pitch bend, volume and expression controllers, legato.

@@ -8,7 +8,7 @@
 | 3 | Synthetic instrument dataset | Done |
 | 4 | Neural instrument training | Done except the listening test; MLP best (E4) |
 | 5 | One real instrument (NSynth is the candidate) | First playable reed (E6); listening open |
-| 6 | MIDI performance: polyphony, legato, several instruments | Polyphonic MIDI to WAV works; several instruments through scores, no legato |
+| 6 | MIDI performance: polyphony, legato, several instruments | Polyphony, legato, vibrato, drift and 18 instruments work (E8) |
 | 7 | Real-time C++/CUDA inference | Not started |
 | 8 | Multitrack mixing, then GUI or VST | Out of scope for now |
 | 9 | LLM composition | Text scores, checker and MCP server work; no app connected yet |
@@ -52,10 +52,11 @@ subscriptions (MCP), not to paid APIs or a fine-tuned model. Order:
 
 1. Text score, checker, MCP server ([docs](LLM.md)). Done.
 2. Bass, electric piano (E7) and a synthesised drum kit. Done; listening open.
-   Later: an acoustic piano needs inharmonic partials.
+   E8 adds 14 more. The piano still needs inharmonic partials; high strings fit the engine poorly.
 3. Stereo, reverb and mastering: done, listening open. A sample rate above 16 kHz needs other
    recordings, because NSynth stops at 8 kHz.
-4. Learned performance: timing, dynamics, legato. The first candidate for training a small model.
+4. Performance by rules: legato, vibrato, drift, strums, chord names. Done, listening open.
+   Learned performance (timing, dynamics) comes next. The first candidate for training a small model.
 5. Vocals.
 
 Fine-tune for composition only if a blind comparison shows that prompting is not enough.
@@ -64,5 +65,5 @@ Fine-tune for composition only if a blind comparison shows that prompting is not
 
 - Methods A and B, for comparison with C.
 - A Fourier-feature MLP baseline.
-- Smooth fade for harmonics crossing Nyquist, before pitch bends or vibrato.
-- Inharmonic partials, before piano.
+- Inharmonic partials for the piano.
+- Train the organ, pad, brass and low reed longer; they missed the E8 limits.

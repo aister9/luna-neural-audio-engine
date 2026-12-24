@@ -11,7 +11,7 @@ import torch
 from lnae.audio.wav import write_wav
 from lnae.dsp import Channel, master, mix_down
 from lnae.performance.midi import DRUM_CHANNEL, read_midi
-from lnae.performance.performer import DrumKit, Performer
+from lnae.performance.performer import DrumKit, Performer, Style
 from lnae.training.trainer import load_instrument
 
 
@@ -25,6 +25,8 @@ def main() -> None:
     parser.add_argument("--dynamics", type=float, default=2.0,
                         help="loudness is (velocity / 127) ** this; 0 if the instrument has its own")
     parser.add_argument("--decays", action="store_true", help="for plucked and struck instruments")
+    parser.add_argument("--legato", action="store_true", help="join single notes that touch")
+    parser.add_argument("--vibrato", type=float, default=0.0, help="cents, about 15 for winds and strings")
     parser.add_argument("--no-drums", action="store_true")
     parser.add_argument("--transpose", type=int, default=0, help="semitones")
     parser.add_argument("--channels", type=int, nargs="*", help="play only these (1 to 16)")
@@ -49,7 +51,8 @@ def main() -> None:
 
     clock = time.perf_counter()
     rate = model.synth.sample_rate
-    voice = Performer(model, dynamics=args.dynamics, decays=args.decays).perform(notes)
+    voice = Performer(model, dynamics=args.dynamics, decays=args.decays).perform(
+        notes, style=Style(args.legato, args.vibrato, 1.2, 0.5, 1.0))
     beat = DrumKit(rate).perform(drums)
     mix = mix_down([Channel(voice, reverb=args.reverb), Channel(beat, reverb=args.reverb / 2)], rate)
     audio = master(mix, rate, args.loudness)[0]

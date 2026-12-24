@@ -10,7 +10,7 @@ from lnae.datasets.synthetic import note_segment
 from lnae.dsp import DRUMS, SynthConfig, drum_hit
 from lnae.models.instrument import HarmonicNoiseInstrument, ModelConfig
 from lnae.performance.midi import MidiNote, read_midi
-from lnae.performance.performer import DrumKit, Performer
+from lnae.performance.performer import DrumKit, Performer, Style, slurs
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "play_midi.py"
 
@@ -66,6 +66,10 @@ def model() -> HarmonicNoiseInstrument:
     return HarmonicNoiseInstrument(config, SynthConfig(), 0).eval()
 
 
+def one(pitch: float, velocity: float, duration: float) -> MidiNote:
+    return MidiNote(0.0, duration, pitch, velocity, 0)
+
+
 def levels(params) -> torch.Tensor:
     return params.harmonics * params.envelope[..., None]
 
@@ -76,11 +80,11 @@ def test_trained_length_is_the_network_output_and_release_shape_is_shared(model)
     with torch.no_grad():
         direct = levels(model.predict(segment))[0]
     fade = (direct[750:] / direct[750].clamp_min(1e-9)).clamp_max(1)
-    exact = levels(performer.parameters(60, 100, 3.0))[0]
+    exact = levels(performer.parameters([one(60, 100, 3.0)]))[0]
     assert torch.allclose(exact[:751], direct[:751])
     for duration in (0.1, 0.5, 5.0):
         off = round(duration * 250)
-        note = levels(performer.parameters(60, 100, duration))[0]
+        note = levels(performer.parameters([one(60, 100, duration)]))[0]
         assert len(note) == off + 251
         assert torch.allclose(note[off:], note[off] * fade, atol=1e-6)
         held = min(off, 750)
@@ -91,16 +95,17 @@ def test_trained_length_is_the_network_output_and_release_shape_is_shared(model)
 def test_blocks_join_exactly(model, monkeypatch: pytest.MonkeyPatch) -> None:
     import lnae.performance.performer as module
     performer = Performer(model)
-    whole = performer.play(60, 100, 1.0)
+    whole = performer.play([one(60, 100, 1.0)])
     monkeypatch.setattr(module, "BLOCK_FRAMES", 130)
-    assert torch.allclose(performer.play(60, 100, 1.0), whole, atol=1e-4)
+    assert torch.allclose(performer.play([one(60, 100, 1.0)]), whole, atol=1e-4)
 
 
 def test_out_of_range_notes_keep_their_pitch_and_dynamics_scale(model) -> None:
     performer = Performer(model, dynamics=2.0)
-    high = performer.parameters(95, 127, 0.2)
+    high = performer.parameters([one(95, 127, 0.2)])
     assert float(high.f0[0, 0]) == pytest.approx(440 * 2 ** (26 / 12), rel=1e-5)
-    assert float(performer.parameters(60, 64, 0.2).envelope[0, 0]) == pytest.approx((64 / 127) ** 2)
+    assert torch.allclose(levels(performer.parameters([one(60, 64, 0.2)])),
+                          levels(Performer(model).parameters([one(60, 64, 0.2)])) * (64 / 127) ** 2)
 
 
 def test_mix_is_the_sum_of_notes_at_their_times(model) -> None:
@@ -108,8 +113,8 @@ def test_mix_is_the_sum_of_notes_at_their_times(model) -> None:
     a, b = MidiNote(0.0, 0.3, 60, 100, 0), MidiNote(0.25, 0.4, 64, 90, 0)
     mix = performer.perform([a, b])
     expected = torch.zeros(round(0.25 * 16000) + round(1.4 * 16000))
-    expected[: round(1.3 * 16000)] += performer.play(60, 100, 0.3, seed=0)
-    expected[4000:] += performer.play(64, 90, 0.4, seed=1)
+    expected[: round(1.3 * 16000)] += performer.play([one(60, 100, 0.3)], seed=0)
+    expected[4000:] += performer.play([one(64, 90, 0.4)], seed=1)
     assert torch.allclose(mix, expected)
 
 
@@ -129,7 +134,7 @@ def test_play_midi_script(model, tmp_path: Path) -> None:
 
 
 def test_decaying_instrument_keeps_dying_away_after_the_trained_length(model) -> None:
-    frozen, dying = (levels(Performer(model, decays=d).parameters(60, 100, 5.0))[0] for d in (False, True))
+    frozen, dying = (levels(Performer(model, decays=d).parameters([one(60, 100, 5.0)]))[0] for d in (False, True))
     assert torch.allclose(frozen[:751], dying[:751])
     total = dying.norm(dim=1)
     trained = float((total[750] / total[500]).clamp_max(1))
@@ -153,3 +158,63 @@ def test_kit_maps_unknown_notes_and_closes_the_open_hat() -> None:
     after = slice(round(0.22 * 16000), round(0.3 * 16000))
     assert alone[:, after].abs().max() > 0.005
     assert closed[:, after].abs().max() < 0.05 * alone[:, after].abs().max()
+
+
+def test_slurs_join_only_single_touching_notes() -> None:
+    def lengths(*notes: tuple[float, float, int]) -> list[int]:
+        return [len(p) for p in slurs([MidiNote(s, d, p, 90, 0) for s, d, p in notes])]
+
+    assert lengths((0, 0.48, 60), (0.5, 0.48, 62), (1.0, 0.9, 64)) == [3]
+    assert lengths((0, 0.3, 60), (0.5, 0.48, 62)) == [1, 1]  # a gap
+    assert lengths((0, 0.48, 60), (0.5, 0.48, 60)) == [1, 1]  # the same note again
+    assert lengths((0, 0.48, 60), (0.5, 0.48, 75)) == [1, 1]  # a wide leap
+    assert lengths((0, 0.48, 60), (0, 0.48, 64), (0.5, 0.48, 62), (0.5, 0.48, 65)) == [1] * 4  # chords
+    assert lengths((0, 2.0, 48), (0, 0.48, 60), (0.5, 0.48, 62)) == [1, 1, 1]  # over a held note
+
+
+def test_slurred_phrase_glides_without_a_new_attack(model) -> None:
+    performer = Performer(model)
+    pair = [MidiNote(0, 0.5, 60, 90, 0), MidiNote(0.5, 0.5, 64, 90, 0)]
+    params = performer.parameters(pair)
+    cents = 1200 * torch.log2(params.f0[0] / params.f0[0, 0])
+    assert len(cents) == 250 + 251
+    assert cents[125] == 0 and cents[140] == pytest.approx(400, abs=0.1)
+    assert (cents.diff() >= -0.01).all() and cents.diff().max() < 60
+    alone = levels(performer.parameters([one(64, 90, 0.5)]))[0]
+    assert torch.allclose(levels(params)[0, 150, :20], alone[25 + 30, :20], atol=1e-6)  # 0.12 s further on
+
+
+def test_vibrato_sets_in_late_and_only_on_long_notes(model) -> None:
+    performer, style = Performer(model), Style(vibrato=20)
+    def bend(duration: float) -> torch.Tensor:
+        f0 = performer.parameters([one(60, 90, duration)], style, 1).f0[0]
+        return 1200 * torch.log2(f0 / f0[0])
+    long = bend(2.0)
+    assert long[:60].abs().max() < 0.01 and 18 < long[250:500].abs().max() < 21
+    assert bend(0.3).abs().max() < 0.01
+    turns = (long[250:500].sign().diff() != 0).sum()
+    assert 9 <= turns <= 12  # about 5.3 Hz for one second
+
+
+def test_drift_has_the_asked_size_and_repeats_with_the_seed(model) -> None:
+    performer, style = Performer(model), Style(drift_cents=3, drift_db=1, vary=1)
+    note = [one(60, 90, 60.0)]
+    params = performer.parameters(note, style, 5)
+    cents = 1200 * torch.log2(params.f0[0] / params.f0[0].mean())
+    assert 2 < float(cents.std()) < 4
+    db = 20 * params.harmonics[0, 1000:15000, 0].log10()
+    assert 0.6 < float(db.std()) < 1.4
+    assert torch.equal(params.harmonics, performer.parameters(note, style, 5).harmonics)
+    assert not torch.equal(params.harmonics, performer.parameters(note, style, 6).harmonics)
+
+
+def test_harmonics_near_nyquist_fade_instead_of_switching(model) -> None:
+    performer = Performer(model)
+    pitch = next(p for p in range(60, 84) if any(
+        abs(440 * 2 ** ((p - 69) / 12) * k - 8000) < 60 for k in range(1, model.synth.n_harmonics + 1)))
+    params = performer.parameters([one(pitch, 90, 2.0)], Style(vibrato=20), 1)
+    number = torch.arange(1, model.synth.n_harmonics + 1)
+    hertz = params.f0[0, :, None] * number
+    assert (params.harmonics[0][hertz >= 8000] == 0).all()
+    held = params.harmonics[0, 200:450]
+    assert (held.diff(dim=0).abs().amax(0) <= 0.15 * held.amax(0) + 1e-9)[hertz[0] < 8060].all()

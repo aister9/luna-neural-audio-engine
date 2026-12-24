@@ -1,5 +1,12 @@
 # Instruments that scores may use. Paths are relative to this file.
+# level: gain that makes instruments equally loud at volume 1. decays: dies away while held.
+# drift_cents, drift_db: slow wandering, as measured on held notes of the recordings.
+# legato, vibrato (cents), strum (ms): normal way of playing; scores can change them per part.
 reed:
+  legato: true
+  vibrato: 8
+  drift_cents: 1.2
+  drift_db: 0.22
   checkpoint: runs/reed_play/last.pt
   reverb: 0.28  # default level; `low_cut` removes rumble below that frequency in Hz
   low_cut: 45
@@ -19,3 +26,131 @@ keys:
   dynamics: 2.0
   decays: true
   about: Electric piano (NSynth, research use only). Mellow, struck, fades like a piano. Chords, arpeggios and melody; best from C3 to C6.
+synthbass:
+  checkpoint: runs/synthbass_play/last.pt
+  level: 1.23
+  reverb: 0.03
+  low_cut: 30
+  dynamics: 2.0
+  about: Synthesiser bass (NSynth, research use only). Plucky start, then a steady tone; tight and modern.
+guitar:
+  checkpoint: runs/guitar_play/last.pt
+  level: 0.62
+  reverb: 0.18
+  low_cut: 80
+  decays: true
+  strum: 18
+  dynamics: 2.0
+  about: Steel-like acoustic guitar (NSynth, research use only). Strummed chord names, picking and simple melodies.
+eguitar:
+  checkpoint: runs/eguitar_play/last.pt
+  level: 1.3
+  reverb: 0.22
+  low_cut: 80
+  decays: true
+  strum: 10
+  dynamics: 2.0
+  about: Clean electric guitar (NSynth, research use only). Riffs, chords and singing solos.
+highreed:
+  checkpoint: runs/highreed_play/last.pt
+  level: 1.35
+  reverb: 0.28
+  low_cut: 120
+  legato: true
+  vibrato: 10
+  drift_cents: 0.6
+  drift_db: 0.24
+  dynamics: 2.0
+  about: Clear high reed (NSynth, research use only). Lead melodies; joins notes and has a light vibrato.
+flute:
+  checkpoint: runs/flute_play/last.pt
+  level: 0.8
+  reverb: 0.32
+  low_cut: 200
+  legato: true
+  vibrato: 12
+  drift_cents: 0.6
+  drift_db: 0.81
+  dynamics: 2.0
+  about: Flute (NSynth, research use only). Airy and high; melodies and long counter-lines.
+lowstrings:
+  checkpoint: runs/lowstrings_play/last.pt
+  level: 0.7
+  reverb: 0.3
+  low_cut: 35
+  legato: true
+  vibrato: 10
+  drift_cents: 1.6
+  drift_db: 1.14
+  dynamics: 2.0
+  about: Bowed low strings (NSynth, research use only). Long bass notes and warm low lines.
+pizzicato:
+  checkpoint: runs/pizzicato_play/last.pt
+  level: 1.4
+  reverb: 0.3
+  low_cut: 60
+  decays: true
+  dynamics: 2.0
+  about: Plucked strings (NSynth, research use only). Very short notes; light rhythmic patterns.
+lowbrass:
+  checkpoint: runs/lowbrass_play/last.pt
+  level: 1.25
+  reverb: 0.3
+  low_cut: 45
+  legato: true
+  drift_cents: 1.5
+  drift_db: 0.4
+  dynamics: 2.0
+  about: Low brass (NSynth, research use only). Round and solemn; sustained chords and strong bass lines.
+piano:
+  checkpoint: runs/piano_play/last.pt
+  level: 1.4
+  reverb: 0.22
+  low_cut: 40
+  decays: true
+  dynamics: 2.0
+  about: Acoustic piano (NSynth, research use only). Chords, arpeggios and melody; about 8 dB softer from D5 up. Its partials are exactly harmonic, so it sounds cleaner than a real one.
+trumpet:
+  checkpoint: runs/trumpet_play/last.pt
+  level: 1.2
+  reverb: 0.28
+  low_cut: 120
+  legato: true
+  vibrato: 8
+  drift_cents: 1.4
+  drift_db: 0.53
+  dynamics: 2.0
+  about: Bright brass in trumpet range (NSynth, research use only). Fanfares, sustained leads and high chords.
+nylon:
+  checkpoint: runs/nylon_play/last.pt
+  level: 0.63
+  reverb: 0.2
+  low_cut: 80
+  decays: true
+  strum: 18
+  dynamics: 2.0
+  about: Soft acoustic guitar (NSynth, research use only). Picking, arpeggios and quiet strummed chords.
+clav:
+  checkpoint: runs/clav_play/last.pt
+  level: 1.0
+  reverb: 0.12
+  low_cut: 90
+  decays: true
+  dynamics: 2.0
+  about: Bright electric keyboard (NSynth, research use only). Short funky chords and riffs.
+pluck:
+  checkpoint: runs/pluck_play/last.pt
+  level: 1.3
+  reverb: 0.25
+  low_cut: 60
+  decays: true
+  dynamics: 2.0
+  about: Synthesiser pluck (NSynth, research use only). Fades within three seconds; arpeggios and hooks.
+mallet:
+  checkpoint: runs/mallet_play/last.pt
+  level: 6.0
+  reverb: 0.3
+  low_cut: 150
+  decays: true
+  dynamics: 2.0
+  about: Struck mallets (NSynth, research use only). Very short and dry; accents and patterns from C5 up.

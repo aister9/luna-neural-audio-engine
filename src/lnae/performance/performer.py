@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import math
+from dataclasses import dataclass
+
 import torch
 from torch import Tensor
 
 from lnae.datasets.synthetic import NoteSegment, midi_to_hz
 from lnae.dsp import DRUMS, SynthParams, SynthState, drum_hit, synthesize, white_noise
 from lnae.dsp.mixing import pan
+from lnae.dsp.oscillator import wrapped_cumsum
 from lnae.models.instrument import HarmonicNoiseInstrument
 from lnae.performance.midi import MidiNote
 
@@ -23,14 +27,44 @@ def _mix(sounds: list[tuple[int, Tensor]]) -> Tensor:
     return mix
 
 
+@dataclass(frozen=True)
+class Style:
+    """What a player adds to the written notes. All zero plays every note exactly as learned."""
+
+    legato: bool = False  # single notes that touch are joined in one breath or bow
+    vibrato: float = 0.0  # cents to either side, on notes long enough to need it
+    drift_cents: float = 0.0  # slow wandering of the pitch, standard deviation
+    drift_db: float = 0.0  # and of the level; brightness follows it
+    vary: float = 0.0  # 1: every note differs by about 0.5 dB in level, 0.7 dB per octave in tone, 1.5 cents
+
+
+def _ease(x: Tensor) -> Tensor:
+    x = x.clamp(0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def _wander(frames: int, rate: int, generator: torch.Generator) -> Tensor:
+    """Smooth random curve [F] of unit standard deviation that changes about three times a second."""
+    points = torch.randn(1, 1, frames * 6 // rate + 4, generator=generator)
+    curve = torch.nn.functional.interpolate(points, scale_factor=rate / 6, mode="linear", align_corners=True)
+    kernel = torch.hann_window(rate // 3 | 1, periodic=False)
+    smooth = torch.nn.functional.conv1d(curve, (kernel / kernel.sum())[None, None], padding="same")[0, 0]
+    return smooth[rate // 6 : rate // 6 + frames] * 1.4  # interpolating and smoothing cost this much
+
+
 class Performer:
     """Turns the one note length an instrument was trained on into any length.
 
     The network is only asked about notes held for `held` seconds. A shorter note follows that
     note until its own note-off and then fades the way the trained note fades; a longer one
-    keeps the sound it had at `held`, or keeps dying away if the instrument `decays`. Outside the trained pitches or velocities, the nearest
-    trained tone is played at the requested pitch.
+    keeps the sound it had at `held`, or keeps dying away if the instrument `decays`. Outside the
+    trained pitches or velocities, the nearest trained tone is played at the requested pitch.
     """
+
+    REMEMBERED = 200  # notes; each takes about 0.6 MB on the device
+    SKIP = 0.12  # seconds of attack that a slurred note leaves out
+    EDGE = 300.0  # Hz below Nyquist in which harmonics fade; a bend would switch them on and off
+    JOIN = 0.05  # seconds in which one slurred note turns into the next
 
     def __init__(
         self, model: HarmonicNoiseInstrument, held: float = 3.0, softest: float = 25.0,
@@ -41,53 +75,101 @@ class Performer:
         self.model, self.synth = model, model.synth
         self.softest, self.dynamics, self.decays = softest, dynamics, decays
         self.device = next(model.parameters()).device
-        self.held = round(held * self.synth.control_rate)
-        self.release = round(model.config.max_release * self.synth.control_rate)
-        self._learned: dict[tuple[float, float], tuple[Tensor, Tensor]] = {}
+        self.rate = self.synth.control_rate
+        self.held = round(held * self.rate)
+        self.release = round(model.config.max_release * self.rate)
+        self._learned: dict[tuple[float, float], Tensor] = {}
 
-    def _learned_note(self, pitch: float, velocity: float) -> tuple[Tensor, Tensor]:
-        """Levels [F, K] and [F, M] of the note as trained, envelope included."""
-        if (pitch, velocity) not in self._learned:
+    def _learned_note(self, pitch: float, velocity: float) -> Tensor:
+        """Levels [F, K + M] of harmonics and noise of the note as trained, envelope included."""
+        key = pitch, velocity
+        if key not in self._learned:
             low, high = self.model.config.pitch_range
             frames = self.held + self.release + 1
             segment = NoteSegment(
                 torch.tensor([min(max(pitch, low), high)]),
                 torch.tensor([min(max(velocity, self.softest), 127.0)]),
-                torch.tensor([self.held / self.synth.control_rate]), torch.tensor([0]), frames,
+                torch.tensor([self.held / self.rate]), torch.tensor([0]), frames,
                 midi_to_hz(torch.tensor([[float(pitch)]])).expand(1, frames),
             ).to(self.device)
             with torch.no_grad():
                 params = self.model.predict(segment)
-            gain = params.envelope[0].unsqueeze(-1)
-            self._learned[pitch, velocity] = params.harmonics[0] * gain, params.noise[0] * gain
-        return self._learned[pitch, velocity]
+            if len(self._learned) >= self.REMEMBERED:
+                del self._learned[next(iter(self._learned))]
+            self._learned[key] = torch.cat([params.harmonics[0], params.noise[0]], 1) * params.envelope[0, :, None]
+        return self._learned[key]
 
-    def parameters(self, pitch: float, velocity: float, duration: float) -> SynthParams:
-        """Synthesis parameters of one note, release included."""
-        off = max(1, round(duration * self.synth.control_rate))
-        count = torch.arange(off + 1, device=self.device)
-        frames = count.clamp_max(self.held)
-        learned = self._learned_note(pitch, velocity)
-        longer = torch.ones(off + 1, 1, device=self.device)
-        if self.decays and off > self.held:  # continue the mean slope of the last trained second
-            second = self.synth.control_rate
-            before, last = (learned[0][at].norm().clamp_min(1e-9) for at in (self.held - second, self.held))
-            slope = ((last / before).log() / second).clamp_max(0)
-            longer = (slope * (count - self.held).clamp_min(0)).exp()[:, None]
+    def _body(self, note: MidiNote, index: Tensor) -> Tensor:
+        """Levels of a held note at frame numbers `index`, which may lie beyond the trained length."""
+        levels = self._learned_note(note.pitch, note.velocity)
+        body = levels[index.clamp_max(self.held)] * (note.velocity / 127) ** self.dynamics
+        if self.decays and int(index[-1]) > self.held:  # continue the mean slope of the last trained second
+            harmonics = levels[:, : self.synth.n_harmonics]
+            before, last = (harmonics[at].norm().clamp_min(1e-9) for at in (self.held - self.rate, self.held))
+            slope = ((last / before).log() / self.rate).clamp_max(0)
+            body = body * (slope * (index - self.held).clamp_min(0)).exp()[:, None]
+        return body
 
-        def reshape(levels: Tensor) -> Tensor:
-            fade = levels[self.held + 1 :] / levels[self.held].clamp_min(1e-9)
-            body = levels[frames] * longer
-            return torch.cat([body, body[-1] * fade.clamp_max(1)])[None]
+    def _tilt(self, level: Tensor, per_octave: Tensor) -> Tensor:
+        """Gain [F, K + M] that changes the level and, by octave above the fundamental, the tone (dB)."""
+        octave = torch.arange(1, self.synth.n_harmonics + 1, device=self.device).float().log2()
+        octave = torch.cat([octave, octave.new_full((self.synth.n_noise_bands,), 2.0)])
+        return 10 ** ((level[:, None] + per_octave[:, None] * octave) / 20)
 
-        harmonics, noise = (reshape(x) for x in learned)
-        f0 = midi_to_hz(torch.tensor([[float(pitch)]], device=self.device)).expand(harmonics.shape[:2])
-        loudness = (velocity / 127) ** self.dynamics
-        return SynthParams(f0, harmonics, torch.full_like(f0, loudness), noise)
+    def parameters(self, notes: list[MidiNote], style: Style = Style(), seed: int = 0) -> SynthParams:
+        """Synthesis parameters of one note, or of several slurred notes, release included."""
+        chance = torch.Generator().manual_seed(seed)
+        starts = [round((n.start - notes[0].start) * self.rate) for n in notes]
+        off = max(starts[-1] + max(1, round(notes[-1].duration * self.rate)), 1)
+        time = torch.arange(off + 1, device=self.device)
+        levels, cents, shake = None, None, torch.zeros(off + 1, device=self.device)
+        for i, (note, start) in enumerate(zip(notes, starts)):
+            end = starts[i + 1] if i + 1 < len(notes) else off
+            different = torch.randn(3, generator=chance).to(self.device) * style.vary
+            index = (time - start).clamp_min(0) + (round(self.SKIP * self.rate) if i else 0)
+            tone = self._body(note, index) * self._tilt(0.5 * different[:1], 0.7 * different[1:2])
+            pitch = 100.0 * note.pitch + 1.5 * different[2].expand(off + 1)
+            if levels is None:
+                levels, cents = tone, pitch
+            else:
+                turn = _ease((time - start) / max(1, min(self.JOIN * self.rate, (end - start) / 2)))
+                levels = levels + (tone - levels) * turn[:, None]
+                levels = levels * (1 - 0.6 * turn * (1 - turn))[:, None]  # the tongue or finger is heard slightly
+                cents = cents + (pitch - cents) * turn
+            if style.vibrato and end - start > 0.4 * self.rate:  # sets in late and stops with the note
+                local = (time - start) / self.rate
+                shake = shake + style.vibrato * _ease((local - 0.25) / 0.45) * _ease((end - time) / (0.06 * self.rate)
+                                                                                 + (i + 1 == len(notes))) * (time <= end)
+        learned = self._learned_note(notes[-1].pitch, notes[-1].velocity)
+        fade = (learned[self.held + 1 :] / learned[self.held].clamp_min(1e-9)).clamp_max(1)
+        levels = torch.cat([levels, levels[-1] * fade])
+        frames = len(levels)
 
-    def play(self, pitch: float, velocity: float, duration: float, seed: int = 0) -> Tensor:
-        """One note as [T] samples on the CPU."""
-        params = self.parameters(pitch, velocity, duration)
+        def lengthen(x: Tensor) -> Tensor:
+            return torch.cat([x, x[-1:].expand(frames - len(x))])
+
+        cents, shake = lengthen(cents), lengthen(shake)
+        if style.vibrato:
+            speed = 5.3 + 0.25 * _wander(frames, self.rate, chance).to(self.device)
+            swing = torch.sin(2 * math.pi * wrapped_cumsum(speed / self.rate))
+            cents = cents + shake * swing
+            levels = levels * self._tilt(0.03 * shake * swing, 0.01 * shake * swing)
+        if style.drift_cents:
+            cents = cents + style.drift_cents * _wander(frames, self.rate, chance).to(self.device)
+        if style.drift_db:
+            change = style.drift_db * _wander(frames, self.rate, chance).to(self.device)
+            levels = levels * self._tilt(change, 0.25 * change)
+        harmonics, noise = levels.split([self.synth.n_harmonics, self.synth.n_noise_bands], 1)
+        f0 = midi_to_hz(cents / 100)[None]
+        if style != Style() or len(notes) > 1:  # the pitch moves
+            number = torch.arange(1, self.synth.n_harmonics + 1, device=self.device)
+            room = self.synth.sample_rate / 2 - f0[0, :, None] * number
+            harmonics = harmonics * (room / self.EDGE).clamp(0, 1)
+        return SynthParams(f0, harmonics[None], torch.ones_like(f0), noise[None])
+
+    def play(self, notes: list[MidiNote], style: Style = Style(), seed: int = 0) -> Tensor:
+        """One note, or several slurred ones, as [T] samples on the CPU."""
+        params = self.parameters(notes, style, seed)
         generator = torch.Generator().manual_seed(seed)
         state: SynthState | None = None
         blocks = []
@@ -100,11 +182,32 @@ class Performer:
             blocks.append(audio[0].cpu())
         return torch.cat(blocks)
 
-    def perform(self, notes: list[MidiNote], first_seed: int = 0) -> Tensor:
-        """Mix all notes into [T] samples. Each note has its own noise; nothing is normalised."""
-        rate = self.synth.sample_rate
-        return _mix([(round(n.start * rate), self.play(n.pitch, n.velocity, n.duration, first_seed + i))
-                     for i, n in enumerate(notes)])
+    def perform(self, notes: list[MidiNote], first_seed: int = 0, style: Style = Style()) -> Tensor:
+        """Mix all notes into [T] samples. Each has its own noise; nothing is normalised."""
+        phrases = slurs(notes) if style.legato else [[n] for n in notes]
+        return _mix([(round(p[0].start * self.synth.sample_rate), self.play(p, style, first_seed + i))
+                     for i, p in enumerate(phrases)])
+
+
+def slurs(notes: list[MidiNote]) -> list[list[MidiNote]]:
+    """Join single notes that nearly touch. Chords, repeated notes and leaps above an octave start anew."""
+    notes = sorted(notes, key=lambda n: (n.start, n.pitch))
+    ends = [n.start + n.duration for n in notes]
+
+    def alone(i: int) -> bool:
+        return all(abs(ends[j] - notes[i].start) < 0.09 or ends[j] < notes[i].start or notes[j].start >= ends[i] - 0.09
+                   for j in range(max(0, i - 8), min(len(notes), i + 9)) if j != i)
+
+    phrases: list[list[MidiNote]] = []
+    for i, note in enumerate(notes):
+        gap = note.start - ends[i - 1] if i else 1.0
+        joined = (i > 0 and -0.09 < gap < max(0.04, 0.12 * notes[i - 1].duration) and alone(i) and alone(i - 1)
+                  and note.start > notes[i - 1].start and 0 < abs(note.pitch - notes[i - 1].pitch) <= 12)
+        if joined:
+            phrases[-1].append(note)
+        else:
+            phrases.append([note])
+    return phrases
 
 
 class DrumKit:

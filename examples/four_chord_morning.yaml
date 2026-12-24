@@ -1,0 +1,267 @@
+# Original piece written by Claude Opus 5.6 on the I-V-vi-IV progression, to show expression and chord names.
+title: Four Chord Morning
+tempo: 108
+beats_per_bar: 4
+key: C major
+humanize: 0.5
+room: 1.6
+parts:
+  lead: {instrument: highreed, volume: 0.95, length: 0.97, pan: 0.03, vibrato: 14}
+  flute: {instrument: flute, volume: 0.8, length: 0.97, pan: 0.3, vibrato: 16}
+  solo: {instrument: eguitar, volume: 1.0, length: 0.96, pan: -0.08, legato: true, vibrato: 18}
+  guitar: {instrument: guitar, volume: 0.52, length: 0.95, pan: -0.45}
+  keys: {instrument: piano, volume: 0.5, length: 0.95, pan: 0.4}
+  pizz: {instrument: pizzicato, volume: 0.95, pan: 0.5}
+  strings: {instrument: lowstrings, volume: 0.6, length: 0.98, pan: 0.15}
+  brass: {instrument: lowbrass, volume: 0.4, length: 0.97, pan: -0.2, register: G3}
+  bass: {instrument: synthbass, volume: 0.62, length: 0.9}
+  drums: {instrument: drums, volume: 1.15}
+sections:
+  intro:
+    bars: 4
+    guitar: >-
+      C3:0.5@98 G3:0.5 C4:0.5 E4:0.5 G4:0.5 E4:0.5 C4:0.5 G3:0.5 |
+      B2:0.5@98 G3:0.5 B3:0.5 D4:0.5 G4:0.5 D4:0.5 B3:0.5 G3:0.5 |
+      A2:0.5@98 E3:0.5 A3:0.5 C4:0.5 G4:0.5 C4:0.5 A3:0.5 E3:0.5 |
+      F2:0.5@98 C3:0.5 A3:0.5 C4:0.5 E4:0.5 C4:0.5 A3:0.5 C3:0.5
+    flute: >-
+      r:4 |
+      r:4 |
+      r:2 E5:1@70 G5:1 |
+      A5:3@76 r:1
+    drums: >-
+      r:4 |
+      r:4 |
+      r:4 |
+      r:2 snare:0.25@56 snare:0.25@64 snare:0.25@72 snare:0.25@80 [kick snare]:0.5@88 openhat:0.5@70
+  verse:
+    bars: 8
+    lead: >-
+      r:1 G4:0.5@86 E5:1 D5:0.5 C5:1 |
+      D5:1.5 B4:0.5 G4:1 r:1 |
+      r:0.5 A4:0.5 C5:0.5 E5:1@92 D5:0.5 C5:1 |
+      A4:2 r:0.5 C5:0.5 D5:1 |
+      E5:1.5@94 D5:0.5 C5:1 G4:1 |
+      D5:1.5 E5:0.5 D5:1 B4:1 |
+      C5:1@98 E5:1 G5:1.5 E5:0.5 |
+      A4:1@94 C5:1 D5:2@98
+    guitar: >-
+      (C):1@84 (C):0.5@66 (C):1@78 (C):0.5@64 (C):1@74 |
+      (G/B):1@84 (G/B):0.5@66 (G/B):1@78 (G/B):0.5@64 (G/B):1@74 |
+      (Am7):1@84 (Am7):0.5@66 (Am7):1@78 (Am7):0.5@64 (Am7):1@74 |
+      (Fmaj7):1@84 (Fmaj7):0.5@66 (Fmaj7):1@78 (Fmaj7):0.5@64 (Fmaj7):1@74 |
+      (C):1@84 (C):0.5@66 (C):1@78 (C):0.5@64 (C):1@74 |
+      (G/B):1@84 (G/B):0.5@66 (G/B):1@78 (G/B):0.5@64 (G/B):1@74 |
+      (Am7):1@84 (Am7):0.5@66 (Am7):1@78 (Am7):0.5@64 (Am7):1@74 |
+      (Fmaj7):1@86 (Fmaj7):1@72 (Gsus4):1@84 (G):1@80
+    bass: >-
+      C2:1.5@92 C2:0.5@78 G2:0.5@86 C2:1@88 G2:0.5@82 |
+      B1:1.5@92 B1:0.5@78 G2:0.5@86 B1:1@88 G2:0.5@82 |
+      A1:1.5@92 A1:0.5@78 E2:0.5@86 A1:1@88 E2:0.5@82 |
+      F1:1.5@92 F1:0.5@78 C2:0.5@86 F1:1@88 C2:0.5@82 |
+      C2:1.5@92 C2:0.5@78 G2:0.5@86 C2:1@88 G2:0.5@82 |
+      B1:1.5@92 B1:0.5@78 G2:0.5@86 B1:1@88 G2:0.5@82 |
+      A1:1.5@92 A1:0.5@78 E2:0.5@86 A1:1@88 E2:0.5@82 |
+      F1:1.5@92 F1:0.5@78 G1:1@92 G1:0.5@80 B1:0.5@84
+    pizz: >-
+      r:4 |
+      r:4 |
+      r:4 |
+      r:4 |
+      G4:0.5@72 r:0.5 E5:0.5 r:0.5 G4:0.5 C5:0.5 E5:0.5 r:0.5 |
+      G4:0.5@72 r:0.5 D5:0.5 r:0.5 G4:0.5 B4:0.5 D5:0.5 r:0.5 |
+      A4:0.5@72 r:0.5 E5:0.5 r:0.5 A4:0.5 C5:0.5 E5:0.5 r:0.5 |
+      r:4
+    drums: >-
+      [kick hat]:0.5@90 hat:0.5@54 [snare hat]:0.5@92 hat:0.5@56 hat:0.5@64 [kick hat]:0.5@84 [snare hat]:0.5@92 hat:0.5@58 |
+      [kick hat]:0.5@90 hat:0.5@54 [snare hat]:0.5@92 hat:0.5@56 hat:0.5@64 [kick hat]:0.5@84 [snare hat]:0.5@92 hat:0.5@58 |
+      [kick hat]:0.5@90 hat:0.5@54 [snare hat]:0.5@92 hat:0.5@56 hat:0.5@64 [kick hat]:0.5@84 [snare hat]:0.5@92 hat:0.5@58 |
+      [kick hat]:0.5@90 hat:0.5@54 [snare hat]:0.5@92 hat:0.5@56 hat:0.5@64 [kick hat]:0.5@84 [snare hat]:0.5@92 hat:0.5@58 |
+      [kick hat]:0.5@90 hat:0.5@54 [snare hat]:0.5@92 hat:0.5@56 hat:0.5@64 [kick hat]:0.5@84 [snare hat]:0.5@92 hat:0.5@58 |
+      [kick hat]:0.5@90 hat:0.5@54 [snare hat]:0.5@92 hat:0.5@56 hat:0.5@64 [kick hat]:0.5@84 [snare hat]:0.5@92 hat:0.5@58 |
+      [kick hat]:0.5@90 hat:0.5@54 [snare hat]:0.5@92 hat:0.5@56 hat:0.5@64 [kick hat]:0.5@84 [snare hat]:0.5@92 hat:0.5@58 |
+      [kick hat]:0.5@92 hat:0.5@58 [snare hat]:0.5@96 [kick hat]:0.5@80 snare:0.25@72 snare:0.25@80 hightom:0.25@92 hightom:0.25@86 midtom:0.25@96 midtom:0.25@90 lowtom:0.25@102 lowtom:0.25@98
+  chorus:
+    bars: 8
+    lead: >-
+      G5:1@104 E5:0.5 G5:1 A5:0.5 G5:1 |
+      G5:1@102 D5:0.5 G5:1 A5:0.5 B5:1 |
+      C6:1.5@110 B5:0.5 A5:1 E5:1 |
+      A5:1.5@104 G5:0.5 E5:1 r:1 |
+      G5:1@106 E5:0.5 G5:1 A5:0.5 G5:1 |
+      B5:1@108 A5:0.5 G5:1 D5:0.5 G5:1 |
+      C6:1.5@114 D6:0.5 C6:1 A5:1 |
+      A5:1@106 G5:0.5 F5:0.5 D5:1 r:1
+    guitar: >-
+      (C):1@92 (C):0.5@74 (C):1@86 (C):0.5@72 (C):1@82 |
+      (G/B):1@92 (G/B):0.5@74 (G/B):1@86 (G/B):0.5@72 (G/B):1@82 |
+      (Am7):1@92 (Am7):0.5@74 (Am7):1@86 (Am7):0.5@72 (Am7):1@82 |
+      (Fmaj7):1@92 (Fmaj7):0.5@74 (Fmaj7):1@86 (Fmaj7):0.5@72 (Fmaj7):1@82 |
+      (C):1@92 (C):0.5@74 (C):1@86 (C):0.5@72 (C):1@82 |
+      (G/B):1@92 (G/B):0.5@74 (G/B):1@86 (G/B):0.5@72 (G/B):1@82 |
+      (Am7):1@92 (Am7):0.5@74 (Am7):1@86 (Am7):0.5@72 (Am7):1@82 |
+      (Fmaj7):1@86 (Fmaj7):1@72 (Gsus4):1@84 (G):1@80
+    keys: >-
+      (Cadd9):2.5@80 (Cadd9):1.5@68 |
+      (G/B):2.5@80 (G/B):1.5@68 |
+      (Am7):2.5@80 (Am7):1.5@68 |
+      (Fmaj7):2.5@80 (Fmaj7):1.5@68 |
+      (Cadd9):2.5@80 (Cadd9):1.5@68 |
+      (G/B):2.5@80 (G/B):1.5@68 |
+      (Am7):2.5@80 (Am7):1.5@68 |
+      (Fmaj7):2@84 (Gsus4):1@80 (G):1
+    strings: >-
+      C3:4@84 |
+      B2:4 |
+      A2:4 |
+      F2:4 |
+      C3:4@90 |
+      B2:4 |
+      A2:4@94 |
+      F2:2 G2:2
+    bass: >-
+      C2:0.5@102 C2:0.5@88 C2:0.5@96 C2:0.5@88 C2:0.5@100 G2:0.5@92 C2:0.5@96 C2:0.5@90 |
+      B1:0.5@102 B1:0.5@88 B1:0.5@96 B1:0.5@88 B1:0.5@100 G2:0.5@92 B1:0.5@96 B1:0.5@90 |
+      A1:0.5@102 A1:0.5@88 A1:0.5@96 A1:0.5@88 A1:0.5@100 E2:0.5@92 A1:0.5@96 A1:0.5@90 |
+      F1:0.5@102 F1:0.5@88 F1:0.5@96 F1:0.5@88 F1:0.5@100 C2:0.5@92 F1:0.5@96 F1:0.5@90 |
+      C2:0.5@102 C2:0.5@88 C2:0.5@96 C2:0.5@88 C2:0.5@100 G2:0.5@92 C2:0.5@96 C2:0.5@90 |
+      B1:0.5@102 B1:0.5@88 B1:0.5@96 B1:0.5@88 B1:0.5@100 G2:0.5@92 B1:0.5@96 B1:0.5@90 |
+      A1:0.5@102 A1:0.5@88 A1:0.5@96 A1:0.5@88 A1:0.5@100 E2:0.5@92 A1:0.5@96 A1:0.5@90 |
+      F1:0.5@102 F1:0.5@88 F1:0.5@96 F1:0.5@88 G1:0.5@102 G1:0.5@88 G1:0.5@96 B1:0.5@92
+    drums: >-
+      [kick crash]:0.5@104 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick ride]:0.5@100 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick ride]:0.5@100 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick ride]:0.5@100 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick crash]:0.5@104 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick ride]:0.5@100 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick ride]:0.5@100 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick hat]:0.5@92 hat:0.5@58 [snare hat]:0.5@96 [kick hat]:0.5@80 snare:0.25@72 snare:0.25@80 hightom:0.25@92 hightom:0.25@86 midtom:0.25@96 midtom:0.25@90 lowtom:0.25@102 lowtom:0.25@98
+  solo:
+    bars: 4
+    solo: >-
+      A4:0.5@100 C5:0.5 D5:0.5 E5:1.5@106 G5:1 |
+      E5:0.5 D5:0.5 C5:1 A4:2 |
+      G4:0.5@102 C5:0.5 E5:0.5 G5:1.5@110 E5:1 |
+      D5:0.5 E5:0.5 D5:0.5 B4:0.5 G4:1 r:1
+    keys: >-
+      (Am7):4@76 |
+      (Fmaj7):4@76 |
+      (C):4@76 |
+      (G):4@76
+    pizz: >-
+      A4:0.5@72 r:0.5 E5:0.5 r:0.5 A4:0.5 C5:0.5 E5:0.5 r:0.5 |
+      A4:0.5@72 r:0.5 C5:0.5 r:0.5 F4:0.5 A4:0.5 C5:0.5 r:0.5 |
+      G4:0.5@72 r:0.5 E5:0.5 r:0.5 G4:0.5 C5:0.5 E5:0.5 r:0.5 |
+      G4:0.5@72 r:0.5 D5:0.5 r:0.5 G4:0.5 B4:0.5 D5:0.5 r:0.5
+    bass: >-
+      A1:1.5@90 A1:0.5@76 E2:0.5@84 A1:1@86 E2:0.5@80 |
+      F1:1.5@90 F1:0.5@76 C2:0.5@84 F1:1@86 C2:0.5@80 |
+      C2:1.5@90 C2:0.5@76 G2:0.5@84 C2:1@86 G2:0.5@80 |
+      G1:1.5@92 G1:0.5@78 D2:0.5@86 G1:1@88 D2:0.5@82
+    drums: >-
+      [kick hat]:0.5@90 hat:0.5@54 [snare hat]:0.5@92 hat:0.5@56 hat:0.5@64 [kick hat]:0.5@84 [snare hat]:0.5@92 hat:0.5@58 |
+      [kick hat]:0.5@90 hat:0.5@54 [snare hat]:0.5@92 hat:0.5@56 hat:0.5@64 [kick hat]:0.5@84 [snare hat]:0.5@92 hat:0.5@58 |
+      [kick hat]:0.5@90 hat:0.5@54 [snare hat]:0.5@92 hat:0.5@56 hat:0.5@64 [kick hat]:0.5@84 [snare hat]:0.5@92 hat:0.5@58 |
+      [kick hat]:0.5@92 hat:0.5@58 [snare hat]:0.5@96 [kick hat]:0.5@80 snare:0.25@72 snare:0.25@80 hightom:0.25@92 hightom:0.25@86 midtom:0.25@96 midtom:0.25@90 lowtom:0.25@102 lowtom:0.25@98
+  final:
+    bars: 8
+    lead: >-
+      G5:1@104 E5:0.5 G5:1 A5:0.5 G5:1 |
+      G5:1@102 D5:0.5 G5:1 A5:0.5 B5:1 |
+      C6:1.5@110 B5:0.5 A5:1 E5:1 |
+      A5:1.5@104 G5:0.5 E5:1 r:1 |
+      G5:1@106 E5:0.5 G5:1 A5:0.5 G5:1 |
+      B5:1@108 A5:0.5 G5:1 D5:0.5 G5:1 |
+      C6:1.5@114 D6:0.5 C6:1 A5:1 |
+      A5:1@106 G5:0.5 F5:0.5 D5:1 r:1
+    flute: >-
+      E6:4@78 |
+      D6:4 |
+      E6:4 |
+      C6:4 |
+      G6:3@84 E6:1 |
+      D6:4 |
+      E6:4@88 |
+      F6:2 D6:2
+    brass: >-
+      (C):4@76 |
+      (G):4@76 |
+      (Am):4@80 |
+      (F):4@80 |
+      (C):4@84 |
+      (G):4@84 |
+      (Am):4@92 |
+      (F):2@92 (Gsus4):1@98 (G):1
+    guitar: >-
+      (C):1@94 (C):0.5@76 (C):1@88 (C):0.5@74 (C):1@84 |
+      (G/B):1@94 (G/B):0.5@76 (G/B):1@88 (G/B):0.5@74 (G/B):1@84 |
+      (Am7):1@94 (Am7):0.5@76 (Am7):1@88 (Am7):0.5@74 (Am7):1@84 |
+      (Fmaj7):1@94 (Fmaj7):0.5@76 (Fmaj7):1@88 (Fmaj7):0.5@74 (Fmaj7):1@84 |
+      (C):1@94 (C):0.5@76 (C):1@88 (C):0.5@74 (C):1@84 |
+      (G/B):1@94 (G/B):0.5@76 (G/B):1@88 (G/B):0.5@74 (G/B):1@84 |
+      (Am7):1@94 (Am7):0.5@76 (Am7):1@88 (Am7):0.5@74 (Am7):1@84 |
+      (Fmaj7):1@86 (Fmaj7):1@72 (Gsus4):1@84 (G):1@80
+    keys: >-
+      (Cadd9):2.5@80 (Cadd9):1.5@68 |
+      (G/B):2.5@80 (G/B):1.5@68 |
+      (Am7):2.5@80 (Am7):1.5@68 |
+      (Fmaj7):2.5@80 (Fmaj7):1.5@68 |
+      (Cadd9):2.5@80 (Cadd9):1.5@68 |
+      (G/B):2.5@80 (G/B):1.5@68 |
+      (Am7):2.5@80 (Am7):1.5@68 |
+      (Fmaj7):2@84 (Gsus4):1@80 (G):1
+    strings: >-
+      C3:4@84 |
+      B2:4 |
+      A2:4 |
+      F2:4 |
+      C3:4@90 |
+      B2:4 |
+      A2:4@94 |
+      F2:2 G2:2
+    bass: >-
+      C2:0.5@102 C2:0.5@88 C2:0.5@96 C2:0.5@88 C2:0.5@100 G2:0.5@92 C2:0.5@96 C2:0.5@90 |
+      B1:0.5@102 B1:0.5@88 B1:0.5@96 B1:0.5@88 B1:0.5@100 G2:0.5@92 B1:0.5@96 B1:0.5@90 |
+      A1:0.5@102 A1:0.5@88 A1:0.5@96 A1:0.5@88 A1:0.5@100 E2:0.5@92 A1:0.5@96 A1:0.5@90 |
+      F1:0.5@102 F1:0.5@88 F1:0.5@96 F1:0.5@88 F1:0.5@100 C2:0.5@92 F1:0.5@96 F1:0.5@90 |
+      C2:0.5@102 C2:0.5@88 C2:0.5@96 C2:0.5@88 C2:0.5@100 G2:0.5@92 C2:0.5@96 C2:0.5@90 |
+      B1:0.5@102 B1:0.5@88 B1:0.5@96 B1:0.5@88 B1:0.5@100 G2:0.5@92 B1:0.5@96 B1:0.5@90 |
+      A1:0.5@102 A1:0.5@88 A1:0.5@96 A1:0.5@88 A1:0.5@100 E2:0.5@92 A1:0.5@96 A1:0.5@90 |
+      F1:0.5@102 F1:0.5@88 F1:0.5@96 F1:0.5@88 G1:0.5@102 G1:0.5@88 G1:0.5@96 B1:0.5@92
+    drums: >-
+      [kick crash]:0.5@104 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick ride]:0.5@100 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick ride]:0.5@100 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick ride]:0.5@100 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick crash]:0.5@104 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick ride]:0.5@100 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick ride]:0.5@100 ride:0.5@60 [snare ride]:0.5@106 [kick ride]:0.5@78 ride:0.5@68 [kick ride]:0.5@94 [snare ride]:0.5@106 ride:0.5@64 |
+      [kick hat]:0.5@92 hat:0.5@58 [snare hat]:0.5@96 [kick hat]:0.5@80 snare:0.25@72 snare:0.25@80 hightom:0.25@92 hightom:0.25@86 midtom:0.25@96 midtom:0.25@90 lowtom:0.25@102 lowtom:0.25@98
+  outro:
+    bars: 3
+    lead: >-
+      E5:3@84 D5:1 |
+      C5:4@76 |
+      r:4
+    guitar: >-
+      C3:0.5@98 G3:0.5 C4:0.5 E4:0.5 G4:0.5 E4:0.5 C4:0.5 G3:0.5 |
+      F2:0.5@98 C3:0.5 A3:0.5 C4:0.5 E4:0.5 C4:0.5 A3:0.5 C3:0.5 |
+      [C3 G3 C4 E4 G4]:4@70
+    strings: >-
+      C3:4@74 |
+      F2:4 |
+      C3:4@66
+    bass: >-
+      C2:4@80 |
+      F1:4@76 |
+      C2:4@70
+    keys: >-
+      (Cadd9):4@66 |
+      (Fmaj7):4@62 |
+      (C):4@58
+    drums: >-
+      [kick crash]:4@92 |
+      r:4 |
+      r:4
+form: [intro, verse, chorus, solo, final, outro]

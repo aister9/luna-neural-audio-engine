@@ -9,9 +9,9 @@ import torch
 import yaml
 
 from lnae.audio.wav import write_wav
-from lnae.composition.score import FORMAT, KIT, Score, ScoreError, parse_score, pitch_name, review, score_notes
+from lnae.composition.score import FORMAT, KIT, Part, Score, ScoreError, parse_score, pitch_name, review, score_notes
 from lnae.dsp import DRUMS, Channel, master, mix_down
-from lnae.performance.performer import DrumKit, Performer
+from lnae.performance.performer import DrumKit, Performer, Style
 from lnae.training.trainer import load_instrument
 
 DEFAULT_REVERB = {KIT: 0.12}  # other instruments: `reverb` in instruments.yaml, else 0.2
@@ -34,6 +34,15 @@ class Studio:
             self._loaded[name] = Performer(model, dynamics=entry.get("dynamics", 0.0),
                                              decays=entry.get("decays", False))
         return self._loaded[name]
+
+    @staticmethod
+    def _style(part: Part, entry: dict, humanize: float) -> Style:
+        """The part's own settings, else the instrument's. `humanize` 0.5 is the normal amount of drift."""
+        return Style(
+            legato=entry.get("legato", False) if part.legato is None else part.legato,
+            vibrato=entry.get("vibrato", 0.0) if part.vibrato is None else part.vibrato,
+            drift_cents=2 * humanize * entry.get("drift_cents", 0.0),
+            drift_db=2 * humanize * entry.get("drift_db", 0.0), vary=2 * humanize)
 
     def guide(self) -> str:
         """The score format and the available instruments."""
@@ -65,11 +74,16 @@ class Studio:
         score, summary = self._review(text)
         rate = SAMPLE_RATE
         channels = []
-        for seed, (name, notes) in enumerate(score_notes(score).items()):
+        strums = {name: entry.get("strum", 0.0) for name, entry in self.listed.items()}
+        for seed, (name, notes) in enumerate(score_notes(score, strums=strums).items()):
             part = score.parts[name]
-            performer = DrumKit(rate) if part.instrument == KIT else self.instrument(part.instrument)
-            audio = performer.perform(notes, first_seed=seed * 100_000) * part.volume
             entry = self.listed.get(part.instrument, {})
+            if part.instrument == KIT:
+                audio = DrumKit(rate).perform(notes, first_seed=seed * 100_000)
+            else:
+                audio = self.instrument(part.instrument).perform(
+                    notes, seed * 100_000, self._style(part, entry, score.humanize))
+            audio = audio * part.volume * entry.get("level", 1.0)
             reverb = part.reverb
             if reverb is None:
                 reverb = entry.get("reverb", DEFAULT_REVERB.get(part.instrument, 0.2))

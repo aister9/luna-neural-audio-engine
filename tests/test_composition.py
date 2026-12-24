@@ -9,6 +9,7 @@ import pytest
 import torch
 
 from lnae.audio.wav import read_wav
+from lnae.composition.chords import parse_chord, voice
 from lnae.composition.score import ScoreError, parse_score, review, score_notes
 from lnae.composition.server import MODERN, VERSION_KEY, handle
 from lnae.composition.studio import Studio
@@ -80,10 +81,12 @@ form: [A, B, B, B, B]
     assert review(clean, {"x": (37, 90)})[0] == []
 
 
-RANGES = {"reed": (35, 77), "bass": (22, 63), "keys": (24, 96)}
+RANGES = {"reed": (35, 77), "bass": (22, 63), "keys": (24, 96), "highreed": (52, 86), "flute": (67, 96),
+          "eguitar": (40, 84), "guitar": (40, 84), "piano": (33, 96), "pizzicato": (36, 79),
+          "lowstrings": (28, 55), "lowbrass": (31, 64), "synthbass": (28, 60)}
 
 
-@pytest.mark.parametrize("name", ["lantern_waltz", "night_bus"])
+@pytest.mark.parametrize("name", ["lantern_waltz", "night_bus", "four_chord_morning"])
 def test_example_songs_are_valid_and_raise_no_warnings(name: str) -> None:
     score = parse_score((ROOT / "examples" / f"{name}.yaml").read_text(encoding="utf-8"))
     assert review(score, RANGES)[0] == []
@@ -163,3 +166,59 @@ def test_server_process_serves_an_old_client(tmp_path: Path) -> None:
     assert [t["name"] for t in replies[1]["result"]["tools"]] == ["score_guide", "check_score", "render_song"]
     assert replies[2]["result"]["isError"] and "unknown key '제목'" in replies[2]["result"]["content"][0]["text"]
     assert replies[3]["error"]["code"] == -32602 and replies[5]["error"]["code"] == -32700
+
+
+def test_chord_names_and_smooth_voicing() -> None:
+    assert parse_chord("Am7") == ((9, 0, 4, 7), None)
+    assert parse_chord("Bbmaj7/D") == ((10, 2, 5, 9), 2)
+    assert parse_chord("F#m7b5")[0] == (6, 9, 0, 4)
+    for wrong in ("H7", "Cfoo", "", "C/"):
+        with pytest.raises(ValueError, match="not a known chord"):
+            parse_chord(wrong)
+    before = None
+    for name in ("C", "G", "Am", "F") * 3:
+        notes = voice(name, 60, before)
+        assert {n % 12 for n in notes} == set(parse_chord(name)[0])
+        assert abs(sum(notes) / len(notes) - 60) < 5
+        if before:
+            assert max(min(abs(n - old) for old in before) for n in notes) <= 3
+        before = notes
+    assert voice("C/E", 60, None)[0] % 12 == 4
+
+
+def test_chords_strum_and_part_settings_in_a_score() -> None:
+    text = """
+tempo: 60
+humanize: 0
+parts:
+  g: {instrument: x, strum: 20, register: C5, legato: true, vibrato: 12}
+  h: {instrument: x}
+sections: {A: {bars: 1, g: "(Am7):2~ (Am7):2", h: "(F):1 (F):1 C6:1 r:1"}}
+form: [A]
+"""
+    score = parse_score(text)
+    held = [n for n in score.notes if n.part == "g"]
+    assert len(held) == 4 and all(n.beats == 4 for n in held)  # the tie keeps the voicing
+    assert abs(sum(n.pitch for n in held) / 4 - 72) < 5
+    assert score.parts["g"].legato and score.parts["g"].vibrato == 12 and score.parts["h"].legato is None
+    assert [n.pitch for n in score.notes if n.part == "h"][-1] == 84  # C6 without brackets is a note
+    starts = [n.start for n in sorted(score_notes(score)["g"], key=lambda n: n.pitch)]
+    assert starts == pytest.approx([0, 0.02, 0.04, 0.06])
+    assert max(n.start for n in score_notes(score, strums={"x": 10})["h"][:3]) == pytest.approx(0.02)
+    with pytest.raises(ScoreError, match="bar 1: .*not a known chord"):
+        parse_score(text.replace("(F):1 (F)", "(Fx):1 (F)"))
+    with pytest.raises(ScoreError, match="legato must be"):
+        parse_score(text.replace("legato: true", "legato: 3"))
+
+
+def test_repeated_rests_are_not_reported() -> None:
+    text = """
+tempo: 60
+parts: {a: {instrument: x}}
+sections: {A: {bars: 5, a: "BARS"}}
+form: [A]
+"""
+    rests = parse_score(text.replace("BARS", "r:4 | r:4 | r:4 | r:4 | C4:4"))
+    notes = parse_score(text.replace("BARS", "C4:4 | C4:4 | C4:4 | C4:4 | r:4"))
+    assert not any("in a row" in w for w in review(rests, {"x": (30, 90)})[0])
+    assert any("in a row" in w for w in review(notes, {"x": (30, 90)})[0])

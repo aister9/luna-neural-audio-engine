@@ -32,6 +32,7 @@ class RecordedConfig:
     val_pitches: tuple[int, ...] = ()
     test_pitches: tuple[int, ...] = ()
     test_velocities: tuple[int, ...] = (75,)
+    pitches: tuple[int, int] = (0, 127)  # notes outside are left out
 
 
 def split_of(pitch: int, velocity: int, config: RecordedConfig) -> str:
@@ -57,6 +58,8 @@ def prepare(config: RecordedConfig, out: Path, device: str) -> list[str]:
     notes, rejected = [], []
     for path in sorted(Path(config.root).glob(f"*/{config.instrument}-*.wav")):
         pitch, velocity = (int(x) for x in path.stem.split("-")[1:])
+        if not config.pitches[0] <= pitch <= config.pitches[1]:
+            continue
         audio, rate = read_wav(path)
         if rate != config.synth.sample_rate:
             raise ValueError(f"{path.name}: {rate} Hz, expected {config.synth.sample_rate}")

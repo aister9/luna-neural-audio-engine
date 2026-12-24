@@ -440,6 +440,51 @@ Notes longer than 3 s continue at the mean slope of the last trained second (`de
 an extrapolation; no longer recording exists to check it.
 
 
+## E8: many instruments, and expression
+
+All 53 instruments of NSynth validation and test were screened by resynthesising 8 notes each from
+their estimates. 18 were trained with the E6 settings on every note in range (one seed, 471k
+parameters, nothing held out). These are reproduction scores; MLP and SIREN were not trained.
+
+Rule for `instruments.yaml`, set after the first 12 results were seen: harmonic error at most 3 dB, and energy
+distance at most twice that of the estimates. "Harmonics" is over all notes at full length.
+
+| Name | NSynth source | Notes | Steps | Energy distance (estimates) | Harmonics, dB | Listed |
+|---|---|---|---|---|---|---|
+| synthbass | bass_synthetic_135 | 165 | 10,000 | 0.061 (0.083) | 0.85 | yes |
+| guitar | guitar_acoustic_010 | 225 | 10,000 | 0.120 (0.098) | 1.88 | yes |
+| eguitar | guitar_electronic_028 | 225 | 10,000 | 0.120 (0.114) | 0.89 | yes |
+| highreed | reed_acoustic_018 | 175 | 10,000 | 0.162 (0.139) | 1.07 | yes |
+| flute | flute_acoustic_002 | 150 | 10,000 | 0.349 (0.280) | 1.89 | yes |
+| lowstrings | string_acoustic_071 | 140 | 10,000 | 0.308 (0.178) | 2.71 | yes |
+| pizzicato | string_acoustic_056 | 220 | 10,000 | 0.181 (0.147) | 2.03 | yes |
+| lowbrass | brass_acoustic_059 | 170 | 10,000 | 0.237 (0.132) | 2.01 | yes |
+| piano | keyboard_acoustic_004 | 320 | 30,000 | 0.287 (0.296) | 1.89 | yes |
+| trumpet | brass_acoustic_016 | 190 | 10,000 | 0.357 (0.299) | 0.96 | yes |
+| nylon | guitar_acoustic_014 | 225 | 10,000 | 0.144 (0.145) | 1.14 | yes |
+| clav | keyboard_electronic_002 | 305 | 10,000 | 0.138 (0.149) | 0.43 | yes |
+| pluck | bass_synthetic_068 | 305 | 10,000 | 0.131 (0.134) | 0.86 | yes |
+| mallet | mallet_acoustic_056 | 118 | 10,000 | 0.294 (0.304) | 1.50 | yes |
+| lowreed | reed_acoustic_037 | 230 | 10,000 | 0.334 (0.157) | 2.81 | no |
+| brass | brass_acoustic_006 | 225 | 10,000 | 0.530 (0.283) | 3.33 | no |
+| organ | organ_electronic_104 | 245 | 30,000 | 0.307 (0.222) | 3.51 | no |
+| pad | organ_electronic_028 | 245 | 10,000 | 0.404 (0.119) | 3.73 | no |
+
+- **Longer training rescued the piano:** at 10,000 steps it had 0.376 and 4.20 dB. The organ improved
+  from 4.48 to 3.51 dB, still over the limit. The other failures were not trained longer.
+- A score close to the estimates does not mean close to the recording. The engine has no
+  inharmonic partials, so the piano's estimates are themselves poor (up to 0.57 in screening).
+- pluck attacks are 7.4 dB off at 20 ms, trumpet 4.1 dB and lowreed 4.6 dB.
+- The mallet recordings are about 20 dB quieter than the others; its gain of 6 also raises their noise.
+- Many velocities are nearly copies, so louder notes are often not brighter.
+
+**Expression.** Slow drift of held notes, median over 8 notes, was 0.6 to 1.6 cents and 0.2 to 1.2 dB
+for the listed sustained instruments; the performer uses these values. Slurs, vibrato depth and strum
+times are choices, not measurements. In the demo's lead, energy above 6.2 kHz at slurs had a median
+3.5 dB below that of first attacks, so joins add no audible click by this measure. Vibrato switched
+harmonics on and off at 8 kHz (broadband noise at -33 dB of a harmonic there); they now fade over 300 Hz.
+Nobody but the user can judge how natural it sounds; no blind test was made.
+
 ## Limitations
 
 - E2 stopped early and used untuned settings. E3 overturned its ranking.
@@ -477,6 +522,7 @@ uv run python scripts/prepare_nsynth.py --instrument bass_electronic_018 --val-p
 uv run python scripts/prepare_nsynth.py --instrument keyboard_electronic_003 --val-pitches 40 60 80 --test-pitches 35 50 65 75
 uv run python scripts/train.py --config configs/bass_play.yaml --out runs/bass_play  # E7
 uv run python scripts/train.py --config configs/keys_play.yaml --out runs/keys_play  # E7
+uv run python scripts/train_instruments.py   # E8, about 2 hours; skips finished ones
 uv run python scripts/diagnose.py             # E4 error analysis; also --checkpoint last
 ```
 

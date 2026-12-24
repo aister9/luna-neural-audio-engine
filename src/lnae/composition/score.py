@@ -9,6 +9,7 @@ from fractions import Fraction
 
 import yaml
 
+from lnae.composition.chords import parse_chord, voice
 from lnae.dsp import DRUMS
 from lnae.performance.midi import MidiNote
 
@@ -18,7 +19,7 @@ STEPS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 SCALES = {"major": (0, 2, 4, 5, 7, 9, 11), "minor": (0, 2, 3, 5, 7, 8, 10, 11)}  # minor: with raised 7th
 PITCH = re.compile(r"([A-G])([#b]?)(-?\d)")
-TOKEN = re.compile(r"(\[[^\]]*\]|[^\s:\[\]]+):(\d+(?:\.\d+)?(?:/\d+)?)(?:@(\d+))?(~?)")
+TOKEN = re.compile(r"(\[[^\]]*\]|\([^)]*\)|[^\s:\[\]()]+):(\d+(?:\.\d+)?(?:/\d+)?)(?:@(\d+))?(~?)")
 
 FORMAT = """\
 A score is YAML:
@@ -42,6 +43,9 @@ form: [A, A]           # the order in which sections are played; sections can re
 Notes are PITCH:BEATS. C4 is middle C; write sharps as F#4 and flats as Bb3.
   r:1          rest
   [C3 E3]:2    several notes together
+  (Am7):2      a chord by name: the notes are chosen near `register`, moving little from chord to chord
+  (C/E):2      the same with E as the lowest note. Known: m 7 maj7 m7 6 m6 9 maj9 m9 add9 sus2 sus4 7sus4
+               dim dim7 m7b5 aug 5
   A4:1/3       fractions are allowed; triplets need them
   A4:1@90      velocity 1 to 127; it stays until the part changes it or the section ends (default 80)
   A4:1~        tie to the same pitch in the next note, also across a bar line or into the next section
@@ -50,6 +54,11 @@ Separate bars with |. Every bar must add up to beats_per_bar and every part must
 A part that a section leaves out rests. `length` is the share of each note that sounds (staccato 0.5).
 `pan` goes from -1 (left) to 1 (right); keep bass and lead near 0 and spread the others.
 `reverb` from 0 to 1 is how far away a part sounds; leave it out for the instrument's own default.
+More optional settings of a part; leave them out for the instrument's own way of playing:
+  legato: true    joins single notes that touch (length 0.9 or more); a rest or repeated note breaks the slur
+  vibrato: 15     cents, on notes longer than 0.4 s; 0 is off, 40 is operatic
+  strum: 20       milliseconds between the notes of a chord, lowest first
+  register: C4    centre of the notes chosen for chord names (default C4)
 The finished song is brought to a common loudness, so `volume` only sets the balance between parts.
 """
 
@@ -64,7 +73,11 @@ class Part:
     volume: float = 1.0
     length: float = 0.95
     pan: float = 0.0
-    reverb: float | None = None  # None: the default of the instrument
+    reverb: float | None = None  # None here and below: the default of the instrument
+    legato: bool | None = None
+    vibrato: float | None = None
+    strum: float | None = None
+    register: int = 60
 
 
 @dataclass(frozen=True)
@@ -119,7 +132,7 @@ def pitch_name(number: int) -> str:
     return f"{NAMES[number % 12]}{number // 12 - 1}"
 
 
-def _bar(text: str, velocity: int, drums: bool) -> tuple[list[tuple[list[int], Fraction, int, bool]], int]:
+def _bar(text: str, velocity: int, drums: bool) -> tuple[list[tuple[list[int] | str, Fraction, int, bool]], int]:
     events, at = [], 0
     text = text.strip()
     while at < len(text):
@@ -140,8 +153,12 @@ def _bar(text: str, velocity: int, drums: bool) -> tuple[list[tuple[list[int], F
         names = what[1:-1].split() if what.startswith("[") else [what]
         if not names:
             raise ValueError("[] holds no notes")
+        pitches: list[int] | str
         if what == "r":
             pitches = []
+        elif what.startswith("(") and not drums:
+            pitches = what[1:-1]  # voiced later, when the chord before it is known
+            parse_chord(pitches)
         elif drums:
             unknown = [n for n in names if n not in DRUMS]
             if unknown:
@@ -197,11 +214,23 @@ def parse_score(text: str) -> Score:
         if name == "bars" or not isinstance(raw, dict) or not isinstance(raw.get("instrument"), str):
             problems.append(where + "needs {instrument: name} and may not be called 'bars'")
             continue
-        problems += [f"{where}unknown key {k!r}" for k in raw if k not in ("instrument", "volume", "length", "pan", "reverb")]
+        problems += [f"{where}unknown key {k!r}" for k in raw if k not in ("instrument", "volume", "length", "pan", "reverb",
+                                                               "legato", "vibrato", "strum", "register")]
+        legato, register = raw.get("legato"), str(raw.get("register", "C4"))
+        if legato is not None and not isinstance(legato, bool):
+            problems.append(where + "legato must be true or false")
+        if not PITCH.fullmatch(register):
+            problems.append(where + "register must be a pitch such as C4")
+            register = "C4"
+
+        def optional(key: str, high: float) -> float | None:
+            return _number(raw, key, 0.0, 0, high, where, problems) if key in raw else None
+
         parts[name] = Part(raw["instrument"], _number(raw, "volume", 1.0, 0, 2, where, problems),
                            _number(raw, "length", 0.95, 0.05, 1, where, problems),
                            _number(raw, "pan", 0.0, -1, 1, where, problems),
-                           _number(raw, "reverb", 0.0, 0, 1, where, problems) if "reverb" in raw else None)
+                           optional("reverb", 1), legato, optional("vibrato", 100), optional("strum", 200),
+                           pitch_number(register))
     if not isinstance(raw_sections, dict) or not raw_sections:
         problems.append("sections must hold at least one section")
         raw_sections = {}
@@ -250,12 +279,17 @@ def parse_score(text: str) -> Score:
     bars_text: dict[str, list[str]] = {}
     for part in parts:
         texts, beat = [], Fraction(0)
+        chord: tuple[str, list[int]] | None = None  # the last chord name and its notes
         waiting: dict[int, int] = {}  # pitch -> index of a tied note that may continue
         for name in form:
             bars = parsed[name].get(part) or [("", [([], per_bar, 80, False)])] * raw_sections[name]["bars"]
             for bar_text, events in bars:
                 texts.append(bar_text)
                 for pitches, length, velocity, tied in events:
+                    if isinstance(pitches, str):
+                        if chord is None or chord[0] != pitches:
+                            chord = pitches, voice(pitches, parts[part].register, chord and chord[1])
+                        pitches = chord[1]
                     still = {}
                     for pitch in pitches:
                         if pitch in waiting:
@@ -277,9 +311,11 @@ def parse_score(text: str) -> Score:
 
 
 def _longest_repeat(bars: list[str]) -> int:
+    """Longest run of equal bars; bars of rests do not count."""
     run = longest = 1
     for before, now in zip(bars, bars[1:]):
-        run = run + 1 if now and now == before else 1
+        rests = all(note.startswith("r:") for note in now.split())
+        run = run + 1 if now == before and not rests else 1
         longest = max(longest, run)
     return longest
 
@@ -346,16 +382,25 @@ def review(score: Score, ranges: dict[str, tuple[float, float]]) -> tuple[list[s
     return warnings, facts
 
 
-def score_notes(score: Score, seed: int = 0) -> dict[str, list[MidiNote]]:
-    """Notes of every part in seconds. `humanize` 1 means up to 12 ms and 6 velocity steps."""
+def score_notes(score: Score, seed: int = 0, strums: dict[str, float] | None = None) -> dict[str, list[MidiNote]]:
+    """Notes of every part in seconds. `humanize` 1 means up to 12 ms and 6 velocity steps.
+
+    `strums` holds the default strum in ms of each instrument.
+    """
     beat_seconds = 60 / score.tempo
     chance = random.Random(seed)
     result: dict[str, list[MidiNote]] = {name: [] for name in score.parts}
+    together: dict[tuple[str, Fraction], list[int]] = {}
     for n in score.notes:
+        together.setdefault((n.part, n.beat), []).append(n.pitch)
+    for n in score.notes:
+        part = score.parts[n.part]
+        strum = part.strum if part.strum is not None else (strums or {}).get(part.instrument, 0.0)
         shift = 0.012 * score.humanize * chance.uniform(-1, 1)
         accent = 4 * score.humanize if n.beat % score.beats_per_bar == 0 else 0
+        shift += strum / 1000 * sorted(together[n.part, n.beat]).index(n.pitch)
         velocity = round(n.velocity + accent + 6 * score.humanize * chance.uniform(-1, 1))
-        length = float(n.beats) * beat_seconds * score.parts[n.part].length
+        length = float(n.beats) * beat_seconds * part.length
         result[n.part].append(MidiNote(max(0.0, float(n.beat) * beat_seconds + shift), length, n.pitch,
                                        min(max(velocity, 1), 127), 0))
     return result
