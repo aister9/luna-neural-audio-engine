@@ -44,3 +44,14 @@ def filtered_noise(
     if tail is not None:
         out = out + torch.nn.functional.pad(tail, (0, out.shape[1] - tail.shape[1]))
     return out[:, :length], out[:, length:]
+
+
+def band_pass(audio: Tensor, low: float, high: float, rate: int) -> Tensor:
+    """Zero-phase filter along the last axis with edges at `low` and `high` Hz (half amplitude).
+
+    The edges are smooth, about 50 dB per octave. The filter is circular, so sound at one end can
+    leak a little into the other.
+    """
+    frequency = torch.fft.rfftfreq(audio.shape[-1], 1 / rate).clamp_min(1.0)
+    gain = torch.sigmoid(12 * torch.log2(frequency / low)) * torch.sigmoid(12 * torch.log2(high / frequency))
+    return torch.fft.irfft(torch.fft.rfft(audio) * gain, audio.shape[-1])

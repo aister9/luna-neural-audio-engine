@@ -122,8 +122,8 @@ def test_render_writes_new_versions_inside_the_song_folder(studio: Studio) -> No
     first, second = studio.render(SONG), studio.render(SONG)
     names = sorted(p.name for p in studio.songs.iterdir())
     assert names == [f"Test_Song_노래-v{v}.{kind}" for v in (1, 2) for kind in ("wav", "yaml")]
-    audio, rate = read_wav(studio.songs / names[0])
-    assert rate == 16000 and len(audio) == 6 * 16000 and audio.abs().max() > 0
+    audio, rate = read_wav(studio.songs / names[0], channels=2)
+    assert rate == 16000 and audio.shape[1] >= 6 * 16000 and audio.abs().max() > 0
     assert "v1.wav" in first and "v2.wav" in second and "- end:" in first
 
 

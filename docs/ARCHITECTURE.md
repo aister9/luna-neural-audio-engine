@@ -18,7 +18,7 @@ The network never sees audio rate: one second of sound needs 251 evaluations, no
 
 | Module | Responsibility |
 |---|---|
-| `lnae.dsp` | Oscillators, ADSR, interpolation, noise, `synthesize`. No learned parts. |
+| `lnae.dsp` | Oscillators, ADSR, interpolation, noise, `synthesize`, drums, mixing. No learned parts. |
 | `lnae.models` | Control networks, parameter matching, `HarmonicNoiseInstrument`. |
 | `lnae.datasets` | Test signals, synthetic instrument, splits, license provenance. |
 | `lnae.training` | Losses, metrics, trainer, speed probes. |
@@ -39,7 +39,7 @@ The network never sees audio rate: one second of sound needs 251 evaluations, no
 - **Noise.** One linear-phase FIR per control frame; 33 bands delay noise by 32 samples (2 ms).
 - **Rates.** Any sample rate that is a multiple of the control rate. 44.1 kHz therefore
   needs a control rate such as 252 or 300, not 250.
-- **Level.** Nothing is normalised.
+- **Level.** Notes are never normalised; only a finished song is (see Performance).
 
 ## Models
 
@@ -64,7 +64,7 @@ at 1 and harmonics that keep the recorded amplitude; nothing is normalised.
 
 ## Performance
 
-`scripts/play_midi.py song.mid` -> `read_midi` -> `Performer.perform` -> one mono WAV.
+`scripts/play_midi.py song.mid` -> `read_midi` -> `Performer.perform` -> one stereo WAV.
 
 - **Length.** NSynth notes are all held 3 s, so the network is only asked about that note. Shorter
   notes stop early and use its learned fade, per harmonic; longer notes freeze at 3 s, or keep
@@ -72,7 +72,11 @@ at 1 and harmonics that keep the recorded amplitude; nothing is normalised.
 - **Loudness.** The reed's recordings change tone but not level with velocity, so the script adds
   `(velocity / 127) ** 2`. Use `--dynamics 0` for the synthetic instrument, which has its own.
 - **Range.** Notes outside the recorded pitches get the nearest recorded tone at their own pitch.
-- **Mix.** One gain for the whole song, lowered (and reported) only if the song would clip.
+- **Mix** (`lnae.dsp.mixing`). Each part has a pan position, a reverb level and a low cut; all share
+  one synthetic stereo room. `instruments.yaml` holds the defaults and scores can override pan,
+  reverb and room time. Drums have fixed places in the stereo image.
+- **Master.** One gain for the whole song brings its loudest 3 s to -14 dB RMS, then a limiter turns
+  down only peaks above -1 dB. Balance between notes, parts and sections stays as written.
 - **Drums.** `lnae.dsp.drums` synthesises 12 drums from tuned decays and shaped noise. They are
   neither learned nor recorded. `DrumKit` maps General MIDI notes to them.
 - **Several instruments.** Scores choose one per part from `instruments.yaml`; `drums` is built in.

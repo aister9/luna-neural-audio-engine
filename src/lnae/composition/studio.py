@@ -10,11 +10,11 @@ import yaml
 
 from lnae.audio.wav import write_wav
 from lnae.composition.score import FORMAT, KIT, Score, ScoreError, parse_score, pitch_name, review, score_notes
-from lnae.dsp import DRUMS
-from lnae.performance.performer import DrumKit, Performer, song_level
+from lnae.dsp import DRUMS, Channel, master, mix_down
+from lnae.performance.performer import DrumKit, Performer
 from lnae.training.trainer import load_instrument
 
-SONG_GAIN = 0.5
+DEFAULT_REVERB = {KIT: 0.12}  # other instruments: `reverb` in instruments.yaml, else 0.2
 SAMPLE_RATE = 16000  # of every instrument so far, and of the drum kit
 
 
@@ -42,7 +42,7 @@ class Studio:
             low, high = self.instrument(name).model.config.pitch_range
             lines.append(f"  {name}: {pitch_name(int(low))} to {pitch_name(int(high))}. {entry['about']}")
         lines.append(f"  {KIT}: {', '.join(DRUMS)}. Synthesised kit; every hit rings out by itself.")
-        lines.append("There are no other instruments yet. The sound is mono at 16 kHz.")
+        lines.append("There are no other instruments yet. The sound is stereo at 16 kHz, so nothing above 8 kHz is heard.")
         return "\n".join(lines)
 
     def _review(self, text: str) -> tuple[Score, str]:
@@ -64,15 +64,18 @@ class Studio:
         """Play the score. Every render gets a new version number; nothing is overwritten."""
         score, summary = self._review(text)
         rate = SAMPLE_RATE
-        mix = torch.zeros(round(score.seconds * rate))  # keeps rests at the end
+        channels = []
         for seed, (name, notes) in enumerate(score_notes(score).items()):
             part = score.parts[name]
             performer = DrumKit(rate) if part.instrument == KIT else self.instrument(part.instrument)
             audio = performer.perform(notes, first_seed=seed * 100_000) * part.volume
-            length = max(len(mix), len(audio))
-            mix, audio = (torch.nn.functional.pad(x, (0, length - len(x))) for x in (mix, audio))
-            mix = mix + audio
-        audio, gain = song_level(mix, SONG_GAIN)
+            entry = self.listed.get(part.instrument, {})
+            reverb = part.reverb
+            if reverb is None:
+                reverb = entry.get("reverb", DEFAULT_REVERB.get(part.instrument, 0.2))
+            channels.append(Channel(audio, part.pan, reverb, entry.get("low_cut", 0.0)))
+        mix = mix_down(channels, rate, score.room, length=round(score.seconds * rate))
+        audio, _, cut = master(mix, rate)
         # Hangul and other letters are kept; anything that could form a path is not.
         slug = re.sub(r"[^\w-]+", "_", score.title).strip("_")[:60] or "song"
         self.songs.mkdir(parents=True, exist_ok=True)
@@ -88,9 +91,10 @@ class Studio:
         for name, bars in score.sections:
             beats = float(bars * score.beats_per_bar)
             start, end = (round(b * 60 / score.tempo * rate) for b in (beat, beat + beats))
-            level = 20 * audio[start:end].square().mean().sqrt().clamp_min(1e-6).log10()
+            level = 20 * audio[:, start:end].square().mean().sqrt().clamp_min(1e-6).log10()
             lines.append(f"- {name}: {float(level):.1f}")
             beat += beats
-        if gain < SONG_GAIN:
-            lines.append(f"The whole song was lowered by {SONG_GAIN / gain:.2f}x to avoid clipping.")
+        if cut > 6:
+            lines.append(f"The limiter cut the highest peak by {cut:.0f} dB; one part or hit is much louder "
+                         "than the rest.")
         return "\n".join(lines)

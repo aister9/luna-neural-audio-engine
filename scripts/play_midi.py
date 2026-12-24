@@ -9,8 +9,9 @@ from pathlib import Path
 import torch
 
 from lnae.audio.wav import write_wav
+from lnae.dsp import Channel, master, mix_down
 from lnae.performance.midi import DRUM_CHANNEL, read_midi
-from lnae.performance.performer import DrumKit, Performer, song_level
+from lnae.performance.performer import DrumKit, Performer
 from lnae.training.trainer import load_instrument
 
 
@@ -19,7 +20,8 @@ def main() -> None:
     parser.add_argument("midi", type=Path)
     parser.add_argument("--instrument", type=Path, default=Path("runs/reed_play/last.pt"))
     parser.add_argument("--out", type=Path, help="default: runs/songs/<name of the MIDI file>.wav")
-    parser.add_argument("--gain", type=float, default=0.5, help="level of the whole song")
+    parser.add_argument("--loudness", type=float, default=-14.0, help="of the loudest 3 s, dB RMS")
+    parser.add_argument("--reverb", type=float, default=0.2, help="0 to 1")
     parser.add_argument("--dynamics", type=float, default=2.0,
                         help="loudness is (velocity / 127) ** this; 0 if the instrument has its own")
     parser.add_argument("--decays", action="store_true", help="for plucked and struck instruments")
@@ -46,17 +48,15 @@ def main() -> None:
               f"{low:g}-{high:g}; they use the nearest recorded tone (try --transpose)")
 
     clock = time.perf_counter()
-    mix = Performer(model, dynamics=args.dynamics, decays=args.decays).perform(notes)
-    beat = DrumKit(model.synth.sample_rate).perform(drums)
-    length = max(len(mix), len(beat))
-    mix = sum(torch.nn.functional.pad(x, (0, length - len(x))) for x in (mix, beat))
+    rate = model.synth.sample_rate
+    voice = Performer(model, dynamics=args.dynamics, decays=args.decays).perform(notes)
+    beat = DrumKit(rate).perform(drums)
+    mix = mix_down([Channel(voice, reverb=args.reverb), Channel(beat, reverb=args.reverb / 2)], rate)
+    audio = master(mix, rate, args.loudness)[0]
     taken = time.perf_counter() - clock
-    audio, gain = song_level(mix, args.gain)
-    if gain < args.gain:
-        print(f"lowered the whole song to --gain {gain:.3f} to avoid clipping")
     out = args.out or Path("runs/songs") / f"{args.midi.stem}.wav"
-    write_wav(out, audio, model.synth.sample_rate)
-    seconds = len(audio) / model.synth.sample_rate
+    write_wav(out, audio, rate)
+    seconds = audio.shape[1] / rate
     print(f"wrote {out}: {len(notes)} notes, {len(drums)} drum hits, {seconds:.1f} s, peak {audio.abs().max():.2f}, "
           f"rendered in {taken:.1f} s on {args.device}")
 

@@ -123,8 +123,8 @@ def test_play_midi_script(model, tmp_path: Path) -> None:
     done = subprocess.run([sys.executable, str(SCRIPT), str(song), "--instrument", str(tmp_path / "m.pt"),
                            "--out", str(tmp_path / "song.wav"), "--device", "cpu"],
                           check=True, capture_output=True, text=True)
-    audio, rate = read_wav(tmp_path / "song.wav")
-    assert "1 notes, 1 drum hits" in done.stdout and rate == 16000 and len(audio) == 24000
+    audio, rate = read_wav(tmp_path / "song.wav", channels=2)
+    assert "1 notes, 1 drum hits" in done.stdout and rate == 16000 and audio.shape[1] >= 24000
     assert audio.abs().max() > 0
 
 
@@ -147,8 +147,9 @@ def test_drums_are_finite_end_silently_and_follow_velocity(name: str) -> None:
 def test_kit_maps_unknown_notes_and_closes_the_open_hat() -> None:
     kit = DrumKit(16000)
     assert torch.equal(kit.perform([MidiNote(0, 0.1, 35, 90, 9)]), kit.perform([MidiNote(0, 0.1, 36, 90, 9)]))
-    assert len(kit.perform([MidiNote(0, 0.1, 90, 90, 9)])) == 0
+    assert kit.perform([MidiNote(0, 0.1, 90, 90, 9)]).shape == (2, 0)
     hat, rest = MidiNote(0, 0.1, 46, 90, 9), MidiNote(0.2, 0.1, 42, 1, 9)
     alone, closed = kit.perform([hat]), kit.perform([hat, rest])
     after = slice(round(0.22 * 16000), round(0.3 * 16000))
-    assert alone[after].abs().max() > 0.005 and closed[after].abs().max() < 0.05 * alone[after].abs().max()
+    assert alone[:, after].abs().max() > 0.005
+    assert closed[:, after].abs().max() < 0.05 * alone[:, after].abs().max()

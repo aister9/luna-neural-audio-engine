@@ -53,7 +53,8 @@ subscriptions (MCP), not to paid APIs or a fine-tuned model. Order:
 1. Text score, checker, MCP server ([docs](LLM.md)). Done.
 2. Bass, electric piano (E7) and a synthesised drum kit. Done; listening open.
    Later: an acoustic piano needs inharmonic partials.
-3. Stereo, reverb, mixing, and a sample rate above 16 kHz.
+3. Stereo, reverb and mastering: done, listening open. A sample rate above 16 kHz needs other
+   recordings, because NSynth stops at 8 kHz.
 4. Learned performance: timing, dynamics, legato. The first candidate for training a small model.
 5. Vocals.
 

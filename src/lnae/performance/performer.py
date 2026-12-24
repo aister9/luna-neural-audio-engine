@@ -7,24 +7,19 @@ from torch import Tensor
 
 from lnae.datasets.synthetic import NoteSegment, midi_to_hz
 from lnae.dsp import DRUMS, SynthParams, SynthState, drum_hit, synthesize, white_noise
+from lnae.dsp.mixing import pan
 from lnae.models.instrument import HarmonicNoiseInstrument
 from lnae.performance.midi import MidiNote
 
 BLOCK_FRAMES = 1000  # 4 s at 250 Hz, so long notes need no more memory than short ones
 
 
-def song_level(mix: Tensor, gain: float) -> tuple[Tensor, float]:
-    """Apply one gain to a whole song, lowered if it would clip, and return the gain used."""
-    peak = float(mix.abs().max()) if len(mix) else 0.0
-    gain = min(gain, 0.98 / peak) if peak > 0 else gain
-    return mix * gain, gain
-
-
 def _mix(sounds: list[tuple[int, Tensor]]) -> Tensor:
-    """Add sounds that start at the given samples."""
-    mix = torch.zeros(max((start + len(audio) for start, audio in sounds), default=0))
+    """Add sounds, [T] or [2, T], that start at the given samples."""
+    length = max((start + audio.shape[-1] for start, audio in sounds), default=0)
+    mix = torch.zeros(*(sounds[0][1].shape[:-1] if sounds else ()), length)
     for start, audio in sounds:
-        mix[start : start + len(audio)] += audio
+        mix[..., start : start + audio.shape[-1]] += audio
     return mix
 
 
@@ -119,11 +114,16 @@ class DrumKit:
     NEAREST = {35: 36, 40: 38, 44: 42, 41: 45, 43: 45, 48: 50, 52: 49, 53: 51, 55: 49, 57: 49, 59: 51,
                54: 42, 69: 70, 82: 70}
 
+    # Places as heard from the audience; everything else is in the centre.
+    PLACES = {DRUMS["hat"]: 0.35, DRUMS["openhat"]: 0.35, DRUMS["shaker"]: 0.5, DRUMS["ride"]: -0.4,
+              DRUMS["crash"]: -0.5, DRUMS["hightom"]: 0.3, DRUMS["midtom"]: -0.1, DRUMS["lowtom"]: -0.45,
+              DRUMS["rim"]: 0.15}
+
     def __init__(self, sample_rate: int) -> None:
         self.sample_rate = sample_rate
 
     def perform(self, notes: list[MidiNote], first_seed: int = 0) -> Tensor:
-        """Mix all hits into [T] samples; unknown drums are silent."""
+        """Mix all hits into stereo [2, T] samples; unknown drums are silent."""
         hits = []
         ordered = sorted(notes, key=lambda n: n.start)
         for index, note in enumerate(ordered):
@@ -137,5 +137,5 @@ class DrumKit:
                 if close is not None:
                     since = torch.arange(len(audio)) / self.sample_rate - (close - note.start)
                     audio = audio * (1 - since / 0.01).clamp(0, 1)
-            hits.append((round(note.start * self.sample_rate), audio))
-        return _mix(hits)
+            hits.append((round(note.start * self.sample_rate), pan(audio, self.PLACES.get(drum, 0.0))))
+        return _mix(hits) if hits else torch.zeros(2, 0)

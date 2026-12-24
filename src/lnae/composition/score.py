@@ -28,8 +28,9 @@ tempo: 92              # quarter notes per minute
 beats_per_bar: 3
 key: D minor           # optional: "<note> major" or "<note> minor", used only for checking
 humanize: 0.5          # optional, 0 to 1: small random timing and velocity differences
+room: 1.4              # optional reverb time in seconds, 0.3 (small room) to 6 (cathedral)
 parts:                 # one entry per voice
-  melody: {instrument: reed, volume: 1.0, length: 0.95}
+  melody: {instrument: reed, volume: 1.0, length: 0.95, pan: 0.1, reverb: 0.3}
   bass: {instrument: reed, volume: 0.8}
 sections:
   A:
@@ -47,6 +48,9 @@ Notes are PITCH:BEATS. C4 is middle C; write sharps as F#4 and flats as Bb3.
 Parts with `instrument: drums` use drum names as pitches: kick:1 [snare hat]:0.5@100 r:0.5
 Separate bars with |. Every bar must add up to beats_per_bar and every part must fill `bars`.
 A part that a section leaves out rests. `length` is the share of each note that sounds (staccato 0.5).
+`pan` goes from -1 (left) to 1 (right); keep bass and lead near 0 and spread the others.
+`reverb` from 0 to 1 is how far away a part sounds; leave it out for the instrument's own default.
+The finished song is brought to a common loudness, so `volume` only sets the balance between parts.
 """
 
 
@@ -59,6 +63,8 @@ class Part:
     instrument: str
     volume: float = 1.0
     length: float = 0.95
+    pan: float = 0.0
+    reverb: float | None = None  # None: the default of the instrument
 
 
 @dataclass(frozen=True)
@@ -80,6 +86,7 @@ class Score:
     notes: list[Note]
     key: tuple[int, str] | None = None
     humanize: float = 0.5
+    room: float = 1.4
     bars_text: dict[str, list[str]] = field(default_factory=dict)  # part -> text of every bar
 
     @property
@@ -167,10 +174,11 @@ def parse_score(text: str) -> Score:
     if not isinstance(data, dict):
         raise ScoreError("the score must be a YAML mapping with title, tempo, parts, sections and form")
     problems = [f"unknown key {k!r}" for k in data
-                if k not in ("title", "tempo", "beats_per_bar", "key", "humanize", "parts", "sections", "form")]
+                if k not in ("title", "tempo", "beats_per_bar", "key", "humanize", "room", "parts", "sections", "form")]
     tempo = _number(data, "tempo", None, 20, 300, "", problems)
     per_bar = Fraction(str(_number(data, "beats_per_bar", 4, 1, 16, "", problems)))
     humanize = _number(data, "humanize", 0.5, 0, 1, "", problems)
+    room = _number(data, "room", 1.4, 0.3, 6, "", problems)
     key = None
     if data.get("key") is not None:
         tonic, _, mode = str(data["key"]).partition(" ")
@@ -189,9 +197,11 @@ def parse_score(text: str) -> Score:
         if name == "bars" or not isinstance(raw, dict) or not isinstance(raw.get("instrument"), str):
             problems.append(where + "needs {instrument: name} and may not be called 'bars'")
             continue
-        problems += [f"{where}unknown key {k!r}" for k in raw if k not in ("instrument", "volume", "length")]
+        problems += [f"{where}unknown key {k!r}" for k in raw if k not in ("instrument", "volume", "length", "pan", "reverb")]
         parts[name] = Part(raw["instrument"], _number(raw, "volume", 1.0, 0, 2, where, problems),
-                           _number(raw, "length", 0.95, 0.05, 1, where, problems))
+                           _number(raw, "length", 0.95, 0.05, 1, where, problems),
+                           _number(raw, "pan", 0.0, -1, 1, where, problems),
+                           _number(raw, "reverb", 0.0, 0, 1, where, problems) if "reverb" in raw else None)
     if not isinstance(raw_sections, dict) or not raw_sections:
         problems.append("sections must hold at least one section")
         raw_sections = {}
@@ -263,7 +273,7 @@ def parse_score(text: str) -> Score:
     if not notes:
         raise ScoreError("the score holds no notes")
     return Score(str(data.get("title") or "Untitled"), tempo, per_bar, parts, sections, notes, key,
-                 humanize, bars_text)
+                 humanize, room, bars_text)
 
 
 def _longest_repeat(bars: list[str]) -> int:
@@ -301,6 +311,8 @@ def review(score: Score, ranges: dict[str, tuple[float, float]]) -> tuple[list[s
         low, high = min(n.pitch for n in own), max(n.pitch for n in own)
         facts.append(f"part {name}: {len(own)} notes, {pitch_name(low)} to {pitch_name(high)}, "
                      f"velocity {min(n.velocity for n in own)} to {max(n.velocity for n in own)}")
+        if abs(part.pan) > 0.4 and sum(n.pitch < 48 for n in own) > len(own) / 2:
+            warnings.append(f"part {name} is mostly bass but panned to one side; bass belongs near 0")
         bottom, top = ranges[part.instrument]
         warn(f"part {name} leaves the recorded range {pitch_name(int(bottom))} to {pitch_name(int(top))} "
              f"of {part.instrument}",

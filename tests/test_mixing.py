@@ -1,0 +1,80 @@
+import math
+from pathlib import Path
+
+import pytest
+import torch
+
+from lnae.audio.wav import read_wav, write_wav
+from lnae.dsp import Channel, band_pass, master, mix_down, white_noise
+from lnae.dsp.mixing import limit, loudness, pan, room_response
+
+RATE = 16000
+
+
+def tone(frequency: float, seconds: float = 1.0, level: float = 0.3) -> torch.Tensor:
+    return level * torch.sin(2 * math.pi * frequency * torch.arange(round(seconds * RATE)) / RATE)
+
+
+@pytest.mark.parametrize("position", [-1.0, -0.4, 0.0, 0.7, 1.0])
+def test_panning_keeps_power_and_side(position: float) -> None:
+    left, right = pan(tone(440), position).square().mean(1)
+    assert float(left + right) == pytest.approx(float(tone(440).square().mean()), rel=1e-4)
+    assert math.copysign(1, float(right - left)) == math.copysign(1, position) or abs(position) < 1e-6
+
+
+def test_room_decays_by_60_db_in_its_time_and_is_wide() -> None:
+    response = room_response(1.0, RATE)
+    assert torch.allclose(response.square().sum(1), torch.ones(2))
+    start, end = (response[:, a : a + 800].square().mean().sqrt() for a in (1000, 14000))
+    # 13000 samples are 0.81 s: 49 dB for the slowest band, more for the others.
+    assert 45 < 20 * math.log10(start / end) < 70
+    assert abs(float((response[0] * response[1]).sum())) < 0.2
+
+
+def test_dry_mix_is_the_plain_sum_and_reverb_adds_a_tail() -> None:
+    a, b = tone(440), tone(660, 0.5)
+    dry = mix_down([Channel(a, reverb=0), Channel(b, reverb=0)], RATE, length=20000)
+    assert dry.shape == (2, 20000)
+    assert torch.allclose(dry[0, :8000], (a[:8000] + b) * math.sqrt(0.5), atol=1e-6)
+    wet = mix_down([Channel(a, reverb=0.3)], RATE, room=1.0)
+    tail = wet[:, len(a) + 400 : len(a) + 4000]
+    assert wet.shape[1] > len(a) + 15000 and tail.abs().max() > 1e-3
+    assert wet[:, -400:].abs().max() < 1e-3
+
+
+def test_low_cut_removes_only_the_bottom() -> None:
+    low, high = (band_pass(tone(f), 100, RATE, RATE).square().mean().sqrt() / tone(f).square().mean().sqrt()
+                 for f in (40, 400))
+    assert low < 0.01 and high > 0.99
+
+
+def test_limiter_never_passes_the_ceiling_and_leaves_quiet_sound_alone() -> None:
+    quiet = 0.5 * white_noise(2, 40000, torch.Generator().manual_seed(0))
+    same, cut = limit(quiet, RATE)
+    assert cut == 0 and torch.equal(same, quiet)
+    loud = quiet.clone()
+    loud[:, [0, 7, 15999, 16000, 39999]] = 3.0
+    limited, cut = limit(loud, RATE)
+    assert limited.abs().max() <= 0.89 + 1e-5
+    assert cut == pytest.approx(20 * math.log10(3 / 0.89), abs=0.01)
+    assert torch.equal(limited[:, 8000:12000], loud[:, 8000:12000])  # far from any peak
+    assert limit(torch.zeros(2, 0), RATE)[1] == 0
+
+
+def test_master_reaches_the_target_and_keeps_section_balance() -> None:
+    song = torch.cat([tone(440, 4, 0.02), tone(440, 4, 0.08)]).expand(2, -1)
+    finished, gain, cut = master(song, RATE, target=-16)
+    assert loudness(finished, RATE) == pytest.approx(-16, abs=0.05) and cut == 0
+    soft, loud = finished[0, 8000:56000].square().mean().sqrt(), finished[0, 72000:120000].square().mean().sqrt()
+    assert float(loud / soft) == pytest.approx(4, rel=1e-3)
+    silence = torch.zeros(2, RATE)
+    assert torch.equal(master(silence, RATE)[0], silence)
+
+
+def test_stereo_wav_round_trip_and_datasets_still_refuse_it(tmp_path: Path) -> None:
+    audio = torch.stack([tone(440), tone(330)])
+    write_wav(tmp_path / "s.wav", audio, RATE)
+    loaded, rate = read_wav(tmp_path / "s.wav", channels=2)
+    assert rate == RATE and torch.allclose(loaded, audio, atol=1 / 32767)
+    with pytest.raises(ValueError, match="expected 1-channel"):
+        read_wav(tmp_path / "s.wav")

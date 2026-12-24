@@ -33,7 +33,7 @@ best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E
   only the DSP engine makes audio.
 - Phase is in cycles, FP32, accumulated with `wrapped_cumsum`. A plain cumsum drifts, and
   harmonic k multiplies the drift by k.
-- Never normalise a note's level. `write_wav` warns on clipping; fix the synthesis gain.
+- Never normalise a note's level (`master` sets one gain per finished song). `write_wav` warns on clipping; fix the synthesis gain.
 - Control frames are fence posts: F frames make (F - 1) * hop samples, and adjacent blocks
   share a frame.
 - Batches and noise are functions of (seed, step). Resume and model comparisons rely on it.
