@@ -3,17 +3,17 @@
 synthbass: {source: bass_synthetic_135, low: 28, high: 60}
 guitar: {source: guitar_acoustic_010, low: 40, high: 84}
 piano: {source: keyboard_acoustic_004, low: 33, high: 96, steps: 30000}
-organ: {source: organ_electronic_104, low: 36, high: 84, steps: 30000}
-pad: {source: organ_electronic_028, low: 36, high: 84}
+organ: {source: organ_electronic_104, low: 36, high: 84, steps: 60000}
+pad: {source: organ_electronic_028, low: 36, high: 84, steps: 30000}
 highreed: {source: reed_acoustic_018, low: 52, high: 86}
 flute: {source: flute_acoustic_002, low: 67, high: 96}
 lowstrings: {source: string_acoustic_071, low: 28, high: 55}
 pizzicato: {source: string_acoustic_056, low: 36, high: 79}
 eguitar: {source: guitar_electronic_028, low: 40, high: 84}
-brass: {source: brass_acoustic_006, low: 40, high: 84}
+brass: {source: brass_acoustic_006, low: 40, high: 84, steps: 30000}
 lowbrass: {source: brass_acoustic_059, low: 31, high: 64}
 trumpet: {source: brass_acoustic_016, low: 52, high: 89}
-lowreed: {source: reed_acoustic_037, low: 31, high: 76}
+lowreed: {source: reed_acoustic_037, low: 31, high: 76, steps: 30000}
 nylon: {source: guitar_acoustic_014, low: 40, high: 84}
 clav: {source: keyboard_electronic_002, low: 36, high: 96}
 pluck: {source: bass_synthetic_068, low: 36, high: 96}

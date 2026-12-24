@@ -465,16 +465,18 @@ distance at most twice that of the estimates. "Harmonics" is over all notes at f
 | clav | keyboard_electronic_002 | 305 | 10,000 | 0.138 (0.149) | 0.43 | yes |
 | pluck | bass_synthetic_068 | 305 | 10,000 | 0.131 (0.134) | 0.86 | yes |
 | mallet | mallet_acoustic_056 | 118 | 10,000 | 0.294 (0.304) | 1.50 | yes |
-| lowreed | reed_acoustic_037 | 230 | 10,000 | 0.334 (0.157) | 2.81 | no |
-| brass | brass_acoustic_006 | 225 | 10,000 | 0.530 (0.283) | 3.33 | no |
-| organ | organ_electronic_104 | 245 | 30,000 | 0.307 (0.222) | 3.51 | no |
-| pad | organ_electronic_028 | 245 | 10,000 | 0.404 (0.119) | 3.73 | no |
+| lowreed | reed_acoustic_037 | 230 | 30,000 | 0.232 (0.157) | 2.11 | yes |
+| brass | brass_acoustic_006 | 225 | 30,000 | 0.425 (0.283) | 2.69 | yes |
+| organ | organ_electronic_104 | 245 | 60,000 | 0.278 (0.222) | 3.02 | no |
+| pad | organ_electronic_028 | 245 | 30,000 | 0.191 (0.119) | 2.58 | yes |
 
-- **Longer training rescued the piano:** at 10,000 steps it had 0.376 and 4.20 dB. The organ improved
-  from 4.48 to 3.51 dB, still over the limit. The other failures were not trained longer.
+- **Longer training helped every instrument that first missed the limits.** From 10,000 to 30,000
+  steps the harmonic error fell for piano (4.20 to 1.89 dB), pad (3.73 to 2.58), brass (3.33 to 2.69) and
+  lowreed (2.81 to 2.11). The organ went 4.48, 3.51, 3.02 dB at 10,000, 30,000 and 60,000 steps and
+  still misses the limit by 0.02 dB. The instruments that passed at 10,000 steps were not trained longer.
 - A score close to the estimates does not mean close to the recording. The engine has no
   inharmonic partials, so the piano's estimates are themselves poor (up to 0.57 in screening).
-- pluck attacks are 7.4 dB off at 20 ms, trumpet 4.1 dB and lowreed 4.6 dB.
+- pluck attacks are 7.4 dB off at 20 ms, trumpet 4.1 dB and lowreed 3.0 dB.
 - The mallet recordings are about 20 dB quieter than the others; its gain of 6 also raises their noise.
 - Many velocities are nearly copies, so louder notes are often not brighter.
 
@@ -522,7 +524,7 @@ uv run python scripts/prepare_nsynth.py --instrument bass_electronic_018 --val-p
 uv run python scripts/prepare_nsynth.py --instrument keyboard_electronic_003 --val-pitches 40 60 80 --test-pitches 35 50 65 75
 uv run python scripts/train.py --config configs/bass_play.yaml --out runs/bass_play  # E7
 uv run python scripts/train.py --config configs/keys_play.yaml --out runs/keys_play  # E7
-uv run python scripts/train_instruments.py   # E8, about 2 hours; skips finished ones
+uv run python scripts/train_instruments.py   # E8, about 3 hours; skips finished ones
 uv run python scripts/diagnose.py             # E4 error analysis; also --checkpoint last
 ```
 
