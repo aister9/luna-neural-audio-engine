@@ -104,7 +104,7 @@ class Studio:
         beat = 0.0
         for name, bars in score.sections:
             beats = float(bars * score.beats_per_bar)
-            start, end = (round(b * 60 / score.tempo * rate) for b in (beat, beat + beats))
+            start, end = (round(score.time(b) * rate) for b in (beat, beat + beats))
             level = 20 * audio[:, start:end].square().mean().sqrt().clamp_min(1e-6).log10()
             lines.append(f"- {name}: {float(level):.1f}")
             beat += beats

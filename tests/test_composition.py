@@ -83,10 +83,11 @@ form: [A, B, B, B, B]
 
 RANGES = {"reed": (35, 77), "bass": (22, 63), "keys": (24, 96), "highreed": (52, 86), "flute": (67, 96),
           "eguitar": (40, 84), "guitar": (40, 84), "piano": (33, 96), "pizzicato": (36, 79),
-          "lowstrings": (28, 55), "lowbrass": (31, 64), "synthbass": (28, 60)}
+          "lowstrings": (28, 55), "lowbrass": (31, 64), "synthbass": (28, 60),
+          "trumpet": (52, 89), "brass": (40, 84), "pad": (36, 84), "pluck": (36, 96)}
 
 
-@pytest.mark.parametrize("name", ["lantern_waltz", "night_bus", "four_chord_morning"])
+@pytest.mark.parametrize("name", ["lantern_waltz", "night_bus", "four_chord_morning", "astral_bloom"])
 def test_example_songs_are_valid_and_raise_no_warnings(name: str) -> None:
     score = parse_score((ROOT / "examples" / f"{name}.yaml").read_text(encoding="utf-8"))
     assert review(score, RANGES)[0] == []
@@ -222,3 +223,22 @@ form: [A]
     notes = parse_score(text.replace("BARS", "C4:4 | C4:4 | C4:4 | C4:4 | r:4"))
     assert not any("in a row" in w for w in review(rests, {"x": (30, 90)})[0])
     assert any("in a row" in w for w in review(notes, {"x": (30, 90)})[0])
+
+
+def test_sync_puts_beats_on_the_given_seconds() -> None:
+    text = """
+tempo: 120
+humanize: 0
+sync: {0: 0, 17/3: 2.0, 8: 5.0}
+parts: {a: {instrument: x, length: 1}}
+sections: {A: {bars: 3, a: "C4:4 | C4:5/3 D4:7/3 | E4:2 r:2"}}
+form: [A]
+"""
+    notes = score_notes(parse_score(text))["a"]
+    assert [n.start for n in notes] == pytest.approx([0, 4 * 6 / 17, 2.0, 5.0])
+    assert notes[2].duration == pytest.approx(3.0) and notes[3].duration == pytest.approx(1.0)
+    assert parse_score(text).seconds == pytest.approx(7.0)  # after the last point: the tempo
+    for wrong, message in (("{0: 0, 8: 0}", "tempo outside"), ("[1, 2]", "must map"), ("{a: 1}", "must map"),
+                           ("{4: 0}", "too early")):
+        with pytest.raises(ScoreError, match=message):
+            parse_score(text.replace("{0: 0, 17/3: 2.0, 8: 5.0}", wrong))

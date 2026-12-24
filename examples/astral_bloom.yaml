@@ -1,0 +1,80 @@
+# Original piece written by Claude Opus 5.6 for the user's video "Astral Bloom Showcase" (16.6 s).
+# Slashes fall on beat 5 of each cycle, bursts on its next first beat; the bar before a burst ends in silence.
+title: Astral Bloom
+tempo: 155
+beats_per_bar: 4
+key: D minor
+humanize: 0.2
+room: 2.2
+sync: {0: 0, 5: 1.588, 17/3: 1.82, 19/3: 2.065, 8: 2.66, 17: 6.138, 53/3: 6.37, 55/3: 6.615, 20: 7.21, 25: 9.138, 77/3: 9.37, 79/3: 9.615, 28: 10.21, 33: 12.138, 101/3: 12.37, 103/3: 12.615, 36: 13.21, 44: 16.59}
+parts:
+  lead: {instrument: trumpet, volume: 1.0, length: 0.98, pan: 0.05, vibrato: 16, reverb: 0.4}
+  flute: {instrument: flute, volume: 0.55, length: 0.98, pan: 0.35, reverb: 0.5}
+  pluck: {instrument: pluck, volume: 0.48, pan: -0.45, reverb: 0.4}
+  pad: {instrument: pad, volume: 1.0, length: 1.0, reverb: 0.5}
+  brass: {instrument: brass, volume: 0.55, length: 0.8, pan: -0.2, reverb: 0.4}
+  low: {instrument: lowbrass, volume: 1.1, length: 0.8, pan: 0.15}
+  guitar: {instrument: eguitar, volume: 0.45, length: 0.8, pan: 0.45}
+  piano: {instrument: piano, volume: 0.7, length: 0.95, pan: -0.1}
+  strings: {instrument: lowstrings, volume: 0.6, length: 0.98, pan: 0.2}
+  bass: {instrument: synthbass, volume: 0.6, length: 0.85}
+  drums: {instrument: drums, volume: 1.3, reverb: 0.25}
+sections:
+  intro:
+    bars: 2
+    pad: "[D3 A3 E4]:4@72~ | [D3 A3 E4]:1 r:3"
+    strings: "D2:4@74~ | D2:1 r:3"
+    pluck: "r:1 D4:0.5@52 A4:0.5@56 E5:0.5@60 A4:0.5@62 D5:0.5@66 E5:0.5@70 | F5:0.5@76 A5:0.5@82 r:3"
+    flute: "r:2 A5:2@66~ | A5:1 r:3"
+    brass: "r:4 | r:1 [E4 A4]:2/3@92 [F4 Bb4]:2/3@98 [G4 C5]:2/3@104 r:1"
+    low: "r:4 | r:1 A2:2/3@96 Bb2:2/3@102 C3:2/3@108 r:1"
+    guitar: "r:4 | r:1 [A2 E3]:2/3@92 [Bb2 F3]:2/3@98 [C3 G3]:2/3@104 r:1"
+    drums: "r:3 shaker:0.25@44 shaker:0.25@50 shaker:0.25@56 shaker:0.25@62 | shaker:0.25@68 shaker:0.25@74 shaker:0.25@80 shaker:0.25@86 [snare hightom]:2/3@94 [snare midtom]:2/3@98 [snare kick lowtom]:2/3@102 r:1"
+  violet:
+    bars: 3
+    lead: "D5:1.5@108 F5:1.5 A5:1@114~ | A5:1 G5:1 F5:1 D5:1 | E5:1@106 r:3"
+    pluck: "D4:0.5@94 A4:0.5@82 D5:0.5@88 F5:0.5@82 D5:0.5@94 A4:0.5@82 D5:0.5@88 F5:0.5@82 | D4:0.5@94 G4:0.5@82 Bb4:0.5@88 D5:0.5@82 Bb4:0.5@94 G4:0.5@82 Bb4:0.5@88 D5:0.5@82 | E4:0.5@90 G4:0.5 r:3"
+    brass: "[D4 F4 A4]:4@112~ | [D4 F4 A4]:1 [D4 G4 Bb4]:3@96 | [E4 G4]:1@98 [C4 F4]:2/3@100 [D4 G4]:2/3@106 [E4 A4]:2/3@112 r:1"
+    low: "D2:4@112~ | D2:1 G2:3@100 | C3:1 F2:2/3@104 G2:2/3@110 A2:2/3@116 r:1"
+    guitar: "[D3 A3]:4@104 | r:1 [G2 D3]:3@92 | r:1 [F2 C3]:2/3@98 [G2 D3]:2/3@104 [A2 E3]:2/3@110 r:1"
+    piano: "[D2 D3 A3]:4@112 | r:1 [G2 D3]:3@94 | [C3 G3]:1@92 r:3"
+    strings: "D2:4@104~ | D2:1 G2:3 | C3:1 r:3"
+    bass: "D2:1@112 D2:0.5@92 D2:0.5@92 D2:0.5@100 D2:0.5@90 D2:0.5@96 D2:0.5@90 | D2:0.5@100 D2:0.5@90 G1:1@104 G1:0.5@92 G1:0.5@92 G1:0.5@98 G1:0.5@94 | C2:0.5@104 C2:0.5@94 F1:2/3@102 G1:2/3@104 A1:2/3@108 r:1"
+    drums: "[kick crash lowtom]:1@124 hat:0.5@62 kick:0.5@84 [snare hat]:0.5@104 kick:0.5@78 [kick hat]:0.5@96 lowtom:0.5@90 | [kick hat]:0.5@100 hat:0.5@62 [kick hat]:0.5@84 lowtom:0.5@86 [snare hat]:0.5@104 kick:0.5@80 midtom:0.5@92 lowtom:0.5@96 | [kick hat]:1@92 [snare hightom]:2/3@98 [snare midtom]:2/3@102 [snare kick lowtom]:2/3@106 r:1"
+  crimson:
+    bars: 2
+    lead: "D5:1.5@110 F5:1.5 Bb5:1@118~ | Bb5:1 r:3"
+    pluck: "F4:0.5@98 Bb4:0.5@86 D5:0.5@92 F5:0.5@86 D5:0.5@98 Bb4:0.5@86 D5:0.5@92 F5:0.5@86 | F4:0.5@92 Bb4:0.5 r:3"
+    brass: "[D4 F4 Bb4]:4@114~ | [D4 F4 Bb4]:1 [D4 G4]:2/3@102 [E4 A4]:2/3@108 [F4 Bb4]:2/3@114 r:1"
+    low: "Bb1:4@114~ | Bb1:1 G2:2/3@106 A2:2/3@112 Bb2:2/3@118 r:1"
+    guitar: "[Bb2 F3]:4@106 | r:1 [G2 D3]:2/3@100 [A2 E3]:2/3@106 [Bb2 F3]:2/3@112 r:1"
+    piano: "[Bb1 Bb2 F3]:4@114 | r:4"
+    strings: "Bb1:4@106~ | Bb1:1 r:3"
+    bass: "Bb1:1@112 Bb1:0.5@92 Bb1:0.5@92 Bb1:0.5@100 Bb1:0.5@90 Bb1:0.5@96 Bb1:0.5@90 | Bb1:0.5@102 Bb1:0.5@92 G1:2/3@102 A1:2/3@104 Bb1:2/3@108 r:1"
+    drums: "[kick crash lowtom]:1@124 hat:0.5@62 kick:0.5@84 [snare hat]:0.5@104 kick:0.5@78 [kick hat]:0.5@96 lowtom:0.5@90 | [kick hat]:1@92 [snare hightom]:2/3@100 [snare midtom]:2/3@104 [snare kick lowtom]:2/3@108 r:1"
+  ice:
+    bars: 2
+    lead: "E5:1.5@112 G5:1.5 C6:1@120~ | C6:1 r:3"
+    flute: "G6:4@84~ | G6:1 r:3"
+    pluck: "G4:0.5@100 C5:0.5@88 E5:0.5@94 G5:0.5@88 E5:0.5@100 C5:0.5@88 E5:0.5@94 G5:0.5@88 | G4:0.5@94 C5:0.5 r:3"
+    brass: "[E4 G4 C5]:4@116~ | [E4 G4 C5]:1 [E4 A4]:2/3@104 [F4 Bb4]:2/3@110 [G4 C5]:2/3@116 r:1"
+    low: "C2:4@116~ | C2:1 A2:2/3@108 Bb2:2/3@114 C3:2/3@120 r:1"
+    guitar: "[C3 G3]:4@108 | r:1 [A2 E3]:2/3@102 [Bb2 F3]:2/3@108 [C3 G3]:2/3@114 r:1"
+    piano: "[C2 C3 G3]:4@116 | r:4"
+    strings: "C2:4@108~ | C2:1 r:3"
+    bass: "C2:1@112 C2:0.5@92 C2:0.5@92 C2:0.5@100 C2:0.5@90 C2:0.5@96 C2:0.5@90 | C2:0.5@102 C2:0.5@92 A1:2/3@104 Bb1:2/3@106 C2:2/3@110 r:1"
+    drums: "[kick crash lowtom]:1@124 hat:0.5@62 kick:0.5@84 [snare hat]:0.5@104 kick:0.5@78 [kick hat]:0.5@96 lowtom:0.5@90 | [kick hat]:1@92 [snare hightom]:2/3@102 [snare midtom]:2/3@106 [snare kick lowtom]:2/3@110 r:1"
+  gold:
+    bars: 2
+    lead: "F#5:1@116 A5:1 D6:2@122~ | D6:2 r:2"
+    flute: "r:2 F#6:2@86~ | F#6:2 r:2"
+    pluck: "A4:0.5@98 D5:0.5@86 F#5:0.5@92 A5:0.5@86 F#5:0.5@98 D5:0.5@86 F#5:0.5@92 A5:0.5@86 | A4:0.5@76 D5:0.5@72 F#5:0.5@68 A5:0.5@62 D6:0.5@54 r:1.5"
+    pad: "[D3 A3 F#4]:4@66~ | [D3 A3 F#4]:1.5 r:2.5"
+    brass: "[F#4 A4 D5]:4@120~ | [F#4 A4 D5]:1 r:3"
+    low: "D2:4@120~ | D2:2 r:2"
+    guitar: "[D3 A3]:4@110 | r:4"
+    piano: "[D2 D3 A3]:4@120 | r:1 [D4 F#4 A4]:1@72 [A4 D5]:2@60"
+    strings: "[D2 A2]:4@112~ | [D2 A2]:4"
+    bass: "D2:4@114~ | D2:1 r:3"
+    drums: "[kick crash lowtom]:1@127 r:1 [kick lowtom]:1@100 lowtom:1@84 | [kick crash]:1@78 r:3"
+form: [intro, violet, crimson, ice, gold]

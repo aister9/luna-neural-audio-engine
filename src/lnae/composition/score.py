@@ -30,6 +30,8 @@ beats_per_bar: 3
 key: D minor           # optional: "<note> major" or "<note> minor", used only for checking
 humanize: 0.5          # optional, 0 to 1: small random timing and velocity differences
 room: 1.4              # optional reverb time in seconds, 0.3 (small room) to 6 (cathedral)
+sync: {0: 0, 16: 7.21} # optional, for film: beat of the song -> second. The tempo bends in between;
+                       # beats may be fractions such as 17/3
 parts:                 # one entry per voice
   melody: {instrument: reed, volume: 1.0, length: 0.95, pan: 0.1, reverb: 0.3}
   bass: {instrument: reed, volume: 0.8}
@@ -101,6 +103,7 @@ class Score:
     humanize: float = 0.5
     room: float = 1.4
     bars_text: dict[str, list[str]] = field(default_factory=dict)  # part -> text of every bar
+    sync: list[tuple[Fraction, float]] = field(default_factory=list)  # (beat, second), rising
 
     @property
     def beats(self) -> Fraction:
@@ -108,7 +111,19 @@ class Score:
 
     @property
     def seconds(self) -> float:
-        return float(self.beats) * 60 / self.tempo
+        return self.time(self.beats)
+
+    def time(self, beat: Fraction | float) -> float:
+        """Second at which a beat falls: straight lines between the sync points, `tempo` outside them."""
+        beat = float(beat)
+        points = [(float(b), s) for b, s in self.sync]
+        if not points:
+            return beat * 60 / self.tempo
+        for (b0, s0), (b1, s1) in zip(points, points[1:]):
+            if b0 <= beat <= b1:
+                return s0 + (beat - b0) * (s1 - s0) / (b1 - b0)
+        near, second = points[0] if beat < points[0][0] else points[-1]
+        return second + (beat - near) * 60 / self.tempo
 
     def where(self, beat: Fraction) -> str:
         bar = int(beat / self.beats_per_bar)
@@ -182,6 +197,25 @@ def _number(data: dict, key: str, default: float | None, low: float, high: float
     return value
 
 
+def _sync(raw: object, tempo: float, problems: list[str]) -> list[tuple[Fraction, float]]:
+    if raw is None:
+        return []
+    try:
+        points = sorted((Fraction(str(beat)), float(second)) for beat, second in raw.items())
+    except (AttributeError, TypeError, ValueError, ZeroDivisionError):
+        problems.append("sync must map beats to seconds, such as {0: 0, 16: 7.21}")
+        return []
+    if not points or points[0][0] < 0 or not all(0 <= s < float("inf") for _, s in points):
+        problems.append("sync needs beats and seconds of 0 or more")
+        return []
+    if points[0][1] - float(points[0][0]) * 60 / max(tempo, 1) < -1e-6:
+        problems.append("sync: the first point comes too early for the tempo; add 0: 0")
+    for (b0, s0), (b1, s1) in zip(points, points[1:]):
+        if s1 <= s0 or not 20 <= 60 * float(b1 - b0) / (s1 - s0) <= 400:
+            problems.append(f"sync from beat {b0} to {b1} needs a tempo outside 20 to 400")
+    return points
+
+
 def parse_score(text: str) -> Score:
     """Raises ScoreError listing every problem, so that one round of corrections can fix them all."""
     try:
@@ -191,11 +225,13 @@ def parse_score(text: str) -> Score:
     if not isinstance(data, dict):
         raise ScoreError("the score must be a YAML mapping with title, tempo, parts, sections and form")
     problems = [f"unknown key {k!r}" for k in data
-                if k not in ("title", "tempo", "beats_per_bar", "key", "humanize", "room", "parts", "sections", "form")]
+                if k not in ("title", "tempo", "beats_per_bar", "key", "humanize", "room", "sync", "parts",
+                             "sections", "form")]
     tempo = _number(data, "tempo", None, 20, 300, "", problems)
     per_bar = Fraction(str(_number(data, "beats_per_bar", 4, 1, 16, "", problems)))
     humanize = _number(data, "humanize", 0.5, 0, 1, "", problems)
     room = _number(data, "room", 1.4, 0.3, 6, "", problems)
+    sync = _sync(data.get("sync"), tempo, problems)
     key = None
     if data.get("key") is not None:
         tonic, _, mode = str(data["key"]).partition(" ")
@@ -307,7 +343,7 @@ def parse_score(text: str) -> Score:
     if not notes:
         raise ScoreError("the score holds no notes")
     return Score(str(data.get("title") or "Untitled"), tempo, per_bar, parts, sections, notes, key,
-                 humanize, room, bars_text)
+                 humanize, room, bars_text, sync)
 
 
 def _longest_repeat(bars: list[str]) -> int:
@@ -387,7 +423,6 @@ def score_notes(score: Score, seed: int = 0, strums: dict[str, float] | None = N
 
     `strums` holds the default strum in ms of each instrument.
     """
-    beat_seconds = 60 / score.tempo
     chance = random.Random(seed)
     result: dict[str, list[MidiNote]] = {name: [] for name in score.parts}
     together: dict[tuple[str, Fraction], list[int]] = {}
@@ -400,7 +435,8 @@ def score_notes(score: Score, seed: int = 0, strums: dict[str, float] | None = N
         accent = 4 * score.humanize if n.beat % score.beats_per_bar == 0 else 0
         shift += strum / 1000 * sorted(together[n.part, n.beat]).index(n.pitch)
         velocity = round(n.velocity + accent + 6 * score.humanize * chance.uniform(-1, 1))
-        length = float(n.beats) * beat_seconds * part.length
-        result[n.part].append(MidiNote(max(0.0, float(n.beat) * beat_seconds + shift), length, n.pitch,
+        start = score.time(n.beat)
+        length = (score.time(n.beat + n.beats) - start) * part.length
+        result[n.part].append(MidiNote(max(0.0, start + shift), length, n.pitch,
                                        min(max(velocity, 1), 127), 0))
     return result
