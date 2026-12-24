@@ -192,6 +192,7 @@ organ:  # misses the harmonic limit of E8 by 0.02 dB; the user listened and appr
   about: Electronic organ (NSynth, research use only). Steady and full; sustained chords and melodies.
 trumpet44:
   checkpoint: runs/trumpet44_play/last.pt
+  level: 5.31
   legato: true
   vibrato: 8
   drift_cents: 1.4
@@ -200,3 +201,168 @@ trumpet44:
   low_cut: 120
   dynamics: 2.0
   about: Trumpet at the full 44.1 kHz (TinySOL, CC BY 4.0). Round when soft and brassy when loud, so use velocity to shape phrases.
+violin44:
+  checkpoint: runs/violin44_play/last.pt
+  level: 3.55
+  reverb: 0.3
+  low_cut: 150
+  legato: true
+  vibrato: 14
+  drift_cents: 2
+  drift_db: 0.6
+  dynamics: 2.0
+  about: Violin, 44.1 kHz (TinySOL, CC BY 4.0). Bright solo lines; set players 6 to 12 for a section.
+flute44:
+  checkpoint: runs/flute44_play/last.pt
+  level: 3.31
+  reverb: 0.3
+  low_cut: 200
+  legato: true
+  vibrato: 10
+  drift_cents: 1.5
+  drift_db: 0.6
+  dynamics: 2.0
+  about: Flute, 44.1 kHz (TinySOL, CC BY 4.0). Soft and airy melodies.
+oboe44:
+  checkpoint: runs/oboe44_play/last.pt
+  level: 1.38
+  reverb: 0.28
+  low_cut: 180
+  legato: true
+  vibrato: 9
+  drift_cents: 1.2
+  drift_db: 0.5
+  dynamics: 2.0
+  about: Oboe, 44.1 kHz (TinySOL, CC BY 4.0). Penetrating, lyrical melodies.
+bassoon44:
+  checkpoint: runs/bassoon44_play/last.pt
+  level: 2.24
+  reverb: 0.26
+  low_cut: 50
+  legato: true
+  vibrato: 6
+  drift_cents: 1.2
+  drift_db: 0.5
+  dynamics: 2.0
+  about: Bassoon, 44.1 kHz (TinySOL, CC BY 4.0). Low woodwind lines and basses.
+horn44:
+  checkpoint: runs/horn44_play/last.pt
+  level: 2.29
+  reverb: 0.35
+  low_cut: 50
+  legato: true
+  vibrato: 4
+  drift_cents: 1.5
+  drift_db: 0.5
+  dynamics: 2.0
+  about: French horn, 44.1 kHz (TinySOL, CC BY 4.0). Round when soft, brassy when loud; calls, chords and slow melodies. players 3 or 4 for a section.
+tuba44:
+  checkpoint: runs/tuba44_play/last.pt
+  level: 2.88
+  reverb: 0.25
+  low_cut: 35
+  legato: true
+  vibrato: 3
+  drift_cents: 1.5
+  drift_db: 0.5
+  dynamics: 2.0
+  about: Bass tuba, 44.1 kHz (TinySOL, CC BY 4.0). Deep brass bass.
+altosax44:
+  checkpoint: runs/altosax44_play/last.pt
+  level: 1.84
+  reverb: 0.25
+  low_cut: 120
+  legato: true
+  vibrato: 10
+  drift_cents: 1.2
+  drift_db: 0.5
+  dynamics: 2.0
+  about: Alto saxophone, 44.1 kHz (TinySOL, CC BY 4.0). Expressive melodies.
+# Choirs. `extra` picks the vowel (a, e, i, o, u); `balance` is one gain per checkpoint.
+women_ah:
+  checkpoint: [runs/soprano1_play/last.pt, runs/soprano2_play/last.pt]
+  extra: [1.0, 0.0, 0.0, 0.0, 0.0]
+  players: 12
+  level: 3.72
+  held: 2.5
+  reverb: 0.55
+  low_cut: 150
+  legato: true
+  vibrato: 14
+  drift_cents: 6
+  drift_db: 0.8
+  dynamics: 2.0
+  about: Women's choir on 'ah', open and bright, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
+men_ah:
+  checkpoint: [runs/tenor_play/last.pt, runs/baritone_play/last.pt]
+  balance: [1.0, 1.75]
+  extra: [1.0, 0.0, 0.0, 0.0, 0.0]
+  players: 12
+  level: 3.16
+  held: 2.5
+  reverb: 0.55
+  low_cut: 80
+  legato: true
+  vibrato: 14
+  drift_cents: 6
+  drift_db: 0.8
+  dynamics: 2.0
+  about: Men's choir on 'ah', open and bright, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.
+women_oh:
+  checkpoint: [runs/soprano1_play/last.pt, runs/soprano2_play/last.pt]
+  extra: [0.0, 0.0, 0.0, 1.0, 0.0]
+  players: 12
+  level: 3.72
+  held: 2.5
+  reverb: 0.55
+  low_cut: 150
+  legato: true
+  vibrato: 14
+  drift_cents: 6
+  drift_db: 0.8
+  dynamics: 2.0
+  about: Women's choir on 'oh', round and solemn, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
+men_oh:
+  checkpoint: [runs/tenor_play/last.pt, runs/baritone_play/last.pt]
+  balance: [1.0, 1.75]
+  extra: [0.0, 0.0, 0.0, 1.0, 0.0]
+  players: 12
+  level: 3.16
+  held: 2.5
+  reverb: 0.55
+  low_cut: 80
+  legato: true
+  vibrato: 14
+  drift_cents: 6
+  drift_db: 0.8
+  dynamics: 2.0
+  about: Men's choir on 'oh', round and solemn, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.
+women_oo:
+  checkpoint: [runs/soprano1_play/last.pt, runs/soprano2_play/last.pt]
+  extra: [0.0, 0.0, 0.0, 0.0, 1.0]
+  players: 12
+  level: 3.72
+  held: 2.5
+  reverb: 0.55
+  low_cut: 150
+  legato: true
+  vibrato: 14
+  drift_cents: 6
+  drift_db: 0.8
+  dynamics: 2.0
+  about: Women's choir on 'oo', soft and dark, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
+men_oo:
+  checkpoint: [runs/tenor_play/last.pt, runs/baritone_play/last.pt]
+  balance: [1.0, 1.75]
+  extra: [0.0, 0.0, 0.0, 0.0, 1.0]
+  players: 12
+  level: 3.16
+  held: 2.5
+  reverb: 0.55
+  low_cut: 80
+  legato: true
+  vibrato: 14
+  drift_cents: 6
+  drift_db: 0.8
+  dynamics: 2.0
+  about: Men's choir on 'oo', soft and dark, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.

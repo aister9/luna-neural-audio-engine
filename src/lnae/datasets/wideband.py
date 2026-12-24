@@ -73,11 +73,28 @@ def _save(notes: list[dict], out: Path, provenance: Provenance) -> None:
     temporary.replace(out)
 
 
-def prepare_tinysol(root: Path, instrument: str, out: Path, device: str, longest: float = 9.0) -> list[str]:
-    """`instrument` is the full name in the metadata. Every eighth note goes to validation."""
+def one_per_pitch(rows: list[dict]) -> list[dict]:
+    """One take per pitch and dynamic marking: the highest string (the usual fingering), then the first take.
+
+    Otherwise the network averages the timbres of up to three strings under identical inputs.
+    """
+    chosen: dict[tuple[str, str], dict] = {}
+    for row in sorted(rows, key=lambda r: (r["String ID (if applicable)"], int(r["Instance ID"]), r["Path"])):
+        chosen.setdefault((row["Pitch ID"], row["Dynamics"]), row)
+    return list(chosen.values())
+
+
+def prepare_tinysol(root: Path, instrument: str, out: Path, device: str, longest: float = 9.0,
+                    moving: bool = False) -> list[str]:
+    """`instrument` is the full name in the metadata. Every eighth note goes to validation.
+
+    `moving` follows the pitch frame by frame, for bowed strings, whose players add some vibrato.
+    """
+    analyser = MovingAnalyser(WIDEBAND)
     synth, notes, rejected = WIDEBAND, [], []
     with open(root / "TinySOL_metadata.csv", encoding="utf-8") as handle:
         rows = [r for r in csv.DictReader(handle) if r["Instrument (in full)"] == instrument]
+    rows = one_per_pitch(rows)
     for index, row in enumerate(sorted(rows, key=lambda r: r["Path"])):
         path = next(p for p in (root / row["Path"], root / "TinySOL" / row["Path"]) if p.exists())
         audio, rate = read_wav(path)
@@ -93,8 +110,16 @@ def prepare_tinysol(root: Path, instrument: str, out: Path, device: str, longest
             audio = audio[: round(longest * 2) * (synth.control_rate // 2) * synth.hop]
         audio = _pad(audio, synth, 1.0)
         pitch, nominal = int(row["Pitch ID"]), float(midi_to_hz(torch.tensor(float(row["Pitch ID"]))))
-        result = analyse_note(audio.to(device), nominal, synth)
-        cents = float(1200 * torch.log2(torch.tensor(result.f0 / nominal)))
+        if moving:
+            track, periodic = track_pitch(audio.to(device), synth, nominal / 1.19, nominal * 1.19)
+            sure = periodic > 0.8
+            centre = track[sure].median() if sure.any() else torch.tensor(nominal, device=device)
+            near = (track / centre).log2().abs() < 0.05  # 60 cents
+            result = analyser(audio.to(device), torch.where(sure & near, track, centre))
+            cents = float(1200 * torch.log2(centre / nominal))
+        else:
+            result = analyse_note(audio.to(device), nominal, synth)
+            cents = float(1200 * torch.log2(torch.tensor(result.f0 / nominal)))
         if abs(cents) > MAX_DETUNE_CENTS:
             rejected.append(f"{path.name}: {cents:+.0f} cents from its label")
             continue
@@ -133,6 +158,11 @@ def sung_notes(audio: Tensor, synth: SynthConfig, low: float, high: float) -> li
         middle = midi[first : last + 1].median()
         notes.append((first, last, onset, ending, float(middle)))
     return notes
+
+
+def lonely(pitches: list[float], reach: float = 2.5) -> list[bool]:
+    """Marks pitches without another one within `reach` semitones: octave slips and other accidents."""
+    return [sum(abs(p - q) < reach for q in pitches) < 2 for p in pitches]
 
 
 def prepare_vocalset(root: Path, singer: str, out: Path, device: str, low: float = 60, high: float = 1200) -> list[str]:
@@ -175,6 +205,9 @@ def prepare_vocalset(root: Path, singer: str, out: Path, device: str, low: float
             notes.append(_entry(piece, result, file=path.name, pitch=pitch, velocity=0.0, duration=gate,
                                 cents=0.0, split="val" if len(notes) % 12 == 5 else "train", offset=shift,
                                 extra=[float(vowel == v) for v in VOWELS]))
+    alone = lonely([n["pitch"] for n in notes])
+    rejected += [f"{n['file']}: lone pitch {n['pitch']:.1f}" for n, out_of_place in zip(notes, alone) if out_of_place]
+    notes = [n for n, out_of_place in zip(notes, alone) if not out_of_place]
     loud = torch.tensor([float(20 * n["audio"].square().mean().sqrt().clamp_min(1e-6).log10()) for n in notes])
     bottom, top = loud.quantile(0.05), loud.quantile(0.95)
     for note, value in zip(notes, loud):

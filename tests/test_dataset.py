@@ -106,3 +106,8 @@ def test_validation_velocity_leaves_training_and_not_the_test_splits(root: Path,
     for split in ("test_pitch", "test_velocity"):
         assert [n["file"] for n in held.splits[split]] == [n["file"] for n in dataset.splits[split]]
     assert sum(map(len, held.splits.values())) == sum(map(len, dataset.splits.values()))
+
+
+def test_full_notes_can_be_limited(dataset: NoteDataset) -> None:
+    count = lambda **k: sum(len(b.audio) for b in dataset.full_notes("train", 4, "cpu", **k))
+    assert count() == count(most=1000) == len(dataset.splits["train"]) and count(most=3) == 3

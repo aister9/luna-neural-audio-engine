@@ -513,6 +513,42 @@ mostly occur in training, so this tests unseen takes and dynamics, not unseen pi
 
 The choir demo stacks 10 copies of this one singer per part, differing in tuning, timing, vibrato and throat size.
 
+### E9 continued: 13 more instruments and four singers
+
+Same model and settings. Trained on **all** notes, so nothing here measures unseen notes. Instruments
+15,000 steps, singers 30,000, two at once at about 15 steps/s. One take per pitch and dynamic marking.
+20 evenly spaced notes per model; the E8 limits are 3 dB and 2 times the estimates' energy distance.
+
+| | Harmonics | Energy distance (estimates) | Ratio | Within the limits |
+|---|---|---|---|---|
+| Tuba | 1.17 dB | 0.124 (0.087) | 1.42 | yes |
+| Trombone | 1.30 dB | 0.118 (0.057) | 2.08 | no |
+| Bassoon | 1.38 dB | 0.139 (0.086) | 1.62 | yes |
+| Alto saxophone | 1.44 dB | 0.144 (0.077) | 1.87 | yes |
+| Oboe | 1.58 dB | 0.160 (0.094) | 1.71 | yes |
+| Flute | 1.89 dB | 0.201 (0.109) | 1.84 | yes |
+| French horn | 1.94 dB | 0.162 (0.089) | 1.83 | yes |
+| Violin | 2.44 dB | 0.335 (0.180) | 1.86 | yes |
+| Contrabass | 2.65 dB | 0.274 (0.131) | 2.09 | no |
+| Viola | 2.72 dB | 0.355 (0.157) | 2.27 | no |
+| Clarinet | 2.76 dB | 0.233 (0.077) | 3.02 | no |
+| Cello | 2.84 dB | 0.391 (0.174) | 2.24 | no |
+| Accordion | 3.72 dB | 0.422 (0.097) | 4.37 | no |
+| Baritone (male1) | 2.55 dB | 0.305 (0.178) | 1.71 | yes |
+| Tenor (male3) | 2.68 dB | 0.374 (0.244) | 1.53 | yes |
+| Soprano (female2) | 2.80 dB | 0.328 (0.254) | 1.29 | yes |
+| Soprano (female8) | 2.96 dB | 0.347 (0.212) | 1.63 | yes |
+
+- Seven instruments and the four singers are registered. The other six wait for longer training.
+- Following the pitch lowered the estimates' own energy distance on a sample of violin notes from 0.339 to 0.229,
+  contrabass 0.167 to 0.159, tuba 0.091 to 0.085, flute 0.147 to 0.136. Bowed strings and flute use it.
+- female8 gets hardly brighter with loudness: on "a" at A4 the centroid is 623, 678, 618 Hz (soft, medium, loud)
+  against 816, 1019, 1224 Hz recorded. The other singers follow their recordings more closely.
+- The singers cover B2 to E5 (men; both together only to G4) and B3 to A#5 (women; both together only to G5). There is no true bass and no low alto.
+- With 128 harmonics a 41 Hz note has none above 5.3 kHz; noise bands stand in for the rest.
+- `all_notes` used to validate on every note. 140 notes of up to 9 s took over 5 minutes per validation and filled
+  the GPU. `val_notes` and smaller validation batches fixed both; runs before this change are not affected in quality.
+
 ## Limitations
 
 - E2 stopped early and used untuned settings. E3 overturned its ranking.
@@ -551,8 +587,7 @@ uv run python scripts/prepare_nsynth.py --instrument keyboard_electronic_003 --v
 uv run python scripts/train.py --config configs/bass_play.yaml --out runs/bass_play  # E7
 uv run python scripts/train.py --config configs/keys_play.yaml --out runs/keys_play  # E7
 uv run python scripts/train_instruments.py   # E8, about 3 hours; skips finished ones
-uv run python scripts/train_wideband.py tinysol "Trumpet in C" --out trumpet44   # E9, after downloading
-uv run python scripts/train_wideband.py vocalset female8 --out female8
+uv run python scripts/train_wideband.py   # E9: all of configs/wideband.yaml, after downloading
 uv run python scripts/diagnose.py             # E4 error analysis; also --checkpoint last
 ```
 

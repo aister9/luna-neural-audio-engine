@@ -257,10 +257,13 @@ class NoteDataset:
             starts.append(start)
         return self._batch(notes, starts, n_frames, device)
 
-    def full_notes(self, split: str, batch_size: int, device: str) -> list[Batch]:
-        """Whole notes, grouped by length so that nothing is padded."""
+    def full_notes(self, split: str, batch_size: int, device: str, most: int = 0) -> list[Batch]:
+        """Whole notes, grouped by length so that nothing is padded. `most` > 0 takes that many, evenly spaced."""
+        notes = self.splits[split]
+        if 0 < most < len(notes):
+            notes = [notes[i * len(notes) // most] for i in range(most)]
         groups: dict[int, list[dict]] = {}
-        for note in self.splits[split]:
+        for note in notes:
             groups.setdefault(len(note["audio"]), []).append(note)
         return [
             self._batch(chunk, [0] * len(chunk), length // self.synth.hop + 1, device)

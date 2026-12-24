@@ -15,6 +15,8 @@ from lnae.composition.server import MODERN, VERSION_KEY, handle
 from lnae.composition.studio import Studio
 from lnae.dsp import SynthConfig
 from lnae.models.instrument import HarmonicNoiseInstrument, ModelConfig
+from lnae.performance.midi import MidiNote
+from lnae.performance.performer import Style
 from lnae.training.trainer import TrainConfig
 
 ROOT = Path(__file__).parents[1]
@@ -242,3 +244,14 @@ form: [A]
                            ("{4: 0}", "too early")):
         with pytest.raises(ScoreError, match=message):
             parse_score(text.replace("{0: 0, 17/3: 2.0, 8: 5.0}", wrong))
+
+
+def test_a_list_of_checkpoints_sings_together(studio: Studio) -> None:
+    path = studio.listed["tiny"]["checkpoint"]
+    studio.listed["choir"] = {**studio.listed["tiny"], "checkpoint": [path, path]}
+    note = [MidiNote(0.0, 1.0, 60, 90, 0)]
+    one, many = studio._play("tiny", note, 1, 0, Style()), studio._play("choir", note, 5, 0, Style())
+    assert len(studio.instrument("choir")) == 2 and one.ndim == 1 and many.shape[0] == 2
+    assert 0.3 < float(many.square().sum() / one.square().sum()) < 3  # about as loud as one
+    assert studio._range("choir") == studio._range("tiny")
+    del studio.listed["choir"]

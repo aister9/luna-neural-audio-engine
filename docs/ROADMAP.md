@@ -57,7 +57,7 @@ subscriptions (MCP), not to paid APIs or a fine-tuned model. Order:
    44.1 kHz instruments; the other NSynth instruments should be replaced step by step.
 4. Performance by rules: legato, vibrato, drift, strums, chord names. Done, listening open.
    Learned performance (timing, dynamics) comes next. The first candidate for training a small model.
-5. Vocals. E9 has a choir on vowels from one singer. Next: more singers, then consonants and words.
+5. Vocals. E9 has women's and men's choirs on vowels from two singers each. Next: a true bass, then consonants and words.
 
 Fine-tune for composition only if a blind comparison shows that prompting is not enough.
 

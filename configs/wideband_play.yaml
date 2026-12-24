@@ -16,4 +16,5 @@ onset_fraction: 0.5
 attack_weight: 10.0
 lr_schedule: cosine
 val_every: 1000
+val_notes: 8  # with all_notes, 140 long notes took minutes each time and proved nothing
 patience: 100

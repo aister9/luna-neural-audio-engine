@@ -6,7 +6,7 @@ import torch
 from lnae.datasets.analysis import MovingAnalyser, track_pitch
 from lnae.datasets.recorded import RecordedDataset
 from lnae.datasets.synthetic import note_segment
-from lnae.datasets.wideband import NEVER, WIDEBAND, _save, even_out, sung_notes, to_target
+from lnae.datasets.wideband import NEVER, WIDEBAND, _save, even_out, lonely, one_per_pitch, sung_notes, to_target
 from lnae.datasets.provenance import Provenance
 from lnae.dsp import SynthConfig, SynthParams, synthesize, white_noise
 from lnae.models.instrument import HarmonicNoiseInstrument, ModelConfig
@@ -81,3 +81,15 @@ def test_levels_are_evened_out_by_velocity_only() -> None:
     first, second, soft = (float(n["audio"][0]) for n in notes)
     assert first == pytest.approx(0.9) and second == pytest.approx(0.45)  # their difference survives
     assert soft * 0.5**2 / first == pytest.approx(0.1 / 0.5)  # Performer's curve restores the level
+
+
+def test_one_take_per_pitch_prefers_the_highest_string() -> None:
+    def row(pitch: str, string: str, take: str) -> dict:
+        return {"Pitch ID": pitch, "Dynamics": "mf", "String ID (if applicable)": string, "Instance ID": take,
+                "Path": f"{pitch}-{string}-{take}"}
+    chosen = one_per_pitch([row("60", "3", "0"), row("60", "2", "1"), row("60", "2", "0"), row("61", "", "1")])
+    assert sorted(r["Path"] for r in chosen) == ["60-2-0", "61--1"]
+
+
+def test_lone_pitches_are_marked() -> None:
+    assert lonely([42.3, 47.0, 47.2, 49.0, 76.3]) == [True, False, False, False, True]

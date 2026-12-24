@@ -1,0 +1,22 @@
+# 44.1 kHz instruments (TinySOL) and singers (VocalSet), trained by scripts/train_wideband.py.
+# Settings other than these come from configs/wideband_play.yaml. Both datasets are CC BY 4.0.
+# `moving` follows vibrato. `all_notes: false` holds notes out, which the first two did.
+trumpet44: {tinysol: Trumpet in C, all_notes: false}
+violin44: {tinysol: Violin, moving: true}
+viola44: {tinysol: Viola, moving: true}
+cello44: {tinysol: Cello, moving: true}
+contrabass44: {tinysol: Contrabass, moving: true}
+flute44: {tinysol: Flute, moving: true}
+horn44: {tinysol: French Horn}
+trombone44: {tinysol: Trombone}
+tuba44: {tinysol: Bass Tuba}
+oboe44: {tinysol: Oboe}
+clarinet44: {tinysol: Clarinet in Bb}
+bassoon44: {tinysol: Bassoon}
+altosax44: {tinysol: Alto Saxophone}
+accordion44: {tinysol: Accordion}
+female8: {vocalset: female8, all_notes: false}
+soprano1: {vocalset: female8, steps: 30000}
+soprano2: {vocalset: female2, steps: 30000}
+tenor: {vocalset: male3, steps: 30000}
+baritone: {vocalset: male1, steps: 30000}

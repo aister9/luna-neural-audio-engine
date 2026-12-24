@@ -139,11 +139,14 @@ class MovingAnalyser:
 
     `analyse_note` fits one fundamental to the whole note. With vibrato, harmonic 50 then misses
     its partial by far. Here every frame has its own fundamental, on a grid of 2 cents, and the
-    solver of each grid point is kept for later notes.
+    solver of each grid point is kept for later notes, up to `KEEP` bytes in all.
     """
+
+    KEEP = 600_000_000  # solvers of low notes take megabytes each and would fill the GPU
 
     def __init__(self, synth: SynthConfig, periods: float = 3.0) -> None:
         self.synth, self.periods = synth, periods
+        self._bytes = 0
         self._solvers: dict[int, tuple[Tensor, Tensor]] = {}
 
     def _solver(self, step: int, device: torch.device) -> tuple[Tensor, Tensor]:
@@ -158,7 +161,11 @@ class MovingAnalyser:
             # Normal equations: far faster than pinv, and well conditioned for three periods.
             solver = torch.linalg.solve(basis.T @ basis, basis.T * window.T)
             power = solver.square().sum(1)
+            if self._bytes > self.KEEP:
+                self._solvers.clear()
+                self._bytes = 0
             self._solvers[step] = solver.float(), (power[:count] + power[count:]).float()
+            self._bytes += 4 * solver.numel()
         return self._solvers[step]
 
     def _fit(self, audio: Tensor, track: Tensor) -> tuple[Tensor, Tensor, Tensor]:

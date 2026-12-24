@@ -59,6 +59,7 @@ class TrainConfig:
     onset_fraction: float = 0.0  # share of segments forced to start at the note onset
     lr_schedule: str = "constant"  # or "cosine": decay to zero over `steps`
     val_every: int = 100
+    val_notes: int = 0  # validate on this many notes, evenly spaced; 0 means all
     patience: int = 10  # validations without improvement before stopping
 
 
@@ -118,7 +119,11 @@ def train(
             "provenance": asdict(dataset.provenance),
         }, out / name)
 
-    val_batches = dataset.full_notes("val", 8, device)
+    # Eight 4 s notes at 16 kHz take 2 GB to synthesise. Longer notes go in smaller batches: a full
+    # GPU is paged by Windows, which slows everything after it.
+    longest = max((len(note["audio"]) for note in dataset.splits["val"]), default=1)
+    together = min(8, max(1, 8 * 64_000 // longest))
+    val_batches = dataset.full_notes("val", together, device, config.val_notes)
     load, peak, stopped = gpu_load(), 0.0, False
     first_step = step
     if device == "cuda":
