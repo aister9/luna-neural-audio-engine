@@ -6,7 +6,7 @@ import torch
 from torch import Tensor
 
 from lnae.datasets.synthetic import NoteSegment, midi_to_hz
-from lnae.dsp import SynthParams, SynthState, synthesize, white_noise
+from lnae.dsp import DRUMS, SynthParams, SynthState, drum_hit, synthesize, white_noise
 from lnae.models.instrument import HarmonicNoiseInstrument
 from lnae.performance.midi import MidiNote
 
@@ -20,23 +20,31 @@ def song_level(mix: Tensor, gain: float) -> tuple[Tensor, float]:
     return mix * gain, gain
 
 
+def _mix(sounds: list[tuple[int, Tensor]]) -> Tensor:
+    """Add sounds that start at the given samples."""
+    mix = torch.zeros(max((start + len(audio) for start, audio in sounds), default=0))
+    for start, audio in sounds:
+        mix[start : start + len(audio)] += audio
+    return mix
+
+
 class Performer:
     """Turns the one note length an instrument was trained on into any length.
 
     The network is only asked about notes held for `held` seconds. A shorter note follows that
     note until its own note-off and then fades the way the trained note fades; a longer one
-    keeps the sound it had at `held`. Outside the trained pitches or velocities, the nearest
+    keeps the sound it had at `held`, or keeps dying away if the instrument `decays`. Outside the trained pitches or velocities, the nearest
     trained tone is played at the requested pitch.
     """
 
     def __init__(
         self, model: HarmonicNoiseInstrument, held: float = 3.0, softest: float = 25.0,
-        dynamics: float = 0.0,
+        dynamics: float = 0.0, decays: bool = False,
     ) -> None:
         """`dynamics` adds loudness (velocity / 127) ** dynamics, for instruments whose
         recordings change tone but not level with velocity. 2 is the usual MIDI curve."""
         self.model, self.synth = model, model.synth
-        self.softest, self.dynamics = softest, dynamics
+        self.softest, self.dynamics, self.decays = softest, dynamics, decays
         self.device = next(model.parameters()).device
         self.held = round(held * self.synth.control_rate)
         self.release = round(model.config.max_release * self.synth.control_rate)
@@ -62,14 +70,22 @@ class Performer:
     def parameters(self, pitch: float, velocity: float, duration: float) -> SynthParams:
         """Synthesis parameters of one note, release included."""
         off = max(1, round(duration * self.synth.control_rate))
-        frames = torch.arange(off + 1, device=self.device).clamp_max(self.held)
+        count = torch.arange(off + 1, device=self.device)
+        frames = count.clamp_max(self.held)
+        learned = self._learned_note(pitch, velocity)
+        longer = torch.ones(off + 1, 1, device=self.device)
+        if self.decays and off > self.held:  # continue the mean slope of the last trained second
+            second = self.synth.control_rate
+            before, last = (learned[0][at].norm().clamp_min(1e-9) for at in (self.held - second, self.held))
+            slope = ((last / before).log() / second).clamp_max(0)
+            longer = (slope * (count - self.held).clamp_min(0)).exp()[:, None]
 
         def reshape(levels: Tensor) -> Tensor:
             fade = levels[self.held + 1 :] / levels[self.held].clamp_min(1e-9)
-            body = levels[frames]
+            body = levels[frames] * longer
             return torch.cat([body, body[-1] * fade.clamp_max(1)])[None]
 
-        harmonics, noise = (reshape(x) for x in self._learned_note(pitch, velocity))
+        harmonics, noise = (reshape(x) for x in learned)
         f0 = midi_to_hz(torch.tensor([[float(pitch)]], device=self.device)).expand(harmonics.shape[:2])
         loudness = (velocity / 127) ** self.dynamics
         return SynthParams(f0, harmonics, torch.full_like(f0, loudness), noise)
@@ -92,13 +108,34 @@ class Performer:
     def perform(self, notes: list[MidiNote], first_seed: int = 0) -> Tensor:
         """Mix all notes into [T] samples. Each note has its own noise; nothing is normalised."""
         rate = self.synth.sample_rate
-        mix = torch.zeros(0)
-        for index, note in enumerate(notes):
-            audio = self.play(note.pitch, note.velocity, note.duration, seed=first_seed + index)
-            start = round(note.start * rate)
-            if start + len(audio) > len(mix):
-                mix = torch.nn.functional.pad(mix, (0, start + len(audio) - len(mix) + 10 * rate))
-            mix[start : start + len(audio)] += audio
-        end = max((round(n.start * rate) + (max(1, round(n.duration * self.synth.control_rate))
-                   + self.release) * self.synth.hop for n in notes), default=0)
-        return mix[:end]
+        return _mix([(round(n.start * rate), self.play(n.pitch, n.velocity, n.duration, first_seed + i))
+                     for i, n in enumerate(notes)])
+
+
+class DrumKit:
+    """Plays General MIDI drum notes with `lnae.dsp.drums`. Durations are ignored."""
+
+    # Drums the kit does not have -> the nearest one it has.
+    NEAREST = {35: 36, 40: 38, 44: 42, 41: 45, 43: 45, 48: 50, 52: 49, 53: 51, 55: 49, 57: 49, 59: 51,
+               54: 42, 69: 70, 82: 70}
+
+    def __init__(self, sample_rate: int) -> None:
+        self.sample_rate = sample_rate
+
+    def perform(self, notes: list[MidiNote], first_seed: int = 0) -> Tensor:
+        """Mix all hits into [T] samples; unknown drums are silent."""
+        hits = []
+        ordered = sorted(notes, key=lambda n: n.start)
+        for index, note in enumerate(ordered):
+            drum = self.NEAREST.get(note.pitch, note.pitch)
+            if drum not in DRUMS.values():
+                continue
+            audio = drum_hit(drum, note.velocity, self.sample_rate, first_seed + index)
+            if drum == DRUMS["openhat"]:  # the next closed hat stops it
+                close = next((n.start for n in ordered[index + 1 :] if n.start > note.start
+                              and self.NEAREST.get(n.pitch, n.pitch) == DRUMS["hat"]), None)
+                if close is not None:
+                    since = torch.arange(len(audio)) / self.sample_rate - (close - note.start)
+                    audio = audio * (1 - since / 0.01).clamp(0, 1)
+            hits.append((round(note.start * self.sample_rate), audio))
+        return _mix(hits)

@@ -9,9 +9,11 @@ from fractions import Fraction
 
 import yaml
 
+from lnae.dsp import DRUMS
 from lnae.performance.midi import MidiNote
 
 MAX_BEATS = 4000
+KIT = "drums"  # the instrument name of the built-in drum kit
 STEPS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 SCALES = {"major": (0, 2, 4, 5, 7, 9, 11), "minor": (0, 2, 3, 5, 7, 8, 10, 11)}  # minor: with raised 7th
@@ -42,6 +44,7 @@ Notes are PITCH:BEATS. C4 is middle C; write sharps as F#4 and flats as Bb3.
   A4:1/3       fractions are allowed; triplets need them
   A4:1@90      velocity 1 to 127; it stays until the part changes it or the section ends (default 80)
   A4:1~        tie to the same pitch in the next note, also across a bar line or into the next section
+Parts with `instrument: drums` use drum names as pitches: kick:1 [snare hat]:0.5@100 r:0.5
 Separate bars with |. Every bar must add up to beats_per_bar and every part must fill `bars`.
 A part that a section leaves out rests. `length` is the share of each note that sounds (staccato 0.5).
 """
@@ -109,7 +112,7 @@ def pitch_name(number: int) -> str:
     return f"{NAMES[number % 12]}{number // 12 - 1}"
 
 
-def _bar(text: str, velocity: int) -> tuple[list[tuple[list[int], Fraction, int, bool]], int]:
+def _bar(text: str, velocity: int, drums: bool) -> tuple[list[tuple[list[int], Fraction, int, bool]], int]:
     events, at = [], 0
     text = text.strip()
     while at < len(text):
@@ -130,7 +133,16 @@ def _bar(text: str, velocity: int) -> tuple[list[tuple[list[int], Fraction, int,
         names = what[1:-1].split() if what.startswith("[") else [what]
         if not names:
             raise ValueError("[] holds no notes")
-        events.append(([] if what == "r" else [pitch_number(n) for n in names], length, velocity, bool(tie)))
+        if what == "r":
+            pitches = []
+        elif drums:
+            unknown = [n for n in names if n not in DRUMS]
+            if unknown:
+                raise ValueError(f"{unknown[0]!r} is not a drum; use {', '.join(DRUMS)}")
+            pitches = [DRUMS[n] for n in names]
+        else:
+            pitches = [pitch_number(n) for n in names]
+        events.append((pitches, length, velocity, bool(tie)))
         at = match.end()
         while at < len(text) and text[at].isspace():
             at += 1
@@ -202,9 +214,10 @@ def parse_score(text: str) -> Score:
             if len(texts) != bars:
                 problems.append(f"{where}: has {len(texts)} bars, expected {bars}")
             velocity, result = 80, []
+            drums = part in parts and parts[part].instrument == KIT
             for number, bar in enumerate(texts, 1):
                 try:
-                    events, velocity = _bar(bar, velocity)
+                    events, velocity = _bar(bar, velocity, drums)
                     total = sum((e[1] for e in events), Fraction(0))
                     if total != per_bar:
                         raise ValueError(f"adds up to {float(total):g} beats, expected {float(per_bar):g}")
@@ -253,6 +266,14 @@ def parse_score(text: str) -> Score:
                  humanize, bars_text)
 
 
+def _longest_repeat(bars: list[str]) -> int:
+    run = longest = 1
+    for before, now in zip(bars, bars[1:]):
+        run = run + 1 if now and now == before else 1
+        longest = max(longest, run)
+    return longest
+
+
 def review(score: Score, ranges: dict[str, tuple[float, float]]) -> tuple[list[str], list[str]]:
     """(warnings, facts). Warnings are worth a look, not necessarily wrong.
 
@@ -271,6 +292,12 @@ def review(score: Score, ranges: dict[str, tuple[float, float]]) -> tuple[list[s
         if not own:
             warnings.append(f"part {name} never plays")
             continue
+        if part.instrument == KIT:
+            names = [drum for drum, number in DRUMS.items() if any(n.pitch == number for n in own)]
+            facts.append(f"part {name}: {len(own)} hits on {', '.join(names)}")
+            if _longest_repeat(score.bars_text[name]) >= 8:
+                warnings.append(f"part {name} plays the same bar 8 or more times in a row; add a fill")
+            continue
         low, high = min(n.pitch for n in own), max(n.pitch for n in own)
         facts.append(f"part {name}: {len(own)} notes, {pitch_name(low)} to {pitch_name(high)}, "
                      f"velocity {min(n.velocity for n in own)} to {max(n.velocity for n in own)}")
@@ -278,14 +305,12 @@ def review(score: Score, ranges: dict[str, tuple[float, float]]) -> tuple[list[s
         warn(f"part {name} leaves the recorded range {pitch_name(int(bottom))} to {pitch_name(int(top))} "
              f"of {part.instrument}",
              [f"{pitch_name(n.pitch)} in {score.where(n.beat)}" for n in own if not bottom <= n.pitch <= top])
-        run = longest = 1
-        for before, now in zip(score.bars_text[name], score.bars_text[name][1:]):
-            run = run + 1 if now and now == before else 1
-            longest = max(longest, run)
+        longest = _longest_repeat(score.bars_text[name])
         if longest >= 4:
             warnings.append(f"part {name} plays the same bar {longest} times in a row")
     clashes, mud = [], []
-    ordered = sorted(score.notes, key=lambda n: n.beat)
+    pitched = [n for n in score.notes if score.parts[n.part].instrument != KIT]
+    ordered = sorted(pitched, key=lambda n: n.beat)
     for i, a in enumerate(ordered):
         for b in ordered[i + 1 :]:
             if b.beat >= a.beat + a.beats:
@@ -299,11 +324,11 @@ def review(score: Score, ranges: dict[str, tuple[float, float]]) -> tuple[list[s
                 mud.append(place)
     warn("semitone clash held for a beat or more", clashes)
     warn("close interval in the bass sounds muddy", mud)
-    if score.key:
+    if score.key and pitched:
         tonic, mode = score.key
         scale = {(tonic + step) % 12 for step in SCALES[mode]}
-        outside = [n for n in score.notes if n.pitch % 12 not in scale]
-        facts.append(f"{100 * len(outside) / len(score.notes):.0f}% of the notes are outside the key"
+        outside = [n for n in pitched if n.pitch % 12 not in scale]
+        facts.append(f"{100 * len(outside) / len(pitched):.0f}% of the notes are outside the key"
                      + (f", first {pitch_name(outside[0].pitch)} in {score.where(outside[0].beat)}"
                         if outside else ""))
     return warnings, facts

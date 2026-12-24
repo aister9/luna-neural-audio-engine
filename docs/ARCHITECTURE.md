@@ -67,13 +67,17 @@ at 1 and harmonics that keep the recorded amplitude; nothing is normalised.
 `scripts/play_midi.py song.mid` -> `read_midi` -> `Performer.perform` -> one mono WAV.
 
 - **Length.** NSynth notes are all held 3 s, so the network is only asked about that note. Shorter
-  notes stop early and use its learned fade, per harmonic; longer notes freeze at 3 s.
+  notes stop early and use its learned fade, per harmonic; longer notes freeze at 3 s, or keep
+  fading if the instrument `decays`.
 - **Loudness.** The reed's recordings change tone but not level with velocity, so the script adds
   `(velocity / 127) ** 2`. Use `--dynamics 0` for the synthetic instrument, which has its own.
 - **Range.** Notes outside the recorded pitches get the nearest recorded tone at their own pitch.
 - **Mix.** One gain for the whole song, lowered (and reported) only if the song would clip.
-- **Not supported.** Pitch bend, volume and expression controllers, legato, several instruments
-  and drums. Every other channel plays the same instrument.
+- **Drums.** `lnae.dsp.drums` synthesises 12 drums from tuned decays and shaped noise. They are
+  neither learned nor recorded. `DrumKit` maps General MIDI notes to them.
+- **Several instruments.** Scores choose one per part from `instruments.yaml`; `drums` is built in.
+  `play_midi.py` plays every channel except drums on one instrument.
+- **Not supported.** Pitch bend, volume and expression controllers, legato.
 
 ## Instruments and research methods
 

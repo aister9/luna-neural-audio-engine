@@ -8,7 +8,7 @@
 | 3 | Synthetic instrument dataset | Done |
 | 4 | Neural instrument training | Done except the listening test; MLP best (E4) |
 | 5 | One real instrument (NSynth is the candidate) | First playable reed (E6); listening open |
-| 6 | MIDI performance: polyphony, legato, several instruments | Polyphonic MIDI to WAV works; one instrument, no legato |
+| 6 | MIDI performance: polyphony, legato, several instruments | Polyphonic MIDI to WAV works; several instruments through scores, no legato |
 | 7 | Real-time C++/CUDA inference | Not started |
 | 8 | Multitrack mixing, then GUI or VST | Out of scope for now |
 | 9 | LLM composition | Text scores, checker and MCP server work; no app connected yet |
@@ -51,7 +51,8 @@ The user decided on 2026-12-24 to delegate composition to frontier LLMs through 
 subscriptions (MCP), not to paid APIs or a fine-tuned model. Order:
 
 1. Text score, checker, MCP server ([docs](LLM.md)). Done.
-2. Bass, keys and drums. Drums need a different engine from the harmonic one.
+2. Bass, electric piano (E7) and a synthesised drum kit. Done; listening open.
+   Later: an acoustic piano needs inharmonic partials.
 3. Stereo, reverb, mixing, and a sample rate above 16 kHz.
 4. Learned performance: timing, dynamics, legato. The first candidate for training a small model.
 5. Vocals.

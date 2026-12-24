@@ -413,6 +413,32 @@ and a note-off at any moment then follows that note's learned fade. The same mea
 -24.5 to -24.8 dB for every length from 0.15 to 6 s. There are no recordings of short notes, so
 whether a real short note fades like a 3 s note cannot be checked with this data.
 
+## E7. Electric bass and electric piano (Phase 5)
+
+Chosen from all 10 bass and 8 keyboard instruments of NSynth validation and test by resynthesising
+their own estimates (12 to 14 notes each) and by the velocity survey. `bass_electronic_018` is the
+brightest of three electric basses that all resynthesise well (0.07 to 0.10).
+`keyboard_electronic_003` resynthesises best among the keyboards (0.117, against 0.251 for the one
+acoustic piano, whose partials are not harmonic) and its velocities are different recordings.
+
+FourierKAN with the E6 settings, all notes, one seed, 471k parameters. These are reproduction
+scores; nothing is held out, and MLP and SIREN were not trained.
+
+| | Notes | Steps | Energy distance (estimates) | Harmonics, dB | Noise bands, dB | Envelope | Attack |
+|---|---|---|---|---|---|---|---|
+| Bass | 209 | 10,000 | 0.145 (0.136) | 1.37 | 1.82 | 0.004 | 0.015 |
+| Electric piano | 365 | 15,000 | 0.341 (0.157) | 2.21 | 3.32 | 0.057 | 0.150 |
+
+- The bass starts too early: its level is 15.7 dB off at 20 ms, but 0.6 dB at 50 ms.
+- **The piano's recordings contain a tremolo of about 5 Hz whose phase differs from note to note.**
+  The model cannot know that phase and learned the average, a piano without tremolo. That explains
+  the envelope and attack errors, and probably most of the energy distance.
+- The bass's velocities are mostly the same recording, so harder notes get louder but hardly brighter.
+- Training took 12 and 15 minutes at 14 to 17 steps/s, with other programs using the GPU and CPU.
+
+Notes longer than 3 s continue at the mean slope of the last trained second (`decays: true`). This is
+an extrapolation; no longer recording exists to check it.
+
 
 ## Limitations
 
@@ -447,6 +473,10 @@ uv run python scripts/compare_v3.py tune     # E4; then final, report
 uv run python scripts/prepare_nsynth.py       # Phase 5 data, after downloading NSynth
 uv run python scripts/compare_reed.py tune      # E5; then final, report
 uv run python scripts/train.py --config configs/reed_play.yaml --out runs/reed_play  # E6
+uv run python scripts/prepare_nsynth.py --instrument bass_electronic_018 --val-pitches 30 42 54 --test-pitches 36 48 60
+uv run python scripts/prepare_nsynth.py --instrument keyboard_electronic_003 --val-pitches 40 60 80 --test-pitches 35 50 65 75
+uv run python scripts/train.py --config configs/bass_play.yaml --out runs/bass_play  # E7
+uv run python scripts/train.py --config configs/keys_play.yaml --out runs/keys_play  # E7
 uv run python scripts/diagnose.py             # E4 error analysis; also --checkpoint last
 ```
 

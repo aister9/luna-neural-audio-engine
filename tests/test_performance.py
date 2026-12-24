@@ -7,10 +7,10 @@ import torch
 
 from lnae.audio.wav import read_wav
 from lnae.datasets.synthetic import note_segment
-from lnae.dsp import SynthConfig
+from lnae.dsp import DRUMS, SynthConfig, drum_hit
 from lnae.models.instrument import HarmonicNoiseInstrument, ModelConfig
 from lnae.performance.midi import MidiNote, read_midi
-from lnae.performance.performer import Performer
+from lnae.performance.performer import DrumKit, Performer
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "play_midi.py"
 
@@ -124,5 +124,31 @@ def test_play_midi_script(model, tmp_path: Path) -> None:
                            "--out", str(tmp_path / "song.wav"), "--device", "cpu"],
                           check=True, capture_output=True, text=True)
     audio, rate = read_wav(tmp_path / "song.wav")
-    assert "skipped 1 drum" in done.stdout and rate == 16000 and len(audio) == 24000
+    assert "1 notes, 1 drum hits" in done.stdout and rate == 16000 and len(audio) == 24000
     assert audio.abs().max() > 0
+
+
+def test_decaying_instrument_keeps_dying_away_after_the_trained_length(model) -> None:
+    frozen, dying = (levels(Performer(model, decays=d).parameters(60, 100, 5.0))[0] for d in (False, True))
+    assert torch.allclose(frozen[:751], dying[:751])
+    total = dying.norm(dim=1)
+    trained = float((total[750] / total[500]).clamp_max(1))
+    assert float(total[1000] / total[750]) == pytest.approx(trained, rel=1e-3)
+
+
+@pytest.mark.parametrize("name", DRUMS)
+def test_drums_are_finite_end_silently_and_follow_velocity(name: str) -> None:
+    loud, soft = (drum_hit(DRUMS[name], v, 16000, seed=3) for v in (127, 40))
+    assert loud.isfinite().all() and loud.abs().max() <= 1.2 and loud[-1] == 0
+    assert loud.square().mean() > 20 * soft.square().mean()
+    assert torch.equal(loud, drum_hit(DRUMS[name], 127, 16000, seed=3))
+
+
+def test_kit_maps_unknown_notes_and_closes_the_open_hat() -> None:
+    kit = DrumKit(16000)
+    assert torch.equal(kit.perform([MidiNote(0, 0.1, 35, 90, 9)]), kit.perform([MidiNote(0, 0.1, 36, 90, 9)]))
+    assert len(kit.perform([MidiNote(0, 0.1, 90, 90, 9)])) == 0
+    hat, rest = MidiNote(0, 0.1, 46, 90, 9), MidiNote(0.2, 0.1, 42, 1, 9)
+    alone, closed = kit.perform([hat]), kit.perform([hat, rest])
+    after = slice(round(0.22 * 16000), round(0.3 * 16000))
+    assert alone[after].abs().max() > 0.005 and closed[after].abs().max() < 0.05 * alone[after].abs().max()

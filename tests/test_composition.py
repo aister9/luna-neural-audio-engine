@@ -80,9 +80,31 @@ form: [A, B, B, B, B]
     assert review(clean, {"x": (37, 90)})[0] == []
 
 
-def test_example_song_is_valid_and_inside_the_reed_range() -> None:
-    score = parse_score((ROOT / "examples" / "lantern_waltz.yaml").read_text(encoding="utf-8"))
-    assert review(score, {"reed": (35, 77)})[0] == []
+RANGES = {"reed": (35, 77), "bass": (22, 63), "keys": (24, 96)}
+
+
+@pytest.mark.parametrize("name", ["lantern_waltz", "night_bus"])
+def test_example_songs_are_valid_and_raise_no_warnings(name: str) -> None:
+    score = parse_score((ROOT / "examples" / f"{name}.yaml").read_text(encoding="utf-8"))
+    assert review(score, RANGES)[0] == []
+
+
+def test_drum_parts_use_drum_names_and_skip_pitch_checks() -> None:
+    text = """
+tempo: 60
+key: C major
+parts: {d: {instrument: drums}, a: {instrument: x}}
+sections: {A: {bars: 1, d: "[kick hat]:2 snare:2", a: "C4:4"}}
+form: [A]
+"""
+    score = parse_score(text)
+    assert sorted(n.pitch for n in score.notes) == [36, 38, 42, 60]
+    warnings, facts = review(score, {"x": (50, 70)})
+    assert warnings == [] and "part d: 3 hits on kick, snare, hat" in facts
+    with pytest.raises(ScoreError, match="'C4' is not a drum"):
+        parse_score(text.replace("snare:2", "C4:2"))
+    with pytest.raises(ScoreError, match="'kick' is not a pitch"):
+        parse_score(text.replace('"C4:4"', '"kick:4"'))
 
 
 @pytest.fixture(scope="module")

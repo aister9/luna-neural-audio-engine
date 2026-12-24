@@ -1,4 +1,4 @@
-"""Play a MIDI file on a trained instrument and write a WAV."""
+"""Play a MIDI file on a trained instrument, with synthesised drums on channel 10."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import torch
 
 from lnae.audio.wav import write_wav
 from lnae.performance.midi import DRUM_CHANNEL, read_midi
-from lnae.performance.performer import Performer, song_level
+from lnae.performance.performer import DrumKit, Performer, song_level
 from lnae.training.trainer import load_instrument
 
 
@@ -22,20 +22,21 @@ def main() -> None:
     parser.add_argument("--gain", type=float, default=0.5, help="level of the whole song")
     parser.add_argument("--dynamics", type=float, default=2.0,
                         help="loudness is (velocity / 127) ** this; 0 if the instrument has its own")
+    parser.add_argument("--decays", action="store_true", help="for plucked and struck instruments")
+    parser.add_argument("--no-drums", action="store_true")
     parser.add_argument("--transpose", type=int, default=0, help="semitones")
     parser.add_argument("--channels", type=int, nargs="*", help="play only these (1 to 16)")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
 
     notes = read_midi(args.midi)
-    drums = sum(n.channel == DRUM_CHANNEL for n in notes)
+    drums = [] if args.no_drums else [n for n in notes if n.channel == DRUM_CHANNEL
+                                      and (not args.channels or DRUM_CHANNEL + 1 in args.channels)]
     notes = [
         type(n)(n.start, n.duration, n.pitch + args.transpose, n.velocity, n.channel) for n in notes
         if n.channel != DRUM_CHANNEL and (not args.channels or n.channel + 1 in args.channels)
     ]
-    if drums:
-        print(f"skipped {drums} drum notes (channel 10)")
-    if not notes:
+    if not notes and not drums:
         parser.error("no notes to play")
     model, _ = load_instrument(args.instrument, args.device)
     low, high = model.config.pitch_range
@@ -45,7 +46,10 @@ def main() -> None:
               f"{low:g}-{high:g}; they use the nearest recorded tone (try --transpose)")
 
     clock = time.perf_counter()
-    mix = Performer(model, dynamics=args.dynamics).perform(notes)
+    mix = Performer(model, dynamics=args.dynamics, decays=args.decays).perform(notes)
+    beat = DrumKit(model.synth.sample_rate).perform(drums)
+    length = max(len(mix), len(beat))
+    mix = sum(torch.nn.functional.pad(x, (0, length - len(x))) for x in (mix, beat))
     taken = time.perf_counter() - clock
     audio, gain = song_level(mix, args.gain)
     if gain < args.gain:
@@ -53,7 +57,7 @@ def main() -> None:
     out = args.out or Path("runs/songs") / f"{args.midi.stem}.wav"
     write_wav(out, audio, model.synth.sample_rate)
     seconds = len(audio) / model.synth.sample_rate
-    print(f"wrote {out}: {len(notes)} notes, {seconds:.1f} s, peak {audio.abs().max():.2f}, "
+    print(f"wrote {out}: {len(notes)} notes, {len(drums)} drum hits, {seconds:.1f} s, peak {audio.abs().max():.2f}, "
           f"rendered in {taken:.1f} s on {args.device}")
 
 

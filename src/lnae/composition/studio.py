@@ -9,11 +9,13 @@ import torch
 import yaml
 
 from lnae.audio.wav import write_wav
-from lnae.composition.score import FORMAT, Score, ScoreError, parse_score, pitch_name, review, score_notes
-from lnae.performance.performer import Performer, song_level
+from lnae.composition.score import FORMAT, KIT, Score, ScoreError, parse_score, pitch_name, review, score_notes
+from lnae.dsp import DRUMS
+from lnae.performance.performer import DrumKit, Performer, song_level
 from lnae.training.trainer import load_instrument
 
 SONG_GAIN = 0.5
+SAMPLE_RATE = 16000  # of every instrument so far, and of the drum kit
 
 
 class Studio:
@@ -27,7 +29,10 @@ class Studio:
         if name not in self._loaded:
             entry = self.listed[name]
             model, _ = load_instrument(self.root / entry["checkpoint"], self.device)
-            self._loaded[name] = Performer(model, dynamics=entry.get("dynamics", 0.0))
+            if model.synth.sample_rate != SAMPLE_RATE:
+                raise ScoreError(f"{name} does not run at {SAMPLE_RATE} Hz")
+            self._loaded[name] = Performer(model, dynamics=entry.get("dynamics", 0.0),
+                                             decays=entry.get("decays", False))
         return self._loaded[name]
 
     def guide(self) -> str:
@@ -36,16 +41,17 @@ class Studio:
         for name, entry in self.listed.items():
             low, high = self.instrument(name).model.config.pitch_range
             lines.append(f"  {name}: {pitch_name(int(low))} to {pitch_name(int(high))}. {entry['about']}")
-        lines.append("There are no drums and no other instruments yet. The sound is mono at 16 kHz.")
+        lines.append(f"  {KIT}: {', '.join(DRUMS)}. Synthesised kit; every hit rings out by itself.")
+        lines.append("There are no other instruments yet. The sound is mono at 16 kHz.")
         return "\n".join(lines)
 
     def _review(self, text: str) -> tuple[Score, str]:
         score = parse_score(text)
-        unknown = {p.instrument for p in score.parts.values()} - set(self.listed)
+        unknown = {p.instrument for p in score.parts.values()} - {*self.listed, KIT}
         if unknown:
-            raise ScoreError(f"unknown instruments {sorted(unknown)}; available: {sorted(self.listed)}")
+            raise ScoreError(f"unknown instruments {sorted(unknown)}; available: {sorted([*self.listed, KIT])}")
         ranges = {p.instrument: self.instrument(p.instrument).model.config.pitch_range
-                  for p in score.parts.values()}
+                  for p in score.parts.values() if p.instrument != KIT}
         warnings, facts = review(score, ranges)
         lines = [f"- {fact}" for fact in facts]
         lines += ["Warnings (check each; some may be intended):", *(f"- {w}" for w in warnings)] if warnings else []
@@ -57,13 +63,11 @@ class Studio:
     def render(self, text: str) -> str:
         """Play the score. Every render gets a new version number; nothing is overwritten."""
         score, summary = self._review(text)
-        rate = max(self.instrument(p.instrument).synth.sample_rate for p in score.parts.values())
+        rate = SAMPLE_RATE
         mix = torch.zeros(round(score.seconds * rate))  # keeps rests at the end
         for seed, (name, notes) in enumerate(score_notes(score).items()):
             part = score.parts[name]
-            performer = self.instrument(part.instrument)
-            if performer.synth.sample_rate != rate:
-                raise ScoreError("all instruments of a song must have the same sample rate")
+            performer = DrumKit(rate) if part.instrument == KIT else self.instrument(part.instrument)
             audio = performer.perform(notes, first_seed=seed * 100_000) * part.volume
             length = max(len(mix), len(audio))
             mix, audio = (torch.nn.functional.pad(x, (0, length - len(x))) for x in (mix, audio))
