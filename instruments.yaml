@@ -183,3 +183,10 @@ brass:
   drift_db: 1.87
   dynamics: 2.0
   about: Broad brass (NSynth, research use only). Chords, swells and strong melodies in the middle range.
+organ:  # misses the harmonic limit of E8 by 0.02 dB; the user listened and approved it
+  checkpoint: runs/organ_play/last.pt
+  level: 0.78
+  reverb: 0.3
+  low_cut: 50
+  dynamics: 2.0
+  about: Electronic organ (NSynth, research use only). Steady and full; sustained chords and melodies.

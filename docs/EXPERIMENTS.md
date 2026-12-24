@@ -467,13 +467,13 @@ distance at most twice that of the estimates. "Harmonics" is over all notes at f
 | mallet | mallet_acoustic_056 | 118 | 10,000 | 0.294 (0.304) | 1.50 | yes |
 | lowreed | reed_acoustic_037 | 230 | 30,000 | 0.232 (0.157) | 2.11 | yes |
 | brass | brass_acoustic_006 | 225 | 30,000 | 0.425 (0.283) | 2.69 | yes |
-| organ | organ_electronic_104 | 245 | 60,000 | 0.278 (0.222) | 3.02 | no |
+| organ | organ_electronic_104 | 245 | 60,000 | 0.278 (0.222) | 3.02 | exception |
 | pad | organ_electronic_028 | 245 | 30,000 | 0.191 (0.119) | 2.58 | yes |
 
 - **Longer training helped every instrument that first missed the limits.** From 10,000 to 30,000
   steps the harmonic error fell for piano (4.20 to 1.89 dB), pad (3.73 to 2.58), brass (3.33 to 2.69) and
   lowreed (2.81 to 2.11). The organ went 4.48, 3.51, 3.02 dB at 10,000, 30,000 and 60,000 steps and
-  still misses the limit by 0.02 dB. The instruments that passed at 10,000 steps were not trained longer.
+  still misses the limit by 0.02 dB; it is listed because the user listened and approved it. The instruments that passed at 10,000 steps were not trained longer.
 - A score close to the estimates does not mean close to the recording. The engine has no
   inharmonic partials, so the piano's estimates are themselves poor (up to 0.57 in screening).
 - pluck attacks are 7.4 dB off at 20 ms, trumpet 4.1 dB and lowreed 3.0 dB.

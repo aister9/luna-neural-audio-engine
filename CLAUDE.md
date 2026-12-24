@@ -44,7 +44,7 @@ best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E
   `compare_v3.py --parallel 2` resumes interrupted runs.
 - NSynth notes are all held 3 s: other lengths are outside the training data. Play notes through
   `Performer`, never `model.predict` with another note-off.
-- An instrument enters `instruments.yaml` only within the limits of E8. Set its `level` there.
+- An instrument enters `instruments.yaml` only within the limits of E8, or if the user approves it by ear. Set its `level` there.
 - `all_notes: true` leaves nothing held out. Never report its scores as generalisation.
 - Targets of recorded notes are estimates. Respect `Batch.reliable`, use `fft_sizes` of 512 and
   up, and never call the resynthesis score a floor.
