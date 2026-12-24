@@ -487,6 +487,32 @@ times are choices, not measurements. In the demo's lead, energy above 6.2 kHz at
 harmonics on and off at 8 kHz (broadband noise at -33 dB of a harmonic there); they now fade over 300 Hz.
 Nobody but the user can judge how natural it sounds; no blind test was made.
 
+## E9: 44.1 kHz trial with a trumpet and a singer
+
+44.1 kHz, control rate 252 Hz, 128 harmonics, 65 noise bands, FourierKAN with 471k to 506k parameters,
+15,000 steps, one seed, FFT sizes 4096 to 1024. 24 minutes each, both at once at 10 steps/s.
+Every eighth trumpet note and every twelfth sung note was held out at random. Their pitches
+mostly occur in training, so this tests unseen takes and dynamics, not unseen pitches.
+
+| | Notes | Energy distance, trained (estimates) | Harmonics, trained | Energy distance, held out (estimates) | Harmonics, held out |
+|---|---|---|---|---|---|
+| TinySOL trumpet in C | 96 | 0.152 (0.115) | 1.21 dB | 0.402 (0.125) | 3.89 dB |
+| VocalSet female8, five vowels | 460 | 0.373 (0.210) | 3.34 dB | 0.599 (0.204) | 6.38 dB |
+
+- **The trumpet meets the E8 limits on trained notes; the singer misses the harmonic limit.**
+  Held-out notes are clearly worse in both: with so few notes, an instrument to play should train on all.
+- **Dynamics now change the tone.** The same phrase soft, medium, loud has its spectral centroid at 972,
+  1238, 2708 Hz; the NSynth trumpet has 3194, 4950, 5290 Hz. Loud notes carry -19 dB of their energy above 8 kHz.
+- Soft notes are about 23 dB below loud ones, so the loss would ignore them. `even_out` divides by
+  (velocity / 127)^2, which `Performer` multiplies back.
+- `MovingAnalyser` gives each frame its own fundamental. On a synthetic 660 Hz tone with 60 cents of vibrato the
+  harmonic error fell from 2.67 to 0.16 dB.
+- Sung vowels differ in the right direction (i and e have energy at 1.3 to 2.5 kHz, a, o and u do not), but the
+  band from 2.5 to 4 kHz of a is 17 dB too weak at G4.
+- Only 37 sung notes have a true onset, and velocity is loudness in files that were probably levelled one by one.
+
+The choir demo stacks 10 copies of this one singer per part, differing in tuning, timing, vibrato and throat size.
+
 ## Limitations
 
 - E2 stopped early and used untuned settings. E3 overturned its ranking.
@@ -525,6 +551,8 @@ uv run python scripts/prepare_nsynth.py --instrument keyboard_electronic_003 --v
 uv run python scripts/train.py --config configs/bass_play.yaml --out runs/bass_play  # E7
 uv run python scripts/train.py --config configs/keys_play.yaml --out runs/keys_play  # E7
 uv run python scripts/train_instruments.py   # E8, about 3 hours; skips finished ones
+uv run python scripts/train_wideband.py tinysol "Trumpet in C" --out trumpet44   # E9, after downloading
+uv run python scripts/train_wideband.py vocalset female8 --out female8
 uv run python scripts/diagnose.py             # E4 error analysis; also --checkpoint last
 ```
 

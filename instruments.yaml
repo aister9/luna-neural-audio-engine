@@ -190,3 +190,13 @@ organ:  # misses the harmonic limit of E8 by 0.02 dB; the user listened and appr
   low_cut: 50
   dynamics: 2.0
   about: Electronic organ (NSynth, research use only). Steady and full; sustained chords and melodies.
+trumpet44:
+  checkpoint: runs/trumpet44_play/last.pt
+  legato: true
+  vibrato: 8
+  drift_cents: 1.4
+  drift_db: 0.5
+  reverb: 0.25
+  low_cut: 120
+  dynamics: 2.0
+  about: Trumpet at the full 44.1 kHz (TinySOL, CC BY 4.0). Round when soft and brassy when loud, so use velocity to shape phrases.

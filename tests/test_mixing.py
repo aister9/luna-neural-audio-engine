@@ -6,7 +6,7 @@ import torch
 
 from lnae.audio.wav import read_wav, write_wav
 from lnae.dsp import Channel, band_pass, master, mix_down, white_noise
-from lnae.dsp.mixing import limit, loudness, pan, room_response
+from lnae.dsp.mixing import resample, limit, loudness, pan, room_response
 
 RATE = 16000
 
@@ -78,3 +78,12 @@ def test_stereo_wav_round_trip_and_datasets_still_refuse_it(tmp_path: Path) -> N
     assert rate == RATE and torch.allclose(loaded, audio, atol=1 / 32767)
     with pytest.raises(ValueError, match="expected 1-channel"):
         read_wav(tmp_path / "s.wav")
+
+
+def test_resampling_keeps_pitch_level_and_length() -> None:
+    time = torch.arange(16000 * 2, dtype=torch.float64) / 16000
+    window = torch.hann_window(32000, periodic=False)
+    finer = resample((torch.sin(2 * torch.pi * 3000 * time) * window).float(), 16000, 44100)
+    time = torch.arange(44100 * 2, dtype=torch.float64) / 44100
+    expected = torch.sin(2 * torch.pi * 3000 * time) * torch.sin(torch.pi * time / 2) ** 2
+    assert len(finer) == 88200 and (finer - expected).abs().max() < 1e-4

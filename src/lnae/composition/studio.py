@@ -11,11 +11,12 @@ import yaml
 from lnae.audio.wav import write_wav
 from lnae.composition.score import FORMAT, KIT, Part, Score, ScoreError, parse_score, pitch_name, review, score_notes
 from lnae.dsp import DRUMS, Channel, master, mix_down
+from lnae.dsp.mixing import resample
 from lnae.performance.performer import DrumKit, Performer, Style
 from lnae.training.trainer import load_instrument
 
 DEFAULT_REVERB = {KIT: 0.12}  # other instruments: `reverb` in instruments.yaml, else 0.2
-SAMPLE_RATE = 16000  # of every instrument so far, and of the drum kit
+SAMPLE_RATE = 44100  # of songs and drums; instruments may run at a lower rate and lack the top
 
 
 class Studio:
@@ -29,10 +30,9 @@ class Studio:
         if name not in self._loaded:
             entry = self.listed[name]
             model, _ = load_instrument(self.root / entry["checkpoint"], self.device)
-            if model.synth.sample_rate != SAMPLE_RATE:
-                raise ScoreError(f"{name} does not run at {SAMPLE_RATE} Hz")
             self._loaded[name] = Performer(model, dynamics=entry.get("dynamics", 0.0),
-                                             decays=entry.get("decays", False))
+                                             decays=entry.get("decays", False),
+                                             extra=tuple(entry.get("extra", ())), held=entry.get("held", 3.0))
         return self._loaded[name]
 
     @staticmethod
@@ -51,7 +51,7 @@ class Studio:
             low, high = self.instrument(name).model.config.pitch_range
             lines.append(f"  {name}: {pitch_name(int(low))} to {pitch_name(int(high))}. {entry['about']}")
         lines.append(f"  {KIT}: {', '.join(DRUMS)}. Synthesised kit; every hit rings out by itself.")
-        lines.append("There are no other instruments yet. The sound is stereo at 16 kHz, so nothing above 8 kHz is heard.")
+        lines.append("There are no other instruments yet. The song is stereo at 44.1 kHz. Instruments marked NSynth have nothing above 8 kHz.")
         return "\n".join(lines)
 
     def _review(self, text: str) -> tuple[Score, str]:
@@ -81,8 +81,11 @@ class Studio:
             if part.instrument == KIT:
                 audio = DrumKit(rate).perform(notes, first_seed=seed * 100_000)
             else:
-                audio = self.instrument(part.instrument).perform(
-                    notes, seed * 100_000, self._style(part, entry, score.humanize))
+                player, style = self.instrument(part.instrument), self._style(part, entry, score.humanize)
+                players = part.players or entry.get("players", 1)
+                audio = (player.ensemble(notes, players, seed * 100_000, style) if players > 1
+                         else player.perform(notes, seed * 100_000, style))
+                audio = resample(audio, player.synth.sample_rate, rate)
             audio = audio * part.volume * entry.get("level", 1.0)
             reverb = part.reverb
             if reverb is None:

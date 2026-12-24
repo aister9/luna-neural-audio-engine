@@ -39,6 +39,7 @@ class ModelConfig:
     # Seconds. If positive, time enters as log(1 + t / time_warp), which gives the first
     # milliseconds of a note far more of the input range. 0 keeps time linear.
     time_warp: float = 0.0
+    n_extra: int = 0  # further inputs from 0 to 1, such as the share of each vowel
 
 
 def exp_sigmoid(x: Tensor) -> Tensor:
@@ -56,6 +57,7 @@ class HarmonicNoiseInstrument(NeuralInstrument):
         if config.time_warp > 0:
             latest = math.log1p(latest / config.time_warp)
         ranges = [(0.0, latest), config.pitch_range, (0.0, 127.0), (0.0, config.max_release)]
+        ranges += [(0.0, 1.0)] * config.n_extra
         n_outputs = synth.n_harmonics + synth.n_noise_bands + 1
         self.network = build_matched(
             config.kind, ranges, n_outputs, config.width, config.hidden_layers, config.order, seed,

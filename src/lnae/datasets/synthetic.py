@@ -34,11 +34,13 @@ class NoteSegment:
     start_frame: Tensor  # [B] int64
     n_frames: int
     track: Tensor | None = None  # [B, F] measured pitch in Hz; None means the exact MIDI pitch
+    extra: Tensor | None = None  # [B, E] further constant controls from 0 to 1, such as the vowel
 
     def to(self, device: torch.device | str) -> NoteSegment:
         moved = (x.to(device) for x in (self.pitch, self.velocity, self.gate, self.start_frame))
         track = None if self.track is None else self.track.to(device)
-        return NoteSegment(*moved, self.n_frames, track)
+        extra = None if self.extra is None else self.extra.to(device)
+        return NoteSegment(*moved, self.n_frames, track, extra)
 
     def times(self, control_rate: int) -> Tensor:
         """Absolute note time of every frame, [B, F] seconds."""
@@ -46,7 +48,7 @@ class NoteSegment:
         return (self.start_frame.unsqueeze(1) + offsets).float() / control_rate
 
     def controls(self, control_rate: int, max_release: float) -> Tensor:
-        """Network inputs [B, F, 4] in CONTROL_NAMES order.
+        """Network inputs [B, F, 4 + E]: CONTROL_NAMES, then `extra`.
 
         Time and time-since-release together determine the full note state, so a segment
         cut from the middle of a note is unambiguous.
@@ -54,7 +56,10 @@ class NoteSegment:
         t = self.times(control_rate)
         released = (t - self.gate.unsqueeze(1)).clamp(0, max_release)
         columns = (t, self.pitch[:, None].expand_as(t), self.velocity[:, None].expand_as(t), released)
-        return torch.stack(columns, dim=-1)
+        controls = torch.stack(columns, dim=-1)
+        if self.extra is None:
+            return controls
+        return torch.cat([controls, self.extra[:, None].expand(-1, self.n_frames, -1)], dim=-1)
 
     def f0(self) -> Tensor:
         if self.track is not None:
@@ -150,7 +155,10 @@ def note_segment(notes: list[dict], start_frame: Tensor, n_frames: int) -> NoteS
     def column(key: str) -> Tensor:
         return torch.tensor([float(n[key]) for n in notes])
 
-    return NoteSegment(column("pitch"), column("velocity"), column("duration"), start_frame, n_frames)
+    if "offset" in notes[0]:  # cut from a longer sound: the first frame is not the onset
+        start_frame = start_frame + torch.tensor([n["offset"] for n in notes])
+    extra = torch.tensor([n["extra"] for n in notes]) if "extra" in notes[0] else None
+    return NoteSegment(column("pitch"), column("velocity"), column("duration"), start_frame, n_frames, extra=extra)
 
 
 def generate_dataset(config: DatasetConfig, device: str, batch_size: int = 8) -> Path:

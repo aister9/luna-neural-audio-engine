@@ -218,3 +218,20 @@ def test_harmonics_near_nyquist_fade_instead_of_switching(model) -> None:
     assert (params.harmonics[0][hertz >= 8000] == 0).all()
     held = params.harmonics[0, 200:450]
     assert (held.diff(dim=0).abs().amax(0) <= 0.15 * held.amax(0) + 1e-9)[hertz[0] < 8060].all()
+
+
+def test_ensemble_is_wide_repeatable_and_about_as_loud(model) -> None:
+    performer, notes = Performer(model), [one(60, 90, 1.0)]
+    choir = performer.ensemble(notes, 8, 3, Style(vibrato=20))
+    assert choir.shape[0] == 2 and torch.equal(choir, performer.ensemble(notes, 8, 3, Style(vibrato=20)))
+    assert float((choir[0] - choir[1]).abs().max()) > 0.01 * float(choir.abs().max())
+    ratio = choir.square().sum() / performer.perform(notes).square().sum()
+    assert 0.4 < float(ratio) < 2.5
+
+
+def test_size_moves_resonances_but_not_pitch(model) -> None:
+    performer, note = Performer(model), [one(60, 90, 0.5)]
+    plain, small = performer.parameters(note), performer.parameters(note, Style(size=1.1))
+    assert torch.equal(plain.f0, small.f0)
+    log = plain.harmonics[0, 60].log()
+    assert torch.allclose(small.harmonics[0, 60, 10], log[9].exp(), rtol=1e-4)  # 11 / 1.1 = 10th harmonic

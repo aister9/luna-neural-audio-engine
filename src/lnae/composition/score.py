@@ -61,6 +61,7 @@ More optional settings of a part; leave them out for the instrument's own way of
   vibrato: 15     cents, on notes longer than 0.4 s; 0 is off, 40 is operatic
   strum: 20       milliseconds between the notes of a chord, lowest first
   register: C4    centre of the notes chosen for chord names (default C4)
+  players: 5      up to 16 players on every note, slightly apart and spread in stereo: sections and choirs
 The finished song is brought to a common loudness, so `volume` only sets the balance between parts.
 """
 
@@ -80,6 +81,7 @@ class Part:
     vibrato: float | None = None
     strum: float | None = None
     register: int = 60
+    players: int = 0  # 0: the default of the instrument
 
 
 @dataclass(frozen=True)
@@ -251,7 +253,8 @@ def parse_score(text: str) -> Score:
             problems.append(where + "needs {instrument: name} and may not be called 'bars'")
             continue
         problems += [f"{where}unknown key {k!r}" for k in raw if k not in ("instrument", "volume", "length", "pan", "reverb",
-                                                               "legato", "vibrato", "strum", "register")]
+                                                               "legato", "vibrato", "strum", "register",
+                                                               "players")]
         legato, register = raw.get("legato"), str(raw.get("register", "C4"))
         if legato is not None and not isinstance(legato, bool):
             problems.append(where + "legato must be true or false")
@@ -266,7 +269,7 @@ def parse_score(text: str) -> Score:
                            _number(raw, "length", 0.95, 0.05, 1, where, problems),
                            _number(raw, "pan", 0.0, -1, 1, where, problems),
                            optional("reverb", 1), legato, optional("vibrato", 100), optional("strum", 200),
-                           pitch_number(register))
+                           pitch_number(register), int(_number(raw, "players", 0, 0, 16, where, problems)))
     if not isinstance(raw_sections, dict) or not raw_sections:
         problems.append("sections must hold at least one section")
         raw_sections = {}

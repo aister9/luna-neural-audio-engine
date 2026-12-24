@@ -29,6 +29,17 @@ def pan(audio: Tensor, position: float) -> Tensor:
     return torch.stack([audio * math.cos(angle), audio * math.sin(angle)])
 
 
+def resample(audio: Tensor, old: int, new: int) -> Tensor:
+    """Band-limited change of sample rate along the last axis, for whole sounds."""
+    if old == new or audio.shape[-1] == 0:
+        return audio
+    unit = old // math.gcd(old, new)
+    length = -(-(audio.shape[-1] + old // 50) // unit) * unit  # silence keeps the end off the start
+    spectrum = torch.fft.rfft(torch.nn.functional.pad(audio, (0, length - audio.shape[-1])))
+    result = torch.fft.irfft(spectrum[..., : length * new // old // 2 + 1], length * new // old) * (new / old)
+    return result[..., : round(audio.shape[-1] * new / old)]
+
+
 def room_response(seconds: float, rate: int, seed: int = 0) -> Tensor:
     """Impulse response [2, T] of a room with the given decay time (60 dB), of unit energy per side.
 

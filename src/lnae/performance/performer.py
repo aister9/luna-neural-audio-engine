@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import torch
 from torch import Tensor
@@ -36,6 +36,8 @@ class Style:
     drift_cents: float = 0.0  # slow wandering of the pitch, standard deviation
     drift_db: float = 0.0  # and of the level; brightness follows it
     vary: float = 0.0  # 1: every note differs by about 0.5 dB in level, 0.7 dB per octave in tone, 1.5 cents
+    detune: float = 0.0  # cents, constant
+    size: float = 1.0  # moves the resonances: 0.95 sounds like a slightly larger body or throat
 
 
 def _ease(x: Tensor) -> Tensor:
@@ -68,10 +70,14 @@ class Performer:
 
     def __init__(
         self, model: HarmonicNoiseInstrument, held: float = 3.0, softest: float = 25.0,
-        dynamics: float = 0.0, decays: bool = False,
+        dynamics: float = 0.0, decays: bool = False, extra: tuple[float, ...] = (),
     ) -> None:
         """`dynamics` adds loudness (velocity / 127) ** dynamics, for instruments whose
-        recordings change tone but not level with velocity. 2 is the usual MIDI curve."""
+        recordings change tone but not level with velocity. 2 is the usual MIDI curve.
+        `extra` holds the model's further inputs, such as the share of each vowel."""
+        if len(extra) != model.config.n_extra:
+            raise ValueError(f"the instrument needs {model.config.n_extra} extra inputs, got {len(extra)}")
+        self.extra = torch.tensor([extra]) if extra else None
         self.model, self.synth = model, model.synth
         self.softest, self.dynamics, self.decays = softest, dynamics, decays
         self.device = next(model.parameters()).device
@@ -90,7 +96,7 @@ class Performer:
                 torch.tensor([min(max(pitch, low), high)]),
                 torch.tensor([min(max(velocity, self.softest), 127.0)]),
                 torch.tensor([self.held / self.rate]), torch.tensor([0]), frames,
-                midi_to_hz(torch.tensor([[float(pitch)]])).expand(1, frames),
+                midi_to_hz(torch.tensor([[float(pitch)]])).expand(1, frames), self.extra,
             ).to(self.device)
             with torch.no_grad():
                 params = self.model.predict(segment)
@@ -160,6 +166,13 @@ class Performer:
             change = style.drift_db * _wander(frames, self.rate, chance).to(self.device)
             levels = levels * self._tilt(change, 0.25 * change)
         harmonics, noise = levels.split([self.synth.n_harmonics, self.synth.n_noise_bands], 1)
+        cents = cents + style.detune
+        if style.size != 1:
+            source = (torch.arange(1, self.synth.n_harmonics + 1, device=self.device) / style.size - 1)
+            source = source.clamp(0, self.synth.n_harmonics - 1)
+            below = source.long().clamp_max(self.synth.n_harmonics - 2)
+            log = harmonics.clamp_min(1e-7).log()
+            harmonics = torch.lerp(log[:, below], log[:, below + 1], source - below).exp()
         f0 = midi_to_hz(cents / 100)[None]
         if style != Style() or len(notes) > 1:  # the pitch moves
             number = torch.arange(1, self.synth.n_harmonics + 1, device=self.device)
@@ -187,6 +200,25 @@ class Performer:
         phrases = slurs(notes) if style.legato else [[n] for n in notes]
         return _mix([(round(p[0].start * self.synth.sample_rate), self.play(p, style, first_seed + i))
                      for i, p in enumerate(phrases)])
+
+    def ensemble(self, notes: list[MidiNote], players: int, first_seed: int = 0, style: Style = Style(),
+                 width: float = 0.8) -> Tensor:
+        """The same notes by several players, as [2, T].
+
+        Everyone has their own body size, tuning, timing, vibrato and place. Together they are about
+        as loud as one player.
+        """
+        chance = torch.Generator().manual_seed(first_seed)
+        sounds = []
+        for i in range(players):
+            tuning, size, late = torch.randn(3, generator=chance).clamp(-2, 2).tolist()
+            own = replace(style, detune=style.detune + 6 * tuning, size=style.size * (1 + 0.035 * size),
+                          vibrato=style.vibrato * (0.7 + 0.6 * float(torch.rand(1, generator=chance))))
+            jitter = (0.018 * torch.randn(len(notes), generator=chance).clamp(-2, 2) + 0.01 * late).tolist()
+            moved = [replace(n, start=max(0.0, n.start + j)) for n, j in zip(notes, jitter)]
+            place = width * (2 * i / (players - 1) - 1) if players > 1 else 0.0
+            sounds.append((0, pan(self.perform(moved, first_seed + 1000 * (i + 1), own), place) / players**0.5))
+        return _mix(sounds)
 
 
 def slurs(notes: list[MidiNote]) -> list[list[MidiNote]]:

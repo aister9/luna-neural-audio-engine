@@ -83,6 +83,9 @@ at 1 and harmonics that keep the recorded amplitude; nothing is normalised.
   learned. A slurred phrase is one synthesis with continuous phase: the pitch glides and the learned levels
   crossfade in 50 ms, and later notes skip the first 120 ms. Random parts depend only on the seed.
 - **Chord names.** `lnae.composition.chords` picks the inversion that moves least from the chord before.
+- **Sections and choirs.** `players` renders every part several times with other tuning, timing, vibrato and
+  body size, spread in stereo.
+- **Sample rates.** Songs are 44.1 kHz; `resample` lifts instruments that run at 16 kHz.
 - **Film sync.** `sync` in a score pins beats to seconds; the tempo is linear between them. In
   `examples/astral_bloom.yaml` all 16 hits land within 5 ms of the picture.
 - **Several instruments.** Scores choose one per part from `instruments.yaml`; `drums` is built in.

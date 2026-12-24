@@ -53,11 +53,11 @@ subscriptions (MCP), not to paid APIs or a fine-tuned model. Order:
 1. Text score, checker, MCP server ([docs](LLM.md)). Done.
 2. Bass, electric piano (E7) and a synthesised drum kit. Done; listening open.
    E8 adds 18 more. The piano still needs inharmonic partials; high strings fit the engine poorly.
-3. Stereo, reverb and mastering: done, listening open. A sample rate above 16 kHz needs other
-   recordings, because NSynth stops at 8 kHz.
+3. Stereo, reverb and mastering: done, listening open. Songs and drums are 44.1 kHz. E9 trains
+   44.1 kHz instruments; the other NSynth instruments should be replaced step by step.
 4. Performance by rules: legato, vibrato, drift, strums, chord names. Done, listening open.
    Learned performance (timing, dynamics) comes next. The first candidate for training a small model.
-5. Vocals.
+5. Vocals. E9 has a choir on vowels from one singer. Next: more singers, then consonants and words.
 
 Fine-tune for composition only if a blind comparison shows that prompting is not enough.
 
