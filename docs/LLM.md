@@ -23,6 +23,10 @@ backslash in the paths:
 {"mcpServers": {"lnae": {"command": "ROOT\\.venv\\Scripts\\python.exe", "args": ["ROOT\\scripts\\mcp_server.py"]}}}
 ```
 
+**Claude Code, and the Code tab of the Claude app.** The same JSON in `.mcp.json` at the root of this
+repository. Start a new session there and approve the server when asked. Git ignores the file because
+its paths belong to one computer.
+
 **ChatGPT desktop app or Codex.** Settings > MCP servers > Add server > STDIO. ChatGPT in a web
 browser cannot start a local server.
 
