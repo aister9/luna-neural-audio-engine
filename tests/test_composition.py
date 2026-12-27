@@ -166,7 +166,7 @@ def test_server_process_serves_an_old_client(tmp_path: Path) -> None:
     replies = [json.loads(line) for line in done.stdout.decode().splitlines()]
     assert [r["id"] for r in replies] == [1, 2, 3, 4, 5, None]
     assert replies[0]["result"]["protocolVersion"] == "2025-06-18"
-    assert [t["name"] for t in replies[1]["result"]["tools"]] == ["score_guide", "check_score", "render_song", "export_for_game"]
+    assert [t["name"] for t in replies[1]["result"]["tools"]] == ["score_guide", "style_guide", "check_score", "render_song", "export_for_game"]
     assert replies[2]["result"]["isError"] and "unknown key '제목'" in replies[2]["result"]["content"][0]["text"]
     assert replies[3]["error"]["code"] == -32602 and replies[5]["error"]["code"] == -32700
 

@@ -1,5 +1,7 @@
+import importlib.util
 import json
 import math
+import re
 import struct
 import wave
 from dataclasses import asdict
@@ -7,9 +9,11 @@ from pathlib import Path
 
 import pytest
 import torch
+import yaml
 
 from lnae.audio.wav import read_wav
 from lnae.composition import game
+from lnae.composition.balance import buried
 from lnae.composition.score import ScoreError, parse_score, score_notes
 from lnae.composition.studio import Studio
 from lnae.datasets.provenance import Provenance
@@ -141,3 +145,36 @@ def test_tremolo_splits_long_notes_only() -> None:
     notes = [n for n in score_notes(score)["high"] if n.start < 3.9]
     assert [sum(n.pitch == p for n in notes) for p in (60, 64)] == [6, 6]
     assert len({n.velocity for n in notes}) > 3
+
+
+def test_themes_are_written_out_and_moved() -> None:
+    song = SONG.replace('low: "C3:2 E3:2"', 'low: "{motto-12}"').replace('high: "C4:1 E4:1 G4:2"', 'high: "{motto}"')
+    score = parse_score(song + 'themes: {motto: "C4:1@90 Eb4:1 G4:2"}\n')
+    assert [n.pitch for n in score.notes if n.part == "high"][:3] == [60, 63, 67]
+    assert [n.pitch for n in score.notes if n.part == "low"][1:4] == [48, 51, 55]
+    with pytest.raises(ScoreError, match="no theme 'motto'"):
+        parse_score(song)
+
+
+def test_only_the_covered_part_is_reported_as_buried() -> None:
+    time = torch.arange(RATE) / RATE
+    tone = lambda f, a: a * torch.sin(2 * math.pi * f * time)  # noqa: E731
+    parts = {"loud": tone(300, 1.0), "covered": tone(330, 0.05), "soft but alone": tone(3000, 0.05)}
+    lines = buried(parts, [("A", 0, RATE)], dict.fromkeys(parts, 0.5), RATE)
+    assert len(lines) == 1 and "part covered is buried in section A (-26 dB" in lines[0] and "volume 2.00" in lines[0]
+
+
+def test_every_instrument_in_the_style_guide_exists() -> None:
+    root = Path(__file__).parents[1]
+    listed = yaml.safe_load((root / "instruments.yaml").read_text(encoding="utf-8"))
+    named = set(re.findall(r"\b(?:\w+44|(?:wo)?men_\w+)\b", Studio.styles()))
+    assert named and named <= set(listed)
+
+
+def test_a_version_wins_only_in_both_orders() -> None:
+    spec = importlib.util.spec_from_file_location("listen_review", Path(__file__).parents[1] / "scripts/listen_review.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.scores('text\n{"A": 5.9, "B": 6.9}') == (5.9, 6.9)
+    assert "new version is better" in module.verdict((5.9, 6.9), (7.0, 6.0))
+    assert "Undecided" in module.verdict((5.9, 6.9), (5.9, 6.9))

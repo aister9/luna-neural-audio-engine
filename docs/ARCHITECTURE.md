@@ -87,6 +87,9 @@ at 1 and harmonics that keep the recorded amplitude; nothing is normalised.
 - **Sections and choirs.** `players` renders every part several times with other tuning, timing, vibrato depth
   and speed, brightness and body size, spread in stereo. A choir lists several checkpoints, and the players are shared among those singers.
 - **Sample rates.** Songs are 44.1 kHz; `resample` lifts instruments that run at 16 kHz.
+- **Game export.** `lnae.composition.game` renders the intro and one pass of the loop apart and lays passes over
+  each other's ringing end. The loop point lies where everything older has died away (60 dB), so one pass equals the
+  next. One gain curve, taken from the full mix, serves all layers, so they add up to it.
 - **Film sync.** `sync` in a score pins beats to seconds; the tempo is linear between them. In
   `examples/astral_bloom.yaml` all 16 hits land within 5 ms of the picture.
 - **Several instruments.** Scores choose one per part from `instruments.yaml`; `drums` is built in.

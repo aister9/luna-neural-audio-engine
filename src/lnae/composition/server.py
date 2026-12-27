@@ -25,7 +25,7 @@ LNAE plays text scores on its own neural instruments and writes WAV files on thi
 To make a song: call score_guide once; plan the mood, key, tempo, form and where the tension peaks;
 write the score section by section; call check_score and fix the errors and any warning you did not
 intend; then call render_song and give the user the path of the WAV file. You cannot hear the
-result, so ask the user what to change and render a new version. For game music also set `loop` and
+result, so ask the user what to change and render a new version. For game music read style_guide first, set `loop` and
 `layer` (see score_guide), and call export_for_game when the user likes the song."""
 
 SCORE_INPUT = {
@@ -36,6 +36,9 @@ SCORE_INPUT = {
 TOOLS = [
     {"name": "score_guide", "description": "The score format and the available instruments with their "
      "ranges. Read it before writing a score.",
+     "inputSchema": {"type": "object", "additionalProperties": False}},
+    {"name": "style_guide", "description": "How to write common kinds of game music: boss, battle, town, dungeon, "
+     "stingers, loops and layers. Read it before writing music for a game.",
      "inputSchema": {"type": "object", "additionalProperties": False}},
     {"name": "check_score", "description": "Check a score without playing it: errors with their place, "
      "range, clashes, repetition and length.", "inputSchema": SCORE_INPUT},
@@ -57,6 +60,7 @@ def call_tool(studio: Studio, params: dict) -> dict:
     name, arguments = params.get("name"), params.get("arguments") or {}
     tools: dict[str, Callable[[], str]] = {
         "score_guide": studio.guide,
+        "style_guide": studio.styles,
         "check_score": lambda: studio.check(arguments["score"]),
         "render_song": lambda: studio.render(arguments["score"]),
         "export_for_game": lambda: studio.export(arguments["score"]),
@@ -64,7 +68,7 @@ def call_tool(studio: Studio, params: dict) -> dict:
     if name not in tools:
         raise RpcError(-32602, f"unknown tool: {name}")
     failed = False
-    if name != "score_guide" and not isinstance(arguments.get("score"), str):
+    if name not in ("score_guide", "style_guide") and not isinstance(arguments.get("score"), str):
         text, failed = "`score` must be the YAML score as text", True
     elif len(arguments.get("score", "")) > MAX_SCORE:
         text, failed = "the score is too long", True

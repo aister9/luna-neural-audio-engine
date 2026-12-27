@@ -1,11 +1,13 @@
 # Composing with an LLM
 
 `scripts/mcp_server.py` is a local MCP server. An LLM app you already subscribe to starts it and gets
-three tools: `score_guide`, `check_score` and `render_song`. No API key is involved, and LNAE itself
+five tools: `score_guide`, `style_guide`, `check_score`, `render_song` and `export_for_game`. No API key is involved, and LNAE itself
 sends nothing over the network. The app does send your prompts, the scores and the tool results
 (including local file paths) to its provider.
 
-Scores and WAV files go to `runs/songs/`, one numbered version per render.
+Scores and WAV files go to `runs/songs/`, one numbered version per render. `export_for_game` (or
+`scripts/export_game.py`) writes a folder with a seamless loop, one file per layer, bar times and credits. For Ogg
+files set the environment variable `LNAE_FFMPEG` to the path of ffmpeg.
 
 ## Connect an app
 

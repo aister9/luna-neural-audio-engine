@@ -34,6 +34,7 @@ sync: {0: 0, 16: 7.21} # optional, for film: beat of the song -> second. The tem
                        # beats may be fractions such as 17/3
 loop: [B, C]           # optional, for games: from the first B to the last C of `form` repeats for ever;
                        # what comes before is a one-time intro, what comes after a separate ending
+themes: {hero: "D4:1 F4:1 A4:1 | G4:3"}  # optional: named melodies; {hero} or {hero+5} (semitones) in a part
 purpose: commercial    # optional: refuse instruments whose recordings are not cleared for selling
 parts:                 # one entry per voice
   melody: {instrument: reed, volume: 1.0, length: 0.95, pan: 0.1, reverb: 0.3}
@@ -199,6 +200,17 @@ def _bar(text: str, velocity: int, drums: bool) -> tuple[list[tuple[list[int] | 
     return events, velocity
 
 
+def _with_themes(text: str, themes: dict[str, str]) -> str:
+    """Write out every {name}, moved by the given number of semitones."""
+    def played(match: re.Match) -> str:
+        name, shift = match.group(1), int(match.group(2) or 0)
+        if name not in themes:
+            raise ValueError(f"there is no theme {name!r}; known: {', '.join(themes) or 'none'}")
+        return PITCH.sub(lambda p: pitch_name(pitch_number(p.group()) + shift), themes[name])
+
+    return re.sub(r"\{\s*(\w+)\s*([+-]\d+)?\s*\}", played, text)
+
+
 def _number(data: dict, key: str, default: float | None, low: float, high: float, where: str,
             problems: list[str]) -> float:
     value = data.get(key, default)
@@ -237,7 +249,7 @@ def parse_score(text: str) -> Score:
         raise ScoreError("the score must be a YAML mapping with title, tempo, parts, sections and form")
     problems = [f"unknown key {k!r}" for k in data
                 if k not in ("title", "tempo", "beats_per_bar", "key", "humanize", "room", "sync", "parts",
-                             "sections", "form", "loop", "purpose")]
+                             "sections", "form", "loop", "purpose", "themes")]
     tempo = _number(data, "tempo", None, 20, 300, "", problems)
     per_bar = Fraction(str(_number(data, "beats_per_bar", 4, 1, 16, "", problems)))
     humanize = _number(data, "humanize", 0.5, 0, 1, "", problems)
@@ -288,6 +300,12 @@ def parse_score(text: str) -> Score:
         problems.append("sections must hold at least one section")
         raw_sections = {}
     raw_sections = {str(name): raw for name, raw in raw_sections.items()}  # YAML reads 1 as a number
+    themes = data.get("themes") or {}
+    if not isinstance(themes, dict) or not all(isinstance(v, str) and re.fullmatch(r"\w+", str(k))
+                                               for k, v in themes.items()):
+        problems.append("themes must map short names to music in quotes")
+        themes = {}
+    themes = {str(k): v.strip().strip("|") for k, v in themes.items()}
     parsed: dict = {}  # section -> part -> list of bars
     for name, raw in raw_sections.items():
         bars = raw.get("bars") if isinstance(raw, dict) else None
@@ -301,6 +319,11 @@ def parse_score(text: str) -> Score:
             where = f"section {name}, part {part}"
             if part not in raw_parts or not isinstance(music, str):
                 problems.append(f"{where}: must be listed under parts and hold text")
+                continue
+            try:
+                music = _with_themes(music, themes)
+            except ValueError as error:
+                problems.append(f"{where}: {error}")
                 continue
             texts = [t.strip() for t in music.strip().strip("|").split("|")]
             if len(texts) != bars:

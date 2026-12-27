@@ -15,6 +15,7 @@ from torch import Tensor
 from lnae.audio.export import find_ffmpeg
 from lnae.audio.wav import write_wav
 from lnae.composition import game
+from lnae.composition.balance import buried
 from lnae.composition.score import FORMAT, KIT, Part, Score, ScoreError, parse_score, pitch_name, review, score_notes
 from lnae.dsp import DRUMS, Channel, master, mix_down
 from lnae.datasets.provenance import Provenance
@@ -91,6 +92,11 @@ class Studio:
         lines.append(f"  {KIT}: {', '.join(DRUMS)}. Synthesised kit; every hit rings out by itself. bassdrum and the taikos are large orchestral drums, clang is a struck iron plate for rare, menacing accents; kick and toms suit bands.")
         lines.append("There are no other instruments yet. The song is stereo at 44.1 kHz. Instruments marked NSynth have nothing above 8 kHz.")
         return "\n".join(lines)
+
+    @staticmethod
+    def styles() -> str:
+        """How to write common kinds of game music."""
+        return (Path(__file__).parent / "styles.md").read_text(encoding="utf-8")
 
     def _review(self, text: str) -> tuple[Score, str]:
         score = parse_score(text)
@@ -183,19 +189,25 @@ class Studio:
         """Play the score. Every render gets a new version number; nothing is overwritten."""
         score, summary = self._review(text)
         rate = SAMPLE_RATE
-        mix = mix_down(list(self._channels(score).values()), rate, score.room, length=round(score.seconds * rate))
+        channels = self._channels(score)
+        mix = mix_down(list(channels.values()), rate, score.room, length=round(score.seconds * rate))
         audio, _, cut = master(mix, rate)
         base = self._new(score.title, text)
         wav = base.with_name(base.name + ".wav")
         write_wav(wav, audio, rate)
         lines = [f"Wrote {wav}", summary, "Loudness by section (RMS, dB below full scale):"]
-        beat = 0.0
+        beat, places = 0.0, []
         for name, bars in score.sections:
             beats = float(bars * score.beats_per_bar)
             start, end = (round(score.time(b) * rate) for b in (beat, beat + beats))
+            places.append((name, start, end))
             level = 20 * audio[:, start:end].square().mean().sqrt().clamp_min(1e-6).log10()
             lines.append(f"- {name}: {float(level):.1f}")
             beat += beats
+        covered = buried({n: c.audio.cpu() for n, c in channels.items()}, places,
+                         {n: p.volume for n, p in score.parts.items()}, rate)
+        if covered:
+            lines += ["Balance (measured, not heard; background parts may stay buried):", *(f"- {c}" for c in covered)]
         if cut > 6:
             lines.append(f"The limiter cut the highest peak by {cut:.0f} dB; one part or hit is much louder "
                          "than the rest.")

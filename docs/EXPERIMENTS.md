@@ -568,6 +568,21 @@ Same model and settings. Trained on **all** notes, so nothing here measures unse
   as ties; the MLP's lead is larger than that.
 - Validation shares its pitches and velocities with training, in unseen combinations.
 
+## Listening reviews of The Ashen King
+
+GPT-6.3-Astra at maximum effort, 2026-12-27, one answer per comparison, overall score out of 10:
+
+| Comparison (first heard, second heard) | First | Second |
+|---|---|---|
+| v2 alone, with its score | 6.0 | |
+| v3, v2 | 6.8 | 7.1 |
+| v2, v4 | 5.9 | 6.9 |
+
+v3 had new drums and followed the review, and still lost: its cymbal rang like iron and its drums were masked. v4
+repaired both and added bow noise, swells and individual singers. The same file scored 5.9 to 7.1, so only
+comparisons within one answer mean anything, and the second recording won both times. `listen_review.py` therefore asks in
+both orders. The reviewer also claimed that vibrato starts with the note, which the code disproves.
+
 ## Reproduce
 
 ```powershell

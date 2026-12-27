@@ -15,7 +15,7 @@ uv sync                                            # environment (Python 3.11, t
 Test files are independent; run them in parallel processes when time matters.
 Other scripts: `dsp_demo`, `benchmark_functions`, `generate_dataset`, `train`,
 `benchmark_instruments` (E2), `compare_v2` (E3), `compare_v3` (E4, current
-best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E5), `train_instruments` (E8), `train_wideband` (E9), `render`, `play_midi`, `mcp_server` (docs/LLM.md). Each has `--help`.
+best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E5), `train_instruments` (E8), `train_wideband` (E9), `render`, `export_game`, `listen_review`, `play_midi`, `mcp_server` (docs/LLM.md). Each has `--help`.
 
 ## Constraints
 
@@ -42,6 +42,8 @@ best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E
   MR-STFT below the true-parameter reference is not better than perfect.
 - Run at most two trainings at once: when VRAM fills up, Windows pages it and runs stall.
   `compare_v3.py --parallel 2` resumes interrupted runs.
+- The user works on this computer meanwhile: keep the limits of `train_wideband.py` (`lnae.training.sharing`).
+- `listen_review.py` sends recordings to OpenAI. Ask the user before sending a song they have not approved.
 - NSynth notes are all held 3 s: other lengths are outside the training data. Play notes through
   `Performer`, never `model.predict` with another note-off.
 - An instrument enters `instruments.yaml` only within the limits of E8, or if the user approves it by ear. Set its `level` there.
