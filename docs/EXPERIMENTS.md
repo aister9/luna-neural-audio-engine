@@ -585,6 +585,8 @@ stroke it learned; how much two real takes differ from each other was not measur
 | ashen_king, 72 s | CPU | not measured | 729 MB | | |
 | ashen_king, export for a game | GPU | not measured | 1308 MB | not measured | 103 MB |
 
+- The rows of ashen_king are its score of commit 598a909 (v5), which has 16 parts. The final score (v6) has 21: 740 MB on the
+  CPU, 1133 MB and 110 MB of VRAM on the GPU, 1318 MB and 108 MB for the export; measured at the same time, 2026-12-28.
 - VRAM is the peak in tensors. The allocator reserved 98 to 134 MB, and the driver takes more for every process.
 - On the GPU most of the remaining RAM is CUDA: opening it and a few operations brought an empty process to 732 MB.
 - Old and new files differ by -80 to -91 dB below full scale, at songs of -17 to -19 dB: filters no longer wrap around the ends.
@@ -626,6 +628,9 @@ v3 had new drums and followed the review, and still lost: its cymbal rang like i
 tried to repair both and added bow noise, swells and individual singers. The same file scored 5.9 to 7.1, so only
 comparisons within one answer mean anything, and **the second recording won all four times**. In both orders v4 gained
 +0.5 and -0.4: whether it is better than v2 is undecided. `listen_review.py` therefore asks in both orders. The reviewer also claimed that vibrato starts with the note, which the code disproves.
+
+The final version is v6, rescored for cleared instruments and approved by the user on 2026-12-28. It has not been reviewed by
+a model, so the scores above say nothing about it.
 
 ## Percussion measured from recordings
 
