@@ -1,0 +1,87 @@
+# Original piece written by Claude Opus 5.6: a dark fantasy boss theme for choir and orchestra.
+title: The Ashen King
+tempo: 112
+beats_per_bar: 3
+key: C minor
+humanize: 0.35
+room: 3.6
+parts:
+  men: {instrument: men_oo, volume: 1.0, length: 1.0}
+  wom: {instrument: women_oo, volume: 0.7, length: 1.0, pan: 0.1}
+  sop: {instrument: women_ah, volume: 0.85, length: 1.0, pan: -0.15}
+  alt: {instrument: women_oh, volume: 0.75, length: 1.0, pan: 0.2}
+  ten: {instrument: men_ah, volume: 0.85, length: 1.0, pan: 0.15}
+  bas: {instrument: men_oh, volume: 0.85, length: 1.0, pan: -0.1}
+  solo: {instrument: violin44, volume: 0.8, length: 1.0, pan: -0.05, vibrato: 24, reverb: 0.45}
+  vn: {instrument: violin44, volume: 1.15, length: 0.7, legato: false, players: 8, pan: -0.35, reverb: 0.25}
+  cel: {instrument: lowstrings, volume: 1.4, length: 0.9, legato: false, players: 4, pan: 0.25, reverb: 0.2}
+  hn: {instrument: horn44, volume: 0.75, length: 0.98, players: 3, pan: -0.3, reverb: 0.4}
+  tp: {instrument: trumpet44, volume: 0.42, length: 0.97, players: 2, pan: 0.2, reverb: 0.4}
+  tuba: {instrument: tuba44, volume: 0.9, length: 0.97, pan: 0.1}
+  org: {instrument: organ, volume: 0.42, length: 1.0, reverb: 0.5}
+  pn: {instrument: piano, volume: 0.4, length: 1.0, pan: 0.3, reverb: 0.5}
+  bell: {instrument: piano, volume: 0.75, length: 1.0, reverb: 0.7}
+  dr: {instrument: drums, volume: 1.3, reverb: 0.4}
+sections:
+  intro:
+    bars: 8
+    men: "C3:2@66 Db3:1 | Eb3:2@70 D3:1 | C3:3@64 | r:1 G3:1@72 Ab3:1 | G3:2@76 F3:1 | Eb3:1@72 D3:1 Db3:1 | C3:3@66~ | C3:3"
+    wom: "r:3 | r:3 | r:3 | r:3 | G4:3@62 | Ab4:3@70 | G4:3@64~ | G4:3"
+    cel: "C2:3@60~ | C2:3@60~ | C2:3@60~ | C2:3@60~ | C2:3@60~ | C2:3@60~ | C2:3@60~ | C2:3@60"
+    org: "r:3 | r:3 | r:3 | r:3 | [C2 G2]:3@50~ | [C2 G2]:3@50~ | [C2 G2]:3@50~ | [C2 G2]:3@50"
+    bell: "[C2 F#2 C3]:3@88 | r:3 | [C2 F#2 C3]:3@84 | r:3 | [C2 F#2 C3]:3@92 | r:3 | [C2 F#2 C3]:3@88 | r:3"
+    dr: "lowtom:3@70 | r:3 | lowtom:3@72 | r:3 | [kick lowtom]:3@84 | r:3 | [kick lowtom]:2@90 lowtom:1@70 | lowtom:0.5@66 lowtom:0.5@72 lowtom:0.5@80 lowtom:0.5@88 midtom:0.5@96 midtom:0.5@104"
+  stalk:
+    bars: 8
+    vn: "C4:0.5@90 G4:0.5@80 Ab4:0.5@80 G4:0.5@90 Eb4:0.5@80 G4:0.5@80 | C4:0.5@90 G4:0.5@80 Ab4:0.5@80 G4:0.5@90 Eb4:0.5@80 G4:0.5@80 | C4:0.5@90 F4:0.5@80 Ab4:0.5@80 F4:0.5@90 C4:0.5@80 F4:0.5@80 | C4:0.5@90 G4:0.5@80 Ab4:0.5@80 G4:0.5@90 Eb4:0.5@80 G4:0.5@80 | Db4:0.5@90 F4:0.5@80 Ab4:0.5@80 F4:0.5@90 Db4:0.5@80 F4:0.5@80 | Db4:0.5@90 F4:0.5@80 Ab4:0.5@80 F4:0.5@90 Db4:0.5@80 F4:0.5@80 | D4:0.5@90 F4:0.5@80 Ab4:0.5@80 F4:0.5@90 D4:0.5@80 F4:0.5@80 | B3:0.5@90 D4:0.5@80 G4:0.5@80 D4:0.5@90 B3:0.5@80 D4:0.5@80"
+    cel: "C2:1@86 C2:0.5@72 C2:0.5 C2:0.5@78 C2:0.5@72 | C2:1@86 C2:0.5@72 C2:0.5 C2:0.5@78 C2:0.5@72 | F1:1@86 F1:0.5@72 F1:0.5 F1:0.5@78 F1:0.5@72 | C2:1@86 C2:0.5@72 C2:0.5 C2:0.5@78 C2:0.5@72 | Db2:1@86 Db2:0.5@72 Db2:0.5 Db2:0.5@78 Db2:0.5@72 | Db2:1@86 Db2:0.5@72 Db2:0.5 Db2:0.5@78 Db2:0.5@72 | D2:1@86 D2:0.5@72 D2:0.5 D2:0.5@78 D2:0.5@72 | G1:1@86 G1:0.5@72 G1:0.5 G1:0.5@78 G1:0.5@72"
+    hn: "C4:1.5@84 Db4:0.5 Eb4:1 | G3:3@80 | Ab3:1.5@86 C4:0.5 F4:1 | Eb4:3 | F4:1.5@92 Eb4:0.5 Db4:1 | Ab3:3 | D4:1.5@98 Eb4:0.5 F4:1 | D4:2@102 B3:1"
+    tuba: "r:3 | r:3 | r:3 | r:3 | Db2:3@80 | Db2:3 | D2:3@88 | G1:3@94"
+    men: "r:3 | r:3 | r:3 | r:3 | Ab3:3@80 | F3:3 | Ab3:3@88 | G3:3@94"
+    bell: "[C2 C3]:3@96 | r:3 | r:3 | r:3 | [Db2 Db3]:3@96 | r:3 | r:3 | r:3"
+    dr: "[kick crash lowtom]:1@98 lowtom:0.5@66 lowtom:0.5@72 [kick midtom]:0.5@88 lowtom:0.5@74 | [kick lowtom]:1@98 lowtom:0.5@66 lowtom:0.5@72 [kick midtom]:0.5@88 lowtom:0.5@74 | [kick lowtom]:1@98 lowtom:0.5@66 lowtom:0.5@72 [kick midtom]:0.5@88 lowtom:0.5@74 | [kick lowtom]:1@98 lowtom:0.5@66 lowtom:0.5@72 [kick midtom]:0.5@88 lowtom:0.5@74 | [kick crash lowtom]:1@98 lowtom:0.5@66 lowtom:0.5@72 [kick midtom]:0.5@88 lowtom:0.5@74 | [kick lowtom]:1@98 lowtom:0.5@66 lowtom:0.5@72 [kick midtom]:0.5@88 lowtom:0.5@74 | [kick lowtom]:1@98 lowtom:0.5@66 lowtom:0.5@72 [kick midtom]:0.5@88 lowtom:0.5@74 | [kick lowtom]:0.5@98 midtom:0.5@84 hightom:0.5@86 midtom:0.5@88 lowtom:0.25@82 lowtom:0.25@86 lowtom:0.25@90 lowtom:0.25@94"
+  wrath:
+    bars: 8
+    sop: "C5:2@96 D5:1 | Eb5:3@100 | G5:2@102 Eb5:1 | F5:3@104 | Ab5:2@108 G5:1 | F5:3@106 | D5:2@104 Eb5:1 | D5:3@108"
+    alt: "G4:3@98 | B4:3 | C5:3 | Ab4:3 | C5:3 | Ab4:3 | G4:3 | B4:3"
+    ten: "Eb4:3@100 | Eb4:3 | Eb4:3 | Db4:3 | F4:3 | D4:3 | B3:3 | F4:3"
+    bas: "C3:3@102 | Ab3:3 | C3:3 | Db3:3 | F3:3 | D3:3 | G3:3 | G3:3"
+    vn: "C4:0.5@102 G4:0.5@92 Ab4:0.5@92 G4:0.5@102 Eb4:0.5@92 G4:0.5@92 | Eb4:0.5@102 Ab4:0.5@92 B4:0.5@92 Ab4:0.5@102 Eb4:0.5@92 Ab4:0.5@92 | C4:0.5@102 G4:0.5@92 Ab4:0.5@92 G4:0.5@102 Eb4:0.5@92 G4:0.5@92 | Db4:0.5@102 Ab4:0.5@92 Bb4:0.5@92 Ab4:0.5@102 F4:0.5@92 Ab4:0.5@92 | C4:0.5@102 F4:0.5@92 Ab4:0.5@92 G4:0.5@102 F4:0.5@92 C4:0.5@92 | D4:0.5@102 F4:0.5@92 Ab4:0.5@92 F4:0.5@102 D4:0.5@92 F4:0.5@92 | D4:0.5@102 G4:0.5@92 Ab4:0.5@92 G4:0.5@102 D4:0.5@92 G4:0.5@92 | B3:0.5@102 D4:0.5@92 F4:0.5@92 G4:0.5@102 Ab4:0.5@92 B4:0.5@92"
+    cel: "C2:1@100 C2:0.5@86 C2:0.5 C2:0.5@92 C2:0.5@86 | Ab1:1@100 Ab1:0.5@86 Ab1:0.5 Ab1:0.5@92 Ab1:0.5@86 | C2:1@100 C2:0.5@86 C2:0.5 C2:0.5@92 C2:0.5@86 | Db2:1@100 Db2:0.5@86 Db2:0.5 Db2:0.5@92 Db2:0.5@86 | F1:1@100 F1:0.5@86 F1:0.5 F1:0.5@92 F1:0.5@86 | D2:1@100 D2:0.5@86 D2:0.5 D2:0.5@92 D2:0.5@86 | G1:1@100 G1:0.5@86 G1:0.5 G1:0.5@92 G1:0.5@86 | G1:1@100 G1:0.5@86 G1:0.5 G1:0.5@92 G1:0.5@86"
+    tuba: "C2:3@98 | Ab1:3 | C2:3 | Db2:3 | F2:3 | D2:3 | G1:3 | G1:3"
+    hn: "[C3 G3]:3@100 | [Ab2 Eb3]:3 | [C3 G3]:3 | [Db3 Ab3]:3 | [C3 F3]:3 | [D3 Ab3]:3 | [D3 G3]:3 | [F3 B3]:3"
+    org: "[C2 C3 G3]:3@84 | [Eb3 Ab3 B3]:3 | [C2 C3 G3]:3 | [Db2 Db3 Ab3]:3 | [F2 C3 Ab3]:3 | [D2 D3 Ab3]:3 | [G2 D3 G3]:3 | [G2 F3 B3]:3"
+    dr: "[kick crash lowtom]:1@116 lowtom:0.5@84 lowtom:0.5@90 [kick midtom]:0.5@106 lowtom:0.5@92 | [kick lowtom]:1@116 lowtom:0.5@84 lowtom:0.5@90 [kick midtom]:0.5@106 lowtom:0.5@92 | [kick lowtom]:1@116 lowtom:0.5@84 lowtom:0.5@90 [kick midtom]:0.5@106 lowtom:0.5@92 | [kick lowtom]:1@116 lowtom:0.5@84 lowtom:0.5@90 [kick midtom]:0.5@106 lowtom:0.5@92 | [kick crash lowtom]:1@116 lowtom:0.5@84 lowtom:0.5@90 [kick midtom]:0.5@106 lowtom:0.5@92 | [kick lowtom]:1@116 lowtom:0.5@84 lowtom:0.5@90 [kick midtom]:0.5@106 lowtom:0.5@92 | [kick lowtom]:1@116 lowtom:0.5@84 lowtom:0.5@90 [kick midtom]:0.5@106 lowtom:0.5@92 | [kick lowtom]:0.5@116 midtom:0.5@102 hightom:0.5@104 midtom:0.5@106 lowtom:0.25@100 lowtom:0.25@104 lowtom:0.25@108 lowtom:0.25@112"
+  lament:
+    bars: 8
+    solo: "Eb5:2@78 G5:1 | G5:1.5@80 F5:0.5 D5:1 | Bb5:2@86 G5:1 | A5:2@82 F5:1 | Ab5:2@88 G5:0.5 F5:0.5 | Eb5:2@80 C5:1 | D5:1@84 F5:1 Ab5:1@92 | G5:3@86"
+    wom: "[Eb4 G4]:3@58 | [D4 G4]:3 | [D4 G4]:3@62 | [C4 F4]:3 | [C4 F4]:3@66 | [C4 Eb4]:3 | [D4 F4]:3@70 | [D4 G4]:3@78"
+    pn: "C3:0.5@72 G3:0.5@62 C4:0.5@62 Eb4:0.5@62 C4:0.5@62 G3:0.5@62 | B2:0.5@72 G3:0.5@62 B3:0.5@62 D4:0.5@62 B3:0.5@62 G3:0.5@62 | Bb2:0.5@72 G3:0.5@62 Bb3:0.5@62 D4:0.5@62 Bb3:0.5@62 G3:0.5@62 | A2:0.5@72 F3:0.5@62 A3:0.5@62 C4:0.5@62 A3:0.5@62 F3:0.5@62 | Ab2:0.5@72 F3:0.5@62 Ab3:0.5@62 C4:0.5@62 Ab3:0.5@62 F3:0.5@62 | G2:0.5@72 Eb3:0.5@62 G3:0.5@62 C4:0.5@62 G3:0.5@62 Eb3:0.5@62 | D3:0.5@72 F3:0.5@62 Ab3:0.5@62 D4:0.5@62 Ab3:0.5@62 F3:0.5@62 | G2:0.5@72 D3:0.5@62 G3:0.5@62 B3:0.5@62 G3:0.5@62 D3:0.5@62"
+    cel: "C2:3@62 | B1:3 | Bb1:3 | A1:3 | Ab1:3 | G1:3 | D2:3 | G1:3"
+    dr: "r:3 | r:3 | r:3 | r:3 | r:3 | r:3 | lowtom:3@76 | lowtom:0.5@70 lowtom:0.5@76 lowtom:0.5@84 lowtom:0.5@92 [lowtom midtom]:0.5@102 [lowtom midtom]:0.5@112"
+  king:
+    bars: 8
+    sop: "C5:2@104 D5:1 | Eb5:3@108 | G5:2@110 Eb5:1 | F5:3@112 | Ab5:2@116 G5:1 | F5:3@114 | D5:2@112 Eb5:1 | D5:3@116"
+    alt: "G4:3@106 | B4:3 | C5:3 | Ab4:3 | C5:3 | Ab4:3 | G4:3 | B4:3"
+    ten: "Eb4:3@108 | Eb4:3 | Eb4:3 | Db4:3 | F4:3 | D4:3 | B3:3 | F4:3"
+    bas: "C3:3@110 | Ab3:3 | C3:3 | Db3:3 | F3:3 | D3:3 | G3:3 | G3:3"
+    vn: "C5:0.5@110 G5:0.5@100 Ab5:0.5@100 G5:0.5@110 Eb5:0.5@100 G5:0.5@100 | Eb5:0.5@110 Ab5:0.5@100 B5:0.5@100 Ab5:0.5@110 Eb5:0.5@100 Ab5:0.5@100 | C5:0.5@110 G5:0.5@100 Ab5:0.5@100 G5:0.5@110 Eb5:0.5@100 G5:0.5@100 | Db5:0.5@110 Ab5:0.5@100 Bb5:0.5@100 Ab5:0.5@110 F5:0.5@100 Ab5:0.5@100 | C5:0.5@110 F5:0.5@100 Ab5:0.5@100 G5:0.5@110 F5:0.5@100 C5:0.5@100 | D5:0.5@110 F5:0.5@100 Ab5:0.5@100 F5:0.5@110 D5:0.5@100 F5:0.5@100 | D5:0.5@110 G5:0.5@100 Ab5:0.5@100 G5:0.5@110 D5:0.5@100 G5:0.5@100 | B4:0.5@110 D5:0.5@100 F5:0.5@100 G5:0.5@110 Ab5:0.5@100 B5:0.5@100"
+    cel: "C2:1@108 C2:0.5@94 C2:0.5 C2:0.5@100 C2:0.5@94 | Ab1:1@108 Ab1:0.5@94 Ab1:0.5 Ab1:0.5@100 Ab1:0.5@94 | C2:1@108 C2:0.5@94 C2:0.5 C2:0.5@100 C2:0.5@94 | Db2:1@108 Db2:0.5@94 Db2:0.5 Db2:0.5@100 Db2:0.5@94 | F1:1@108 F1:0.5@94 F1:0.5 F1:0.5@100 F1:0.5@94 | D2:1@108 D2:0.5@94 D2:0.5 D2:0.5@100 D2:0.5@94 | G1:1@108 G1:0.5@94 G1:0.5 G1:0.5@100 G1:0.5@94 | G1:1@108 G1:0.5@94 G1:0.5 G1:0.5@100 G1:0.5@94"
+    tuba: "C2:3@106 | Ab1:3 | C2:3 | Db2:3 | F2:3 | D2:3 | G1:3 | G1:3"
+    hn: "[C3 G3]:3@108 | [Ab2 Eb3]:3 | [C3 G3]:3 | [Db3 Ab3]:3 | [C3 F3]:3 | [D3 Ab3]:3 | [D3 G3]:3 | [F3 B3]:3"
+    org: "[C2 C3 G3]:3@92 | [Eb3 Ab3 B3]:3 | [C2 C3 G3]:3 | [Db2 Db3 Ab3]:3 | [F2 C3 Ab3]:3 | [D2 D3 Ab3]:3 | [G2 D3 G3]:3 | [G2 F3 B3]:3"
+    dr: "[kick crash lowtom]:1@124 lowtom:0.5@92 lowtom:0.5@98 [kick midtom]:0.5@114 lowtom:0.5@100 | [kick lowtom]:1@124 lowtom:0.5@92 lowtom:0.5@98 [kick midtom]:0.5@114 lowtom:0.5@100 | [kick lowtom]:1@124 lowtom:0.5@92 lowtom:0.5@98 [kick midtom]:0.5@114 lowtom:0.5@100 | [kick lowtom]:1@124 lowtom:0.5@92 lowtom:0.5@98 [kick midtom]:0.5@114 lowtom:0.5@100 | [kick crash lowtom]:1@124 lowtom:0.5@92 lowtom:0.5@98 [kick midtom]:0.5@114 lowtom:0.5@100 | [kick lowtom]:1@124 lowtom:0.5@92 lowtom:0.5@98 [kick midtom]:0.5@114 lowtom:0.5@100 | [kick lowtom]:1@124 lowtom:0.5@92 lowtom:0.5@98 [kick midtom]:0.5@114 lowtom:0.5@100 | [kick lowtom]:0.5@124 midtom:0.5@110 hightom:0.5@112 midtom:0.5@114 lowtom:0.25@108 lowtom:0.25@112 lowtom:0.25@116 lowtom:0.25@120"
+    tp: "r:3 | B4:1@108 Eb5:2 | C5:1.5@110 Db5:0.5 Eb5:1 | Db5:3 | C5:1.5@114 Db5:0.5 C5:1 | Ab4:1 D5:2@116 | G4:1.5 Ab4:0.5 B4:1 | D5:3@120"
+  ash:
+    bars: 5
+    sop: "[Eb5 G5]:2@114 r:1 | r:3 | r:3 | r:3 | r:3"
+    alt: "C5:2@108 r:1 | r:3 | r:3 | r:3 | r:3"
+    ten: "Eb4:2@108 r:1 | r:3 | r:3 | r:3 | r:3"
+    tuba: "C2:2@112 r:1 | r:3 | r:3 | r:3 | r:3"
+    hn: "[C3 G3]:2@112 r:1 | r:3 | r:3 | r:3 | r:3"
+    org: "[C2 C3 G3]:2@96 r:1 | r:3 | r:3 | r:3 | r:3"
+    men: "r:3 | G3:1@70 Ab3:1 G3:1 | Eb3:1@66 D3:1 Db3:1 | C3:3@58~ | C3:3"
+    cel: "C2:3@96 | C2:3@58~ | C2:3~ | C2:3~ | C2:3"
+    bell: "[C2 C3]:3@110 | r:3 | r:3 | [C2 F#2 C3]:3@74 | r:3"
+    dr: "[kick crash lowtom]:3@126 | r:3 | r:3 | lowtom:3@64 | r:3"
+form: [intro, stalk, wrath, lament, king, ash]
