@@ -16,16 +16,25 @@ from lnae.models.instrument import HarmonicNoiseInstrument
 from lnae.dsp.measured import timpani_hit
 from lnae.performance.midi import MidiNote
 
-BLOCK_FRAMES = 1000  # 4 s at 250 Hz, so long notes need no more memory than short ones
+BLOCK_FRAMES = 63  # 0.25 s. All harmonics of a block are held at once, so this sets the peak memory of a note
 
 
-def _mix(sounds: list[tuple[int, Tensor]]) -> Tensor:
-    """Add sounds, [T] or [2, T], that start at the given samples."""
-    length = max((start + audio.shape[-1] for start, audio in sounds), default=0)
-    mix = torch.zeros(*(sounds[0][1].shape[:-1] if sounds else ()), length)
-    for start, audio in sounds:
-        mix[..., start : start + audio.shape[-1]] += audio
-    return mix
+class _Mix:
+    """Adds sounds as they are made, so that only their sum is kept."""
+
+    def __init__(self, sides: int, expected: int) -> None:
+        self.audio, self.end = torch.zeros(sides, expected), 0
+
+    def add(self, start: int, audio: Tensor, gain: Tensor | None = None) -> None:
+        """Add [T] or [sides, T] at a sample; `gain` [sides] places a mono sound."""
+        end = start + audio.shape[-1]
+        if end > self.audio.shape[1]:
+            self.audio = torch.nn.functional.pad(self.audio, (0, end - self.audio.shape[1]))
+        self.audio[:, start:end] += audio if gain is None else gain[:, None] * audio
+        self.end = max(self.end, end)
+
+    def result(self) -> Tensor:
+        return self.audio[:, : self.end]
 
 
 @dataclass(frozen=True)
@@ -70,7 +79,7 @@ class Performer:
     trained pitches or velocities, the nearest trained tone is played at the requested pitch.
     """
 
-    REMEMBERED = 200  # notes; each takes about 0.6 MB on the device
+    REMEMBERED = 48  # notes; each takes 0.6 to 0.8 MB on the device
     SKIP = 0.12  # seconds of attack that a slurred note leaves out
     EDGE = 300.0  # Hz below Nyquist in which harmonics fade; a bend would switch them on and off
 
@@ -200,6 +209,9 @@ class Performer:
     def play(self, notes: list[MidiNote], style: Style = Style(), seed: int = 0) -> Tensor:
         """One note, or several slurred ones, as [T] samples on the CPU."""
         params = self.parameters(notes, style, seed)
+        # Harmonics that are above hearing range all the time would cost memory and give silence.
+        audible = int(self.synth.sample_rate / 2 / float(params.f0.min())) + 1
+        params.harmonics = params.harmonics[..., :audible]
         generator = torch.Generator().manual_seed(seed)
         state: SynthState | None = None
         blocks = []
@@ -214,9 +226,22 @@ class Performer:
 
     def perform(self, notes: list[MidiNote], first_seed: int = 0, style: Style = Style()) -> Tensor:
         """Mix all notes into [T] samples. Each has its own noise; nothing is normalised."""
-        phrases = slurs(notes) if style.legato else [[n] for n in notes]
-        return _mix([(round(p[0].start * self.synth.sample_rate), self.play(p, style, first_seed + i))
-                     for i, p in enumerate(phrases)])
+        mix = _Mix(1, self._length(notes))
+        self._add(mix, notes, first_seed, style)
+        return mix.result()[0]
+
+    def _length(self, notes: list[MidiNote]) -> int:
+        """Samples that surely hold the notes and their release."""
+        return round((max((n.start + n.duration for n in notes), default=-1.0) + 1) * self.synth.sample_rate
+                     + self.release * self.synth.hop)
+
+    def _add(self, mix: _Mix, notes: list[MidiNote], first_seed: int, style: Style, gain: Tensor | None = None) -> None:
+        for i, phrase in enumerate(slurs(notes) if style.legato else [[n] for n in notes]):
+            mix.add(round(phrase[0].start * self.synth.sample_rate), self.play(phrase, style, first_seed + i), gain)
+
+    def forget(self) -> None:
+        """Free the remembered notes. They are computed again when needed."""
+        self._learned.clear()
 
     def ensemble(self, notes: list[MidiNote], players: int, first_seed: int = 0, style: Style = Style(),
                  width: float = 0.8) -> Tensor:
@@ -226,7 +251,7 @@ class Performer:
         as loud as one player.
         """
         chance = torch.Generator().manual_seed(first_seed)
-        sounds = []
+        mix = _Mix(2, self._length(notes))
         for i in range(players):
             tuning, size, late = torch.randn(3, generator=chance).clamp(-2, 2).tolist()
             quick, bright = torch.randn(2, generator=chance).clamp(-2, 2).tolist()
@@ -238,8 +263,9 @@ class Performer:
             if style.breath and players > 2:
                 moved = breathe(moved, style.breath, chance)
             place = width * (2 * i / (players - 1) - 1) if players > 1 else 0.0
-            sounds.append((0, pan(self.perform(moved, first_seed + 1000 * (i + 1), own), place) / players**0.5))
-        return _mix(sounds)
+            sides = pan(torch.ones(1), place)[:, 0] / players**0.5
+            self._add(mix, moved, first_seed + 1000 * (i + 1), own, sides)
+        return mix.result()
 
 
 def breathe(notes: list[MidiNote], lasts: float, chance: torch.Generator, pause: float = 0.3) -> list[MidiNote]:
@@ -308,8 +334,8 @@ class DrumKit:
 
     def perform(self, notes: list[MidiNote], first_seed: int = 0) -> Tensor:
         """Mix all hits into stereo [2, T] samples; unknown drums are silent."""
-        hits = []
         ordered = sorted(notes, key=lambda n: n.start)
+        mix = _Mix(2, round((ordered[-1].start + 3) * self.sample_rate) if ordered else 0)
         for index, note in enumerate(ordered):
             drum = self.NEAREST.get(note.pitch, note.pitch)
             if drum not in DRUMS.values():
@@ -321,8 +347,8 @@ class DrumKit:
                 if close is not None:
                     since = torch.arange(len(audio)) / self.sample_rate - (close - note.start)
                     audio = audio * (1 - since / 0.01).clamp(0, 1)
-            hits.append((round(note.start * self.sample_rate), pan(audio, self.PLACES.get(drum, 0.0))))
-        return _mix(hits) if hits else torch.zeros(2, 0)
+            mix.add(round(note.start * self.sample_rate), audio, pan(torch.ones(1), self.PLACES.get(drum, 0.0))[:, 0])
+        return mix.result()
 
 
 class Timpani:
@@ -334,6 +360,7 @@ class Timpani:
     def perform(self, notes: list[MidiNote], first_seed: int = 0) -> Tensor:
         """Mix all strokes into [T] samples."""
         ordered = sorted(notes, key=lambda n: (n.start, n.pitch))
-        hits = [(round(n.start * self.sample_rate), timpani_hit(n.pitch, n.velocity, self.sample_rate, first_seed + i))
-                for i, n in enumerate(ordered)]
-        return _mix(hits) if hits else torch.zeros(0)
+        mix = _Mix(1, round((ordered[-1].start + 6) * self.sample_rate) if ordered else 0)
+        for i, n in enumerate(ordered):
+            mix.add(round(n.start * self.sample_rate), timpani_hit(n.pitch, n.velocity, self.sample_rate, first_seed + i))
+        return mix.result()[0]

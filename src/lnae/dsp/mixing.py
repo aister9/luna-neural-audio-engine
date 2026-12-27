@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 import torch
@@ -30,14 +31,27 @@ def pan(audio: Tensor, position: float) -> Tensor:
 
 
 def resample(audio: Tensor, old: int, new: int) -> Tensor:
-    """Band-limited change of sample rate along the last axis, for whole sounds."""
+    """Band-limited change of sample rate along the last axis, in stretches of about 10 s."""
     if old == new or audio.shape[-1] == 0:
         return audio
-    unit = old // math.gcd(old, new)
-    length = -(-(audio.shape[-1] + old // 50) // unit) * unit  # silence keeps the end off the start
-    spectrum = torch.fft.rfft(torch.nn.functional.pad(audio, (0, length - audio.shape[-1])))
-    result = torch.fft.irfft(spectrum[..., : length * new // old // 2 + 1], length * new // old) * (new / old)
-    return result[..., : round(audio.shape[-1] * new / old)]
+    common = math.gcd(old, new)
+    unit, finer = old // common, new // common
+    edge = -(-old // 2 // unit) * unit  # half a second on both sides that fades and is thrown away
+    step = 20 * edge
+    length = audio.shape[-1]
+    result = audio.new_zeros(*audio.shape[:-1], round(length * new / old))
+    fade = torch.sin(torch.linspace(0, math.pi / 2, edge // 2)) ** 2
+    window = torch.cat([fade, torch.ones(step + 2 * edge - 2 * len(fade)), fade.flip(0)])
+    for start in range(0, length, step):
+        begin, end = start - edge, start + step + edge
+        piece = torch.nn.functional.pad(audio[..., max(0, begin) : end], (max(0, -begin), max(0, end - length)))
+        spectrum = torch.fft.rfft(piece * window)
+        size = piece.shape[-1] // unit * finer
+        fine = torch.fft.irfft(spectrum[..., : size // 2 + 1], size) * (new / old)
+        to = start // unit * finer
+        fine = fine[..., edge // unit * finer :][..., : min(step // unit * finer, result.shape[-1] - to)]
+        result[..., to : to + fine.shape[-1]] = fine
+    return result
 
 
 def room_response(seconds: float, rate: int, seed: int = 0) -> Tensor:
@@ -63,47 +77,97 @@ def room_response(seconds: float, rate: int, seed: int = 0) -> Tensor:
     return response / response.square().sum(1, keepdim=True).sqrt()
 
 
-def _convolve(audio: Tensor, response: Tensor) -> Tensor:
-    """Full linear convolution [2, T] * [2, R] -> [2, T + R - 1]."""
-    length = audio.shape[1] + response.shape[1] - 1
-    size = 2 ** math.ceil(math.log2(length))
-    return torch.fft.irfft(torch.fft.rfft(audio, size) * torch.fft.rfft(response, size), size)[:, :length]
+def _convolved(audio: Tensor, kernel: Tensor) -> Iterator[tuple[int, Tensor]]:
+    """Linear convolution in pieces: (first sample, samples) of overlapping stretches that add up to it."""
+    size = 2 ** math.ceil(math.log2(2 * kernel.shape[-1]))
+    step = size - kernel.shape[-1] + 1
+    spectrum = torch.fft.rfft(kernel, size)
+    for start in range(0, audio.shape[-1], step):
+        block = audio[..., start : start + step]
+        yield start, torch.fft.irfft(torch.fft.rfft(block, size) * spectrum, size)[..., : block.shape[-1] + kernel.shape[-1] - 1]
+
+
+def _low_cut(frequency: float, rate: int) -> tuple[Tensor, int]:
+    """Zero-phase filter that removes what is below `frequency`, and the sample at its middle."""
+    middle = round(20 / frequency * rate)  # its ringing has died away by then
+    impulse = torch.zeros(2 * middle + 1)
+    impulse[middle] = 1
+    return band_pass(impulse, frequency, rate, rate), middle
+
+
+class Mixer:
+    """Sums channels in stereo with one shared reverb. A channel can be thrown away once it is added."""
+
+    def __init__(self, rate: int, room: float = 1.4, length: int = 0) -> None:
+        self.rate, self.room = rate, room
+        self.dry, self.send = torch.zeros(2, length), torch.zeros(2, length)
+
+    def _put(self, start: int, audio: Tensor, channel: Channel, length: int) -> None:
+        audio, start = audio[..., max(0, -start) :], max(0, start)
+        placed = pan(audio[..., : max(0, length - start)], channel.pan)
+        self.dry[:, start : start + placed.shape[1]] += placed
+        self.send[:, start : start + placed.shape[1]] += channel.reverb * placed
+
+    def add(self, channel: Channel) -> None:
+        length = channel.audio.shape[-1]
+        if length > self.dry.shape[1]:
+            self.dry, self.send = (torch.nn.functional.pad(x, (0, length - x.shape[1])) for x in (self.dry, self.send))
+        if channel.low_cut > 0:
+            kernel, middle = _low_cut(channel.low_cut, self.rate)
+            for start, piece in _convolved(channel.audio, kernel):
+                self._put(start - middle, piece, channel, length)
+        else:
+            for start in range(0, length, 2**17):
+                self._put(start, channel.audio[..., start : start + 2**17], channel, length)
+
+    def result(self) -> Tensor:
+        """[2, T] with the tail of the room. Ends the mixer."""
+        dry, send = self.dry, self.send
+        del self.dry, self.send
+        if not send.any():
+            return dry
+        # The room without its bass, instead of a second filtered copy of the song.
+        middle = round(0.1 * self.rate)
+        room = band_pass(torch.nn.functional.pad(room_response(self.room, self.rate), (middle, middle)), 220, self.rate, self.rate)
+        length = dry.shape[1] + room.shape[1] - 2 * middle - 1
+        wet = torch.nn.functional.pad(dry, (0, length - dry.shape[1]))
+        del dry
+        for start, piece in _convolved(send, room):
+            start -= middle
+            piece = piece[:, max(0, -start) :][:, : length - max(0, start)]
+            wet[:, max(0, start) : max(0, start) + piece.shape[1]] += piece
+        return wet
 
 
 def mix_down(channels: list[Channel], rate: int, room: float = 1.4, length: int = 0) -> Tensor:
     """Sum the channels in stereo with one shared reverb: [2, T], at least `length` plus its tail."""
-    length = max([length, *(c.audio.shape[-1] for c in channels)])
-    dry, send = torch.zeros(2, length), torch.zeros(2, length)
+    mixer = Mixer(rate, room, max([length, *(c.audio.shape[-1] for c in channels)]))
     for channel in channels:
-        audio = channel.audio
-        if channel.low_cut > 0 and audio.shape[-1]:
-            audio = band_pass(audio, channel.low_cut, rate, rate)
-        placed = pan(audio, channel.pan)
-        dry[:, : placed.shape[1]] += placed
-        send[:, : placed.shape[1]] += channel.reverb * placed
-    if not send.any():
-        return dry
-    wet = _convolve(band_pass(send, 220, rate, rate), room_response(room, rate))
-    wet[:, :length] += dry
-    return wet
+        mixer.add(channel)
+    return mixer.result()
 
 
 def loudness(audio: Tensor, rate: int, window: float = 3.0) -> float:
-    """RMS in dB of the loudest `window` seconds of [2, T]."""
-    power = audio.square().mean(0)
-    size = min(len(power), round(window * rate))
-    if size == 0:
+    """RMS in dB of the loudest `window` seconds of [2, T], found in steps of 10 ms."""
+    step = max(1, rate // 100)
+    count = -(-audio.shape[1] // step)
+    if count == 0:
         return -120.0
-    total = torch.nn.functional.pad(power.double().cumsum(0), (1, 0))
-    return 10 * math.log10(float((total[size:] - total[:-size]).max()) / size + 1e-12)
+    power = torch.stack([piece.square().sum().double() / 2 for piece in audio.split(step, 1)])
+    size = min(count, round(window * rate / step))
+    total = torch.nn.functional.pad(power.cumsum(0), (1, 0))
+    return 10 * math.log10(float((total[size:] - total[:-size]).max()) / min(audio.shape[1], size * step) + 1e-12)
 
 
 def lufs(audio: Tensor, rate: int) -> float:
     """Integrated loudness of [2, T] after ITU-R BS.1770: K-weighted, quiet stretches left out."""
     if audio.shape[1] < round(0.4 * rate):
         audio = torch.nn.functional.pad(audio, (0, round(0.4 * rate) - audio.shape[1]))
-    size = audio.shape[1] + rate // 10  # room for the filters to ring out
-    z = torch.exp(-2j * math.pi * torch.arange(size // 2 + 1, dtype=torch.float64) / size)
+    block = round(0.4 * rate)
+    hop, ring = block // 4, rate  # each stretch starts 1 s early, so that the filters have settled
+    step = 100 * hop
+    size = ring + step
+    z = torch.exp(-2j * math.pi * torch.arange((size + rate // 10) // 2 + 1, dtype=torch.float64) / (size + rate // 10))
 
     def biquad(b: tuple[float, ...], a: tuple[float, ...]) -> Tensor:
         return (b[0] + b[1] * z + b[2] * z**2) / (1 + a[0] * z + a[1] * z**2)
@@ -121,11 +185,13 @@ def lufs(audio: Tensor, rate: int) -> float:
 
     weight = section(1681.974450955533, 0.7071752369554196, 3.999843853973347)
     weight = weight * section(38.13547087602444, 0.5003270373238773, None)
-    heard = torch.fft.irfft(torch.fft.rfft(audio.double(), size) * weight, size)[:, : audio.shape[1]]
-    block = round(0.4 * rate)
-    total = torch.nn.functional.pad(heard.square().sum(0).cumsum(0), (1, 0))
-    at = torch.arange(0, audio.shape[1] - block + 1, block // 4)
-    power = (total[at + block] - total[at]) / block
+    hops = []  # energy of every 0.1 s
+    for start in range(0, audio.shape[1] // hop * hop, step):
+        piece = audio[:, max(0, start - ring) : min(start + step, audio.shape[1] // hop * hop)].double()
+        early = min(start, ring)
+        heard = torch.fft.irfft(torch.fft.rfft(piece, size + rate // 10) * weight, size + rate // 10)
+        hops.append(heard[:, early : piece.shape[1]].square().sum(0).view(-1, hop).sum(1))
+    power = torch.cat(hops).unfold(0, 4, 1).sum(1) / block
     level = -0.691 + 10 * torch.log10(power.clamp_min(1e-15))
     kept = level > -70
     if not kept.any():
@@ -149,8 +215,9 @@ def limiter_gain(audio: Tensor, rate: int, ceiling: float = 0.89) -> tuple[Tenso
     count = math.ceil(audio.shape[1] / block)
     if count == 0:
         return audio.new_ones(0), 0.0
-    peaks = torch.nn.functional.pad(audio.abs().amax(0), (0, count * block - audio.shape[1]))
-    need = (ceiling / peaks.view(count, block).amax(1).clamp_min(1e-9)).clamp_max(1)
+    peaks = torch.cat([torch.nn.functional.pad(piece.abs().amax(0), (0, -piece.shape[1] % block)).view(-1, block).amax(1)
+                       for piece in audio.split(1000 * block, 1)])
+    need = (ceiling / peaks.clamp_min(1e-9)).clamp_max(1)
     # Lowest gain needed nearby, then a mean over a shorter span, so no peak can slip through.
     lowest = -torch.nn.functional.max_pool1d(-need[None, None], 2 * reach + 3, 1, reach + 1)
     edges = torch.nn.functional.pad(lowest, (reach, reach), mode="replicate") if count > 1 else (
@@ -160,18 +227,22 @@ def limiter_gain(audio: Tensor, rate: int, ceiling: float = 0.89) -> tuple[Tenso
     return gain[0, 0, : audio.shape[1]], float(-20 * need.min().log10())
 
 
-def master(audio: Tensor, rate: int, target: float = -14.0) -> tuple[Tensor, float, float]:
+def master(audio: Tensor, rate: int, target: float = -14.0, overwrite: bool = False) -> tuple[Tensor, float, float]:
     """One gain for the whole song, then the limiter.
 
     Brings the loudest 3 s to `target` dB RMS, so songs match each other while the balance of
     notes, voices and sections stays as written. Returns audio, gain in dB and the largest cut in dB.
+    `overwrite` reuses the memory of `audio`.
     """
     level = loudness(audio, rate)
     if level < -90:
         return audio, 0.0, 0.0
     gain = target - level
-    limited, cut = limit(audio * 10 ** (gain / 20), rate)
-    return limited, gain, cut
+    change = 10 ** (gain / 20)
+    audio = audio.mul_(change) if overwrite else audio * change
+    curve, cut = limiter_gain(audio, rate)
+    audio *= curve
+    return audio, gain, cut
 
 
 def master_gain(audio: Tensor, rate: int, target: float) -> Tensor:

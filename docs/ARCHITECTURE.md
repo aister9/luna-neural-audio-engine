@@ -62,6 +62,12 @@ and a reliability mask. `RecordedDataset` serves them through the same interface
 `NoteDataset`, so the trainer and metrics are shared. Level is divided into an envelope that peaks
 at 1 and harmonics that keep the recorded amplitude; nothing is normalised.
 
+## Memory
+
+Playing keeps sums, not sounds. A note is synthesised in blocks of 63 control frames (0.25 s), without the harmonics that
+stay above Nyquist; `_Mix` adds it to its part, `Mixer` adds the part to the song, and both are thrown away. Filters, reverb,
+resampling, loudness and WAV writing work in stretches. An export still holds one copy of the song per layer.
+
 ## Performance
 
 `scripts/play_midi.py song.mid` -> `read_midi` -> `Performer.perform` -> one stereo WAV.

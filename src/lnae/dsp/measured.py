@@ -45,8 +45,10 @@ def measured_hit(name: str, v: float, rate: int, seed: int, tune: float = 1.0) -
         vary = torch.randn(3, len(modes), generator=chance)
         gain = modes[:, 1] * 10 ** (1.5 * vary[0] / 20)
         fall = modes[:, 2] * (1 + 0.07 * vary[1]).clamp(0.7, 1.3)
-        phase = (time.double()[None] * modes[:, :1] * tune) % 1
-        audio = (gain[:, None] * torch.sin(2 * math.pi * phase) * torch.exp(-6.9 * time[None] / fall[:, None])).sum(0).float()
+        exact = time.double()
+        for frequency, loud, seconds in zip(modes[:, 0].tolist(), gain.tolist(), fall.tolist()):
+            wave = torch.sin(2 * math.pi * ((exact * frequency * tune) % 1)).float()
+            audio += loud * wave * torch.exp(-6.9 * time / seconds)
         audio = audio * (time / 0.001).clamp_max(1)
     bands, times = torch.tensor(model["bands"]), torch.tensor(model["times"])
     spectrum = torch.fft.rfft(white_noise(1, len(time), torch.Generator().manual_seed(seed))[0])

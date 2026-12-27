@@ -6,7 +6,7 @@ import torch
 
 from lnae.audio.wav import read_wav, write_wav
 from lnae.dsp import Channel, band_pass, master, mix_down, white_noise
-from lnae.dsp.mixing import resample, limit, loudness, pan, room_response
+from lnae.dsp.mixing import limit, loudness, lufs, pan, resample, room_response
 
 RATE = 16000
 
@@ -87,3 +87,28 @@ def test_resampling_keeps_pitch_level_and_length() -> None:
     time = torch.arange(44100 * 2, dtype=torch.float64) / 44100
     expected = torch.sin(2 * torch.pi * 3000 * time) * torch.sin(torch.pi * time / 2) ** 2
     assert len(finer) == 88200 and (finer - expected).abs().max() < 1e-4
+
+
+def test_working_in_pieces_gives_the_sound_of_working_at_once() -> None:
+    seconds, rate = 25, 44100  # several pieces of every kind
+    audio = 0.1 * white_noise(1, seconds * rate, torch.Generator().manual_seed(1))[0]
+    audio[: rate // 2] = audio[-rate // 2 :] = 0  # the old filters wrapped around
+    cut = band_pass(audio, 40, rate, rate)
+    placed = pan(cut, 0.3)
+    room = room_response(1.4, rate)
+    send = torch.nn.functional.pad(0.25 * placed, (0, 3 * rate))
+    size = send.shape[1]
+    expected = torch.fft.irfft(torch.fft.rfft(band_pass(send, 220, rate, rate)) * torch.fft.rfft(room, size), size)
+    expected[:, : len(audio)] += placed
+    mixed = mix_down([Channel(audio, 0.3, 0.25, 40)], rate)
+    assert (mixed - expected[:, : mixed.shape[1]]).square().mean().sqrt() < 1e-3 * expected.square().mean().sqrt()
+
+    slow = band_pass(0.1 * white_noise(1, 25 * 16000, torch.Generator().manual_seed(2))[0], 50, 6500, 16000)
+    slow[:8000] = slow[-8000:] = 0
+    whole = torch.fft.irfft(torch.fft.rfft(slow), 25 * 44100) * 44100 / 16000
+    assert (resample(slow, 16000, 44100) - whole).square().mean().sqrt() < 1e-3 * whole.square().mean().sqrt()
+
+
+def test_lufs_of_a_long_tone_matches_the_standard() -> None:
+    long = (torch.sin(2 * math.pi * 997 * torch.arange(48000 * 35, dtype=torch.float64) / 48000)).float()
+    assert lufs(torch.stack([long, torch.zeros_like(long)]), 48000) == pytest.approx(-3.01, abs=0.05)

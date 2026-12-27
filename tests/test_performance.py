@@ -296,3 +296,13 @@ def test_louder_layers_of_measured_drums_are_brighter() -> None:
         power = torch.stack([torch.fft.rfft(measured_hit("bassdrum", v, 44100, s)).abs().square() for s in range(4)]).mean(0)
         return float(power[torch.fft.rfftfreq(3 * 44100, 1 / 44100) > 500].sum() / power.sum())
     assert share(0.95) > 2 * share(0.1)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="measures GPU memory")
+def test_long_notes_need_little_memory() -> None:
+    instrument = HarmonicNoiseInstrument(ModelConfig(kind="mlp", width=16, hidden_layers=2, order=4),
+                                         SynthConfig(44100, 252, 128, 65), 0).cuda().eval()
+    torch.cuda.reset_peak_memory_stats()
+    before = torch.cuda.memory_allocated()
+    Performer(instrument).ensemble([MidiNote(0.0, 20.0, 40, 100, 0)], 3)
+    assert torch.cuda.max_memory_allocated() - before < 100 * 2**20  # 4 s at once took more than 400 MB

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
@@ -15,9 +16,9 @@ from torch import Tensor
 from lnae.audio.export import find_ffmpeg
 from lnae.audio.wav import write_wav
 from lnae.composition import game
-from lnae.composition.balance import buried
+from lnae.composition.balance import buried, section_powers
 from lnae.composition.score import FORMAT, KIT, TIMPANI, TIMPANI_RANGE, Part, Score, ScoreError, parse_score, pitch_name, review, score_notes
-from lnae.dsp import DRUMS, Channel, master, mix_down
+from lnae.dsp import DRUMS, Channel, Mixer, master
 from lnae.datasets.provenance import Provenance
 from lnae.dsp.measured import source as measured_source
 from lnae.dsp.mixing import limit, lufs, master_gain, resample
@@ -66,10 +67,11 @@ class Studio:
             return people[0].perform(notes, seed, style)
         each = [max(1, (players + i) // len(people)) for i in range(len(people))]
         balance = self.listed[name].get("balance", [1.0] * len(people))  # one gain per person
-        takes = [p.ensemble(notes, n, seed + 50_000 * i, style) * gain * (n / sum(each)) ** 0.5
-                 for i, (p, n, gain) in enumerate(zip(people, each, balance, strict=True))]
-        audio = takes[0].new_zeros(2, max(t.shape[1] for t in takes))
-        for take in takes:
+        audio = torch.zeros(2, 0)
+        for i, (person, n, gain) in enumerate(zip(people, each, balance, strict=True)):
+            take = person.ensemble(notes, n, seed + 50_000 * i, style).mul_(gain * (n / sum(each)) ** 0.5)
+            if take.shape[1] > audio.shape[1]:
+                audio, take = take, audio
             audio[:, : take.shape[1]] += take
         return audio
 
@@ -122,10 +124,9 @@ class Studio:
         return "The score can be played.\n" + self._review(text)[1]
 
     def _channels(self, score: Score, span: tuple[Fraction, Fraction] | None = None,
-                  origin: float = 0.0) -> dict[str, Channel]:
-        """Every part, played. With `span` only those beats; `origin` is the second of the song at sample 0."""
+                  origin: float = 0.0) -> Iterator[tuple[str, Channel]]:
+        """The parts one after another, played, so that only one is in memory. With `span` only those beats; `origin` is the second of the song at sample 0."""
         strums = {name: entry.get("strum", 0.0) for name, entry in self.listed.items()}
-        channels = {}
         for seed, (name, notes) in enumerate(score_notes(score, strums=strums, span=span).items()):
             if not notes:
                 continue
@@ -141,21 +142,21 @@ class Studio:
                     notes = [replace(n, duration=entry["rings"]) for n in notes]
                 audio = self._play(part.instrument, notes, part.players or entry.get("players", 1), seed * 100_000,
                                    self._style(part, entry, score.humanize))
+                for performer in self.instrument(part.instrument):
+                    performer.forget()
                 audio = resample(audio, self.instrument(part.instrument)[0].synth.sample_rate, SAMPLE_RATE)
             reverb = part.reverb
             if reverb is None:
                 reverb = entry.get("reverb", DEFAULT_REVERB.get(part.instrument, 0.2))
-            channels[name] = Channel(audio * part.volume * entry.get("level", 1.0), part.pan, reverb,
-                                     entry.get("low_cut", 0.0))
-        return channels
+            audio *= part.volume * entry.get("level", 1.0)
+            yield name, Channel(audio, part.pan, reverb, entry.get("low_cut", 0.0))
 
     def _layers(self, score: Score, span: tuple[Fraction, Fraction] | None, origin: float) -> dict[str, Tensor]:
         """[2, T] for each layer of the score, reverb included. The room adds up, so the layers do too."""
-        channels = self._channels(score, span, origin)
-        length = max((c.audio.shape[-1] for c in channels.values()), default=0)
-        names = dict.fromkeys(p.layer for p in score.parts.values())
-        layers = {layer: mix_down([c for n, c in channels.items() if score.parts[n].layer == layer],
-                                  SAMPLE_RATE, score.room, length) for layer in names}
+        mixers = {part.layer: Mixer(SAMPLE_RATE, score.room) for part in score.parts.values()}
+        for name, channel in self._channels(score, span, origin):
+            mixers[score.parts[name].layer].add(channel)
+        layers = {layer: mixers.pop(layer).result() for layer in list(mixers)}
         size = max(a.shape[1] for a in layers.values())
         return {n: torch.nn.functional.pad(a, (0, size - a.shape[1])) for n, a in layers.items()}
 
@@ -197,23 +198,25 @@ class Studio:
         """Play the score. Every render gets a new version number; nothing is overwritten."""
         score, summary = self._review(text)
         rate = SAMPLE_RATE
-        channels = self._channels(score)
-        mix = mix_down(list(channels.values()), rate, score.room, length=round(score.seconds * rate))
-        audio, _, cut = master(mix, rate)
+        beat, places = 0.0, []
+        for name, bars in score.sections:
+            beats = float(bars * score.beats_per_bar)
+            places.append((name, *(round(score.time(b) * rate) for b in (beat, beat + beats))))
+            beat += beats
+        mixer = Mixer(rate, score.room, round(score.seconds * rate))
+        powers = {}
+        for name, channel in self._channels(score):
+            powers[name] = section_powers(channel.audio, places, rate)
+            mixer.add(channel)
+        audio, _, cut = master(mixer.result(), rate, overwrite=True)
         base = self._new(score.title, text)
         wav = base.with_name(base.name + ".wav")
         write_wav(wav, audio, rate)
         lines = [f"Wrote {wav}", summary, "Loudness by section (RMS, dB below full scale):"]
-        beat, places = 0.0, []
-        for name, bars in score.sections:
-            beats = float(bars * score.beats_per_bar)
-            start, end = (round(score.time(b) * rate) for b in (beat, beat + beats))
-            places.append((name, start, end))
+        for name, start, end in places:
             level = 20 * audio[:, start:end].square().mean().sqrt().clamp_min(1e-6).log10()
             lines.append(f"- {name}: {float(level):.1f}")
-            beat += beats
-        covered = buried({n: c.audio.cpu() for n, c in channels.items()}, places,
-                         {n: p.volume for n, p in score.parts.items()}, rate)
+        covered = buried(powers, {n: p.volume for n, p in score.parts.items()})
         if covered:
             lines += ["Balance (measured, not heard; background parts may stay buried):", *(f"- {c}" for c in covered)]
         if cut > 6:

@@ -13,7 +13,7 @@ import yaml
 
 from lnae.audio.wav import read_wav
 from lnae.composition import game
-from lnae.composition.balance import buried
+from lnae.composition.balance import buried, section_powers
 from lnae.composition.score import ScoreError, parse_score, score_notes
 from lnae.composition.studio import Studio
 from lnae.datasets.provenance import Provenance
@@ -160,7 +160,7 @@ def test_only_the_covered_part_is_reported_as_buried() -> None:
     time = torch.arange(RATE) / RATE
     tone = lambda f, a: a * torch.sin(2 * math.pi * f * time)  # noqa: E731
     parts = {"loud": tone(300, 1.0), "covered": tone(330, 0.05), "soft but alone": tone(3000, 0.05)}
-    lines = buried(parts, [("A", 0, RATE)], dict.fromkeys(parts, 0.5), RATE)
+    lines = buried({n: section_powers(a, [("A", 0, RATE)], RATE) for n, a in parts.items()}, dict.fromkeys(parts, 0.5))
     assert len(lines) == 1 and "part covered is buried in section A (-26 dB" in lines[0] and "volume 2.00" in lines[0]
 
 

@@ -2,7 +2,7 @@
 
 from lnae.dsp.drums import DRUMS, drum_hit
 from lnae.dsp.envelope import adsr, upsample_control
-from lnae.dsp.mixing import Channel, master, mix_down
+from lnae.dsp.mixing import Channel, Mixer, master, mix_down
 from lnae.dsp.noise import band_pass, filtered_noise, white_noise
 from lnae.dsp.oscillator import (
     accumulate_phase,
@@ -16,6 +16,7 @@ from lnae.dsp.synthesis import SynthConfig, SynthParams, SynthState, swap_noise,
 __all__ = [
     "DRUMS",
     "Channel",
+    "Mixer",
     "SynthConfig",
     "SynthParams",
     "SynthState",

@@ -569,6 +569,25 @@ soft and loud); the second take is held out.
 The short strings are listed by their trained takes, the rule used for every other instrument. The model repeats the
 stroke it learned; how much two real takes differ from each other was not measured.
 
+## Peak memory of rendering
+
+2026-12-27, whole process, 2 processor threads. "Before" is commit 598a909. PyTorch with CUDA alone takes 490 to 495 MB of RAM.
+
+| Song | Device | RAM before | RAM after | VRAM before | VRAM after |
+|---|---|---|---|---|---|
+| four_chord_morning, 78 s | GPU | 1573 MB | 1172 MB | 466 MB | 66 MB |
+| ashen_king, 72 s, choirs of 12 | GPU | 2008 MB | 1167 MB | 732 MB | 104 MB |
+| string_drive, 10 s | CPU | 1037 MB | 581 MB | | |
+| four_chord_morning, 78 s | CPU | not measured | 680 MB | | |
+| ashen_king, 72 s | CPU | not measured | 729 MB | | |
+| ashen_king, export for a game | GPU | not measured | 1308 MB | not measured | 103 MB |
+
+- VRAM is the peak in tensors. The allocator reserved 98 to 134 MB, and the driver takes more for every process.
+- On the GPU most of the remaining RAM is CUDA: opening it and a few operations brought an empty process to 732 MB.
+- Old and new files differ by -80 to -91 dB below full scale, at songs of -17 to -19 dB: filters no longer wrap around the ends.
+- Render times fell in every pair (139 to 23 s, 120 to 92 s, 43 to 28 s), but the computer was busier during the old runs, so
+  how much is due to the code is not known.
+
 ## Limitations
 
 - E2 stopped early and used untuned settings. E3 overturned its ranking.
