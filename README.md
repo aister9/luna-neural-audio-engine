@@ -67,8 +67,10 @@ ffmpeg의 경로를 넣습니다. 악보에 `purpose: commercial`을 쓰면 상�
 ### MIDI 연주
 
 ```powershell
-uv run python scripts/play_midi.py examples/ode_to_joy.mid --instrument weights/oboe44.pt
+uv run python scripts/play_midi.py examples/ode_to_joy.mid
 ```
+
+기본 악기는 리드입니다. `--instrument weights/horn44.pt`처럼 바꿀 수 있고, 음역을 벗어나는 음이 있으면 알려 줍니다.
 
 ### 새 악기 학습
 
