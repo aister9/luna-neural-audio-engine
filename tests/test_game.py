@@ -178,3 +178,14 @@ def test_a_version_wins_only_in_both_orders() -> None:
     assert module.scores('text\n{"A": 5.9, "B": 6.9}') == (5.9, 6.9)
     assert "new version is better" in module.verdict((5.9, 6.9), (7.0, 6.0))
     assert "Undecided" in module.verdict((5.9, 6.9), (5.9, 6.9))
+
+
+def test_listed_weights_exist_play_and_carry_their_origin() -> None:
+    root = Path(__file__).parents[1]
+    listed = yaml.safe_load((root / "instruments.yaml").read_text(encoding="utf-8"))
+    for name, entry in listed.items():
+        paths = entry["checkpoint"]
+        for path in [paths] if isinstance(paths, str) else paths:
+            state = torch.load(root / path, map_location="cpu", weights_only=True)
+            assert state["provenance"]["source"] and "optimizer" not in state
+            assert ("research use only" in entry["about"]) != state["provenance"]["commercial_use"], name

@@ -1,51 +1,127 @@
 # Luna Neural Audio Engine (LNAE)
 
-A local, modular neural audio synthesis engine. Each instrument is a small learned function
-that turns note controls into synthesis parameters, and a shared differentiable DSP engine
-turns those into sound. Composition, instrument, performance and mixing stay separate.
+악보를 받아 **직접 학습한 신경망 악기**로 연주하는 로컬 음악 엔진입니다. 최종 목표는 LLM에게 장면을 설명하면
+게임에 바로 넣을 수 있는 인스트 음악이 내 컴퓨터에서 나오는 것입니다.
 
-The research question is whether Fourier-based Kolmogorov-Arnold Networks (FourierKAN)
-represent instrument timbre efficiently compared with MLP and SIREN networks of the same
-size. Current answers, including the unfavourable ones: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
+- **작은 악기.** 악기 하나가 약 2 MB입니다. 녹음을 재생하지 않고 매번 새로 합성합니다.
+- **악기 40종**과 드럼, 팀파니: 현, 관, 금관, 건반, 기타, 모음으로 노래하는 합창.
+- **게임용 출력.** 이음매 없는 반복, 층별 파일, 마디 위치(`cues.json`), 출처 표기(`CREDITS.txt`).
+- **LLM이 작곡.** 구독 중인 LLM 앱을 MCP로 연결합니다. 유료 API가 필요 없습니다.
 
-## Setup
+아직 연구 단계입니다. 독주 현악기와 합창은 신시사이저처럼 들릴 때가 있고, 가사 있는 보컬은 없습니다.
 
-Needs Windows, an NVIDIA GPU and [uv](https://docs.astral.sh/uv/). uv installs Python 3.11
-and the CUDA 12.6 build of PyTorch (about 4 GB on disk).
+## 설치
+
+Windows와 [uv](https://docs.astral.sh/uv/)가 필요합니다. NVIDIA GPU를 권합니다. GPU가 없어도 연주는 되지만 느리고,
+환경 검사는 실패로 나옵니다. `uv sync`가 Python 3.11과 CUDA 12.6용 PyTorch를 설치합니다(약 4 GB). 학습된 악기는
+저장소의 [weights/](weights/README.md)에 들어 있어 따로 받을 것이 없습니다.
 
 ```powershell
 uv sync
+```
+
+```powershell
 uv run python scripts/check_environment.py
-uv run pytest -q
 ```
 
-## Use
+## 사용법
+
+### 곡 만들기
 
 ```powershell
-uv run python scripts/dsp_demo.py                     # demo WAVs, no neural network
-uv run python scripts/generate_dataset.py             # synthetic instrument, 73 MB
-uv run python scripts/train.py --steps 1000 --out runs/my_instrument
-uv run python scripts/render.py runs/my_instrument/best.pt --pitch 60 --velocity 100
+uv run python scripts/render_song.py examples/string_drive.yaml
 ```
 
-With the recorded reed trained (`configs/reed_play.yaml`), play any MIDI file on it:
+`runs/songs/`에 WAV가 생깁니다. 덮어쓰지 않고 번호를 올립니다. [examples/](examples)에 다른 악보도 있습니다.
+악보는 이런 YAML 파일입니다.
+
+```yaml
+title: Small Example
+tempo: 100
+beats_per_bar: 4
+parts:
+  melody: {instrument: flute44, volume: 0.9}
+  bass: {instrument: contrabass44, volume: 0.8}
+sections:
+  A:
+    bars: 2
+    melody: "E5:1@80 G5:1@85 C6:2@95 | B5:1.5@85 A5:0.5@75 G5:2@80"  # 음:박자@세기
+    bass: "C2:4@75 | G2:4@75"
+form: [A]
+```
+
+### LLM에게 작곡 맡기기
+
+Claude, Codex 같은 앱에 `scripts/mcp_server.py`를 MCP 서버로 등록하고 곡을 부탁합니다. LLM이 악보 형식을 읽고,
+쓰고, 검사하고, 렌더링합니다. 연결 방법은 [docs/LLM.md](docs/LLM.md)에 있습니다.
+
+### 게임용으로 내보내기
 
 ```powershell
-uv run python scripts/play_midi.py examples/ode_to_joy.mid   # writes runs/songs/ode_to_joy.wav
+uv run python scripts/export_game.py examples/ashen_king.yaml
 ```
 
-Add `--resume` to `train.py`, with a larger `--steps`, to continue a run. To reproduce the
-comparisons, use `scripts/benchmark_functions.py`, `scripts/benchmark_instruments.py` and
-`scripts/compare_v3.py`.
-Generated files go to `data/` and `runs/`, which Git ignores.
+반복 지점이 든 WAV, 층별 파일, 마디 위치, 출처 표기를 한 폴더에 씁니다. OGG도 받으려면 환경 변수 `LNAE_FFMPEG`에
+ffmpeg의 경로를 넣습니다. 악보에 `purpose: commercial`을 쓰면 상업용으로 허용되지 않은 악기를 거부합니다.
 
-An LLM app can write and render songs through the local MCP server: see [docs/LLM.md](docs/LLM.md).
+### MIDI 연주
 
-## Documents
+```powershell
+uv run python scripts/play_midi.py examples/ode_to_joy.mid --instrument weights/oboe44.pt
+```
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Composing with an LLM](docs/LLM.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Experiments and measurements](docs/EXPERIMENTS.md)
-- [Data provenance and licenses](docs/DATA_LICENSES.md)
-- [References](docs/REFERENCES.md)
+### 새 악기 학습
+
+데이터는 저장소에 없습니다. [docs/DATA_LICENSES.md](docs/DATA_LICENSES.md)의 출처에서 직접 받아 `data/`에 풀고, 예를 들어:
+
+```powershell
+uv run python scripts/train_wideband.py cello44
+```
+
+```powershell
+uv run python scripts/publish_weights.py cello44
+```
+
+첫 명령은 `runs/`에서 학습하고(기본값은 GPU 시간의 60%, VRAM 1.2 GB까지), 둘째 명령은 연주에 필요한 가중치만
+`weights/`로 옮깁니다. 그다음 [instruments.yaml](instruments.yaml)에 등록합니다.
+
+## 원리
+
+```
+악보 -> 연주(레가토, 비브라토, 숨) -> 악기 신경망 -> 배음과 잡음의 크기 -> DSP 합성 -> 믹싱 -> WAV
+```
+
+신경망은 파형을 만들지 않습니다. 음높이, 세기, 시간을 받아 배음 128개와 잡음 대역의 크기를 초당 약 250번 정하고, 소리는
+DSP 엔진이 만듭니다. 타악기는 신경망 없이, 규칙이나 녹음에서 잰 값으로 합성합니다.
+자세한 구조는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 있습니다.
+
+## 연구 질문과 지금까지의 답
+
+> FourierKAN은 같은 크기의 MLP, SIREN보다 악기 음색을 효율적으로 표현하는가?
+
+- **전체적으로는 아직 아닙니다.** 합성 악기 실험(E4)에서는 평범한 MLP가 가장 좋았습니다.
+- **배운 음을 재현하는 데는 유리했습니다.** 녹음된 리드(E5)에서 배음 오차가 FourierKAN 1.1 dB, SIREN 2.0 dB, MLP 3.9 dB였습니다.
+- 배우지 않은 음에서는 세 모델 모두 배음이 4~5 dB 틀렸습니다.
+
+실제 악기의 비교는 리드 하나뿐입니다. 조건과 불리한 결과까지 모두 [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md)에 있습니다.
+
+## 저장소 구성
+
+| 위치 | 내용 |
+|---|---|
+| `src/lnae` | 엔진: `dsp`, `models`, `performance`, `composition`, `datasets`, `training` |
+| `weights/` | 학습된 악기 (연주 전용) |
+| `instruments.yaml` | 악기마다 음량, 잔향, 연주 습관 |
+| `scripts/`, `configs/`, `examples/` | 실행 파일, 학습 설정, 예제 악보 |
+| `docs/` | 구조, 실험, 데이터 출처, [게임 음악까지 남은 일](docs/GAME_MUSIC.md) |
+| `data/`, `runs/` | 녹음과 결과물. Git에 올리지 않습니다. |
+
+테스트: `uv run pytest -q`
+
+## 라이선스
+
+- **코드:** 라이선스를 아직 정하지 않았습니다. 정할 때까지 모든 권리는 저작자에게 있습니다.
+- **가중치:** 배운 녹음의 조건을 따릅니다. 21종은 NSynth에서 배워 **연구용으로만** 분류했고, 나머지 19종은 데이터가
+  상업적 사용을 허용합니다. 합창은 실제 성악가의 목소리를 닮았으므로 판매 전에 따로 검토해야 합니다. 출처와
+  표기할 내용은 [weights/README.md](weights/README.md)에 있습니다.
+- 녹음 데이터셋은 이 저장소에 없습니다.

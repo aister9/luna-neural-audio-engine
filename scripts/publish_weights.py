@@ -1,0 +1,55 @@
+"""Copy what playing needs from trained runs into weights/, which Git keeps. The weights stay bit for bit the same.
+
+Without names, only the table in weights/README.md is written again.
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import torch
+
+OUT = Path("weights")
+KEPT = ("model", "config", "synth", "provenance", "step")  # not the optimizer, two thirds of a checkpoint
+HEAD = """# Trained instruments
+
+Weights for playing only: no recordings, and no optimizer state to continue training. `instruments.yaml` says how each is
+played. Written by `scripts/publish_weights.py`.
+
+They inherit the terms of the recordings they learned from ([details](../docs/DATA_LICENSES.md)). Whoever passes on
+the weights or music made with them must keep these credits:
+
+- **NSynth**, CC BY 4.0: Engel et al., "Neural Audio Synthesis of Musical Notes with WaveNet Autoencoders", 2017,
+  arXiv:1704.01279. The notes come from commercial sample libraries whose terms are not known, so this project treats
+  these weights as **research only**.
+- **TinySOL 6.0**, CC BY 4.0: Cella et al., Ircam, https://zenodo.org/records/3685367
+- **VocalSet 1.0**, CC BY 4.0: Wilkins et al., https://zenodo.org/records/1193957. These models imitate the voices of
+  real singers; selling music with them needs its own review.
+- **VSCO 2 Community Edition**, CC0 1.0: Versilian Studios / Sam Gossner, Simon Dalzell.
+
+| File | Learned from | License | Data allows commercial use | Steps |
+|---|---|---|---|---|
+"""
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("names", nargs="*", help="NAME is read from runs/NAME_play/last.pt")
+    args = parser.parse_args()
+    OUT.mkdir(exist_ok=True)
+    for name in args.names:
+        state = torch.load(Path("runs") / f"{name}_play" / "last.pt", map_location="cpu", weights_only=True)
+        torch.save({key: state[key] for key in KEPT}, OUT / f"{name}.pt")
+    rows = []
+    for path in sorted(OUT.glob("*.pt")):
+        state = torch.load(path, map_location="cpu", weights_only=True)
+        origin = state["provenance"]
+        rows.append(f"| {path.name} | {origin['dataset']} | {origin['license']} | "
+                    f"{'yes' if origin['commercial_use'] else '**no**'} | {state['step']:,} |")
+    (OUT / "README.md").write_text(HEAD + "\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+    print(f"{len(rows)} instruments, {sum(p.stat().st_size for p in OUT.glob('*.pt')) / 1e6:.0f} MB in {OUT}")
+
+
+if __name__ == "__main__":
+    main()

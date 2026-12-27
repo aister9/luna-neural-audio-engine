@@ -549,6 +549,26 @@ Same model and settings. Trained on **all** notes, so nothing here measures unse
 - `all_notes` used to validate on every note. 140 notes of up to 9 s took over 5 minutes per validation and filled
   the GPU. `val_notes` and smaller validation batches fixed both; runs before this change are not affected in quality.
 
+### Longer training, and short strings
+
+2026-12-27, one seed, trained within the limits of `train_wideband.py`. 20 evenly spaced notes per model, as above.
+TinySOL: 30,000 steps on all notes. Short strings of VSCO 2 CE: 10,000 steps on the first take of 40 notes (20 pitches,
+soft and loud); the second take is held out.
+
+| | Harmonics | Energy distance (estimates) | Ratio | Listed |
+|---|---|---|---|---|
+| Trombone | 0.84 dB | 0.114 (0.076) | 1.49 | yes |
+| Contrabass | 2.24 dB | 0.246 (0.143) | 1.72 | yes |
+| Cello | 2.47 dB | 0.335 (0.170) | 1.97 | yes |
+| Viola | 2.31 dB | 0.302 (0.150) | 2.01 | no |
+| Spiccato, trained take | 1.19 dB | 0.223 (0.210) | 1.06 | yes |
+| Pizzicato, trained take | 1.25 dB | 0.222 (0.223) | 0.99 | yes |
+| Spiccato, held-out take | 5.87 dB | 0.566 (0.197) | 2.87 | |
+| Pizzicato, held-out take | 6.20 dB | 0.663 (0.238) | 2.79 | |
+
+The short strings are listed by their trained takes, the rule used for every other instrument. The model repeats the
+stroke it learned; how much two real takes differ from each other was not measured.
+
 ## Limitations
 
 - E2 stopped early and used untuned settings. E3 overturned its ranking.

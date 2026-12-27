@@ -1,4 +1,5 @@
-# Instruments that scores may use. Paths are relative to this file.
+# Instruments that scores may use. Paths are relative to this file; `scripts/publish_weights.py` fills weights/.
+# rings (s), held (s): one-shot notes sound this long whatever is written; the length that was learned.
 # level: gain that makes instruments equally loud at volume 1. decays: dies away while held.
 # drift_cents, drift_db: slow wandering, as measured on held notes of the recordings.
 # breath (s): how long a singer lasts; the members of a choir breathe at different moments.
@@ -9,34 +10,34 @@ reed:
   vibrato: 8
   drift_cents: 1.2
   drift_db: 0.22
-  checkpoint: runs/reed_play/last.pt
+  checkpoint: weights/reed.pt
   reverb: 0.28  # default level; `low_cut` removes rumble below that frequency in Hz
   low_cut: 45
   dynamics: 2.0  # its recordings change tone but not loudness with velocity
   about: Acoustic reed (NSynth, research use only). Warm and buzzy, sustained, slow attack of about 50 ms. Works for melody, inner voices and bass.
 bass:
-  checkpoint: runs/bass_play/last.pt
+  checkpoint: weights/bass.pt
   reverb: 0.05
   low_cut: 30
   dynamics: 2.0
   decays: true  # plucked: keeps dying away after the 3 s that were recorded
   about: Electric bass (NSynth, research use only). Plucked, rings and slowly fades. Best from E1 to G3.
 keys:
-  checkpoint: runs/keys_play/last.pt
+  checkpoint: weights/keys.pt
   reverb: 0.25
   low_cut: 90
   dynamics: 2.0
   decays: true
   about: Electric piano (NSynth, research use only). Mellow, struck, fades like a piano. Chords, arpeggios and melody; best from C3 to C6.
 synthbass:
-  checkpoint: runs/synthbass_play/last.pt
+  checkpoint: weights/synthbass.pt
   level: 1.23
   reverb: 0.03
   low_cut: 30
   dynamics: 2.0
   about: Synthesiser bass (NSynth, research use only). Plucky start, then a steady tone; tight and modern.
 guitar:
-  checkpoint: runs/guitar_play/last.pt
+  checkpoint: weights/guitar.pt
   level: 0.62
   reverb: 0.18
   low_cut: 80
@@ -45,7 +46,7 @@ guitar:
   dynamics: 2.0
   about: Steel-like acoustic guitar (NSynth, research use only). Strummed chord names, picking and simple melodies.
 eguitar:
-  checkpoint: runs/eguitar_play/last.pt
+  checkpoint: weights/eguitar.pt
   level: 1.3
   reverb: 0.22
   low_cut: 80
@@ -54,7 +55,7 @@ eguitar:
   dynamics: 2.0
   about: Clean electric guitar (NSynth, research use only). Riffs, chords and singing solos.
 highreed:
-  checkpoint: runs/highreed_play/last.pt
+  checkpoint: weights/highreed.pt
   level: 1.35
   reverb: 0.28
   low_cut: 120
@@ -65,7 +66,7 @@ highreed:
   dynamics: 2.0
   about: Clear high reed (NSynth, research use only). Lead melodies; joins notes and has a light vibrato.
 flute:
-  checkpoint: runs/flute_play/last.pt
+  checkpoint: weights/flute.pt
   level: 0.8
   reverb: 0.32
   low_cut: 200
@@ -76,7 +77,7 @@ flute:
   dynamics: 2.0
   about: Flute (NSynth, research use only). Airy and high; melodies and long counter-lines.
 lowstrings:
-  checkpoint: runs/lowstrings_play/last.pt
+  checkpoint: weights/lowstrings.pt
   level: 0.7
   reverb: 0.3
   low_cut: 35
@@ -87,7 +88,7 @@ lowstrings:
   dynamics: 2.0
   about: Bowed low strings (NSynth, research use only). Long bass notes and warm low lines.
 pizzicato:
-  checkpoint: runs/pizzicato_play/last.pt
+  checkpoint: weights/pizzicato.pt
   level: 1.4
   reverb: 0.3
   low_cut: 60
@@ -95,7 +96,7 @@ pizzicato:
   dynamics: 2.0
   about: Plucked strings (NSynth, research use only). Very short notes; light rhythmic patterns.
 lowbrass:
-  checkpoint: runs/lowbrass_play/last.pt
+  checkpoint: weights/lowbrass.pt
   level: 1.25
   reverb: 0.3
   low_cut: 45
@@ -105,7 +106,7 @@ lowbrass:
   dynamics: 2.0
   about: Low brass (NSynth, research use only). Round and solemn; sustained chords and strong bass lines.
 piano:
-  checkpoint: runs/piano_play/last.pt
+  checkpoint: weights/piano.pt
   level: 1.4
   reverb: 0.22
   low_cut: 40
@@ -113,7 +114,7 @@ piano:
   dynamics: 2.0
   about: Acoustic piano (NSynth, research use only). Chords, arpeggios and melody; about 8 dB softer from D5 up. Its partials are exactly harmonic, so it sounds cleaner than a real one.
 trumpet:
-  checkpoint: runs/trumpet_play/last.pt
+  checkpoint: weights/trumpet.pt
   level: 1.2
   reverb: 0.28
   low_cut: 120
@@ -124,7 +125,7 @@ trumpet:
   dynamics: 2.0
   about: Bright brass in trumpet range (NSynth, research use only). Fanfares, sustained leads and high chords.
 nylon:
-  checkpoint: runs/nylon_play/last.pt
+  checkpoint: weights/nylon.pt
   level: 0.63
   reverb: 0.2
   low_cut: 80
@@ -133,7 +134,7 @@ nylon:
   dynamics: 2.0
   about: Soft acoustic guitar (NSynth, research use only). Picking, arpeggios and quiet strummed chords.
 clav:
-  checkpoint: runs/clav_play/last.pt
+  checkpoint: weights/clav.pt
   level: 1.0
   reverb: 0.12
   low_cut: 90
@@ -141,7 +142,7 @@ clav:
   dynamics: 2.0
   about: Bright electric keyboard (NSynth, research use only). Short funky chords and riffs.
 pluck:
-  checkpoint: runs/pluck_play/last.pt
+  checkpoint: weights/pluck.pt
   level: 1.3
   reverb: 0.25
   low_cut: 60
@@ -149,7 +150,7 @@ pluck:
   dynamics: 2.0
   about: Synthesiser pluck (NSynth, research use only). Fades within three seconds; arpeggios and hooks.
 mallet:
-  checkpoint: runs/mallet_play/last.pt
+  checkpoint: weights/mallet.pt
   level: 6.0
   reverb: 0.3
   low_cut: 150
@@ -157,14 +158,14 @@ mallet:
   dynamics: 2.0
   about: Struck mallets (NSynth, research use only). Very short and dry; accents and patterns from C5 up.
 pad:
-  checkpoint: runs/pad_play/last.pt
+  checkpoint: weights/pad.pt
   level: 1.0
   reverb: 0.3
   low_cut: 90
   dynamics: 2.0
   about: Slow synthesiser pad (NSynth, research use only). Swells for about a second, so give it long notes; background chords.
 lowreed:
-  checkpoint: runs/lowreed_play/last.pt
+  checkpoint: weights/lowreed.pt
   level: 0.9
   reverb: 0.26
   low_cut: 45
@@ -175,7 +176,7 @@ lowreed:
   dynamics: 2.0
   about: Full low reed (NSynth, research use only). Warm melodies, inner voices and bass lines.
 brass:
-  checkpoint: runs/brass_play/last.pt
+  checkpoint: weights/brass.pt
   level: 1.3
   reverb: 0.28
   low_cut: 70
@@ -186,14 +187,14 @@ brass:
   dynamics: 2.0
   about: Broad brass (NSynth, research use only). Chords, swells and strong melodies in the middle range.
 organ:  # misses the harmonic limit of E8 by 0.02 dB; the user listened and approved it
-  checkpoint: runs/organ_play/last.pt
+  checkpoint: weights/organ.pt
   level: 0.78
   reverb: 0.3
   low_cut: 50
   dynamics: 2.0
   about: Electronic organ (NSynth, research use only). Steady and full; sustained chords and melodies.
 trumpet44:
-  checkpoint: runs/trumpet44_play/last.pt
+  checkpoint: weights/trumpet44.pt
   level: 5.31
   legato: true
   vibrato: 8
@@ -204,7 +205,7 @@ trumpet44:
   dynamics: 2.0
   about: Trumpet at the full 44.1 kHz (TinySOL, CC BY 4.0). Round when soft and brassy when loud, so use velocity to shape phrases.
 violin44:
-  checkpoint: runs/violin44_play/last.pt
+  checkpoint: weights/violin44.pt
   swell: 2.0
   bow: 12
   glide: 0.03
@@ -218,7 +219,7 @@ violin44:
   dynamics: 2.0
   about: Violin, 44.1 kHz (TinySOL, CC BY 4.0). Bright solo lines; set players 6 to 12 for a section.
 flute44:
-  checkpoint: runs/flute44_play/last.pt
+  checkpoint: weights/flute44.pt
   level: 3.31
   reverb: 0.3
   low_cut: 200
@@ -229,7 +230,7 @@ flute44:
   dynamics: 2.0
   about: Flute, 44.1 kHz (TinySOL, CC BY 4.0). Soft and airy melodies.
 oboe44:
-  checkpoint: runs/oboe44_play/last.pt
+  checkpoint: weights/oboe44.pt
   level: 1.38
   reverb: 0.28
   low_cut: 180
@@ -240,7 +241,7 @@ oboe44:
   dynamics: 2.0
   about: Oboe, 44.1 kHz (TinySOL, CC BY 4.0). Penetrating, lyrical melodies.
 bassoon44:
-  checkpoint: runs/bassoon44_play/last.pt
+  checkpoint: weights/bassoon44.pt
   level: 2.24
   reverb: 0.26
   low_cut: 50
@@ -251,7 +252,7 @@ bassoon44:
   dynamics: 2.0
   about: Bassoon, 44.1 kHz (TinySOL, CC BY 4.0). Low woodwind lines and basses.
 horn44:
-  checkpoint: runs/horn44_play/last.pt
+  checkpoint: weights/horn44.pt
   level: 2.29
   reverb: 0.35
   low_cut: 50
@@ -262,7 +263,7 @@ horn44:
   dynamics: 2.0
   about: French horn, 44.1 kHz (TinySOL, CC BY 4.0). Round when soft, brassy when loud; calls, chords and slow melodies. players 3 or 4 for a section.
 tuba44:
-  checkpoint: runs/tuba44_play/last.pt
+  checkpoint: weights/tuba44.pt
   level: 2.88
   reverb: 0.25
   low_cut: 35
@@ -273,7 +274,7 @@ tuba44:
   dynamics: 2.0
   about: Bass tuba, 44.1 kHz (TinySOL, CC BY 4.0). Deep brass bass.
 altosax44:
-  checkpoint: runs/altosax44_play/last.pt
+  checkpoint: weights/altosax44.pt
   level: 1.84
   reverb: 0.25
   low_cut: 120
@@ -283,9 +284,68 @@ altosax44:
   drift_db: 0.5
   dynamics: 2.0
   about: Alto saxophone, 44.1 kHz (TinySOL, CC BY 4.0). Expressive melodies.
+cello44:
+  checkpoint: weights/cello44.pt
+  swell: 2.0
+  bow: 12
+  glide: 0.03
+  level: 2.43
+  reverb: 0.3
+  low_cut: 45
+  legato: true
+  vibrato: 12
+  drift_cents: 2
+  drift_db: 0.6
+  dynamics: 2.0
+  about: Cello, 44.1 kHz (TinySOL, CC BY 4.0). Warm low and tenor lines; set players 6 to 10 for a section.
+contrabass44:
+  checkpoint: weights/contrabass44.pt
+  swell: 2.0
+  bow: 12
+  glide: 0.04
+  level: 3.5
+  reverb: 0.28
+  low_cut: 30
+  legato: true
+  vibrato: 6
+  drift_cents: 2
+  drift_db: 0.6
+  dynamics: 2.0
+  about: Double bass, bowed, 44.1 kHz (TinySOL, CC BY 4.0). Foundation of the strings; set players 3 to 6 for a section.
+trombone44:
+  checkpoint: weights/trombone44.pt
+  level: 5.2
+  legato: true
+  vibrato: 4
+  drift_cents: 1.5
+  drift_db: 0.5
+  reverb: 0.3
+  low_cut: 45
+  dynamics: 2.0
+  about: Trombone, 44.1 kHz (TinySOL, CC BY 4.0). Solemn chords when soft, brassy menace when loud. players 3 for a section.
+spiccato44:
+  checkpoint: weights/spiccato44.pt
+  level: 3.0
+  rings: 1.4
+  held: 1.4
+  decays: true
+  reverb: 0.3
+  low_cut: 35
+  dynamics: 2.0
+  about: Short bowed strings from basses to violins, 44.1 kHz (VSCO 2 CE, CC0). Every note is one short stroke, so write eighths and sixteenths; driving battle patterns.
+pizzicato44:
+  checkpoint: weights/pizzicato44.pt
+  level: 4.8
+  rings: 1.9
+  held: 1.9
+  decays: true
+  reverb: 0.3
+  low_cut: 35
+  dynamics: 2.0
+  about: Plucked strings from basses to violins, 44.1 kHz (VSCO 2 CE, CC0). Every note rings out by itself; light patterns and basses.
 # Choirs. `extra` picks the vowel (a, e, i, o, u); `balance` is one gain per checkpoint.
 women_ah:
-  checkpoint: [runs/soprano1_play/last.pt, runs/soprano2_play/last.pt]
+  checkpoint: [weights/soprano1.pt, weights/soprano2.pt]
   extra: [1.0, 0.0, 0.0, 0.0, 0.0]
   players: 12
   level: 3.72
@@ -301,7 +361,7 @@ women_ah:
   dynamics: 2.0
   about: Women's choir on 'ah', open and bright, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
 men_ah:
-  checkpoint: [runs/tenor_play/last.pt, runs/baritone_play/last.pt]
+  checkpoint: [weights/tenor.pt, weights/baritone.pt]
   balance: [1.0, 1.75]
   extra: [1.0, 0.0, 0.0, 0.0, 0.0]
   players: 12
@@ -318,7 +378,7 @@ men_ah:
   dynamics: 2.0
   about: Men's choir on 'ah', open and bright, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.
 women_oh:
-  checkpoint: [runs/soprano1_play/last.pt, runs/soprano2_play/last.pt]
+  checkpoint: [weights/soprano1.pt, weights/soprano2.pt]
   extra: [0.0, 0.0, 0.0, 1.0, 0.0]
   players: 12
   level: 3.72
@@ -334,7 +394,7 @@ women_oh:
   dynamics: 2.0
   about: Women's choir on 'oh', round and solemn, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
 men_oh:
-  checkpoint: [runs/tenor_play/last.pt, runs/baritone_play/last.pt]
+  checkpoint: [weights/tenor.pt, weights/baritone.pt]
   balance: [1.0, 1.75]
   extra: [0.0, 0.0, 0.0, 1.0, 0.0]
   players: 12
@@ -351,7 +411,7 @@ men_oh:
   dynamics: 2.0
   about: Men's choir on 'oh', round and solemn, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.
 women_oo:
-  checkpoint: [runs/soprano1_play/last.pt, runs/soprano2_play/last.pt]
+  checkpoint: [weights/soprano1.pt, weights/soprano2.pt]
   extra: [0.0, 0.0, 0.0, 0.0, 1.0]
   players: 12
   level: 3.72
@@ -367,7 +427,7 @@ women_oo:
   dynamics: 2.0
   about: Women's choir on 'oo', soft and dark, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
 men_oo:
-  checkpoint: [runs/tenor_play/last.pt, runs/baritone_play/last.pt]
+  checkpoint: [weights/tenor.pt, weights/baritone.pt]
   balance: [1.0, 1.75]
   extra: [0.0, 0.0, 0.0, 0.0, 1.0]
   players: 12
