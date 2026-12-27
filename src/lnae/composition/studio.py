@@ -3,16 +3,22 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
+from fractions import Fraction
 from pathlib import Path
+from typing import Any
 
 import torch
 import yaml
 from torch import Tensor
 
+from lnae.audio.export import find_ffmpeg
 from lnae.audio.wav import write_wav
+from lnae.composition import game
 from lnae.composition.score import FORMAT, KIT, Part, Score, ScoreError, parse_score, pitch_name, review, score_notes
 from lnae.dsp import DRUMS, Channel, master, mix_down
-from lnae.dsp.mixing import resample
+from lnae.datasets.provenance import Provenance
+from lnae.dsp.mixing import limit, lufs, master_gain, resample
 from lnae.performance.midi import MidiNote
 from lnae.performance.performer import DrumKit, Performer, Style
 from lnae.training.trainer import load_instrument
@@ -34,11 +40,17 @@ class Studio:
             entry = self.listed[name]
             paths = entry["checkpoint"]
             self._loaded[name] = [
-                Performer(load_instrument(self.root / path, self.device)[0], dynamics=entry.get("dynamics", 0.0),
+                self._performer(self.root / path, dynamics=entry.get("dynamics", 0.0),
                           decays=entry.get("decays", False), extra=tuple(entry.get("extra", ())),
                           held=entry.get("held", 3.0))
                 for path in ([paths] if isinstance(paths, str) else paths)]
         return self._loaded[name]
+
+    def _performer(self, path: Path, **settings: Any) -> Performer:
+        model, checkpoint = load_instrument(path, self.device)
+        performer = Performer(model, **settings)
+        performer.provenance = Provenance(**checkpoint["provenance"]) if checkpoint.get("provenance") else None
+        return performer
 
     def _range(self, name: str) -> tuple[float, float]:
         """The pitches that every performer of the instrument has learned."""
@@ -66,7 +78,8 @@ class Studio:
             legato=entry.get("legato", False) if part.legato is None else part.legato,
             vibrato=entry.get("vibrato", 0.0) if part.vibrato is None else part.vibrato,
             drift_cents=2 * humanize * entry.get("drift_cents", 0.0),
-            drift_db=2 * humanize * entry.get("drift_db", 0.0), vary=2 * humanize)
+            drift_db=2 * humanize * entry.get("drift_db", 0.0), vary=2 * humanize,
+            swell=entry.get("swell", 0.0), bow=entry.get("bow", 0.0), glide=entry.get("glide", 0.05))
 
     def guide(self) -> str:
         """The score format and the available instruments."""
@@ -74,7 +87,7 @@ class Studio:
         for name, entry in self.listed.items():
             low, high = self._range(name)
             lines.append(f"  {name}: {pitch_name(int(low))} to {pitch_name(int(high))}. {entry['about']}")
-        lines.append(f"  {KIT}: {', '.join(DRUMS)}. Synthesised kit; every hit rings out by itself.")
+        lines.append(f"  {KIT}: {', '.join(DRUMS)}. Synthesised kit; every hit rings out by itself. bassdrum and the taikos are large orchestral drums, clang is a struck iron plate for rare, menacing accents; kick and toms suit bands.")
         lines.append("There are no other instruments yet. The song is stereo at 44.1 kHz. Instruments marked NSynth have nothing above 8 kHz.")
         return "\n".join(lines)
 
@@ -83,6 +96,11 @@ class Studio:
         unknown = {p.instrument for p in score.parts.values()} - {*self.listed, KIT}
         if unknown:
             raise ScoreError(f"unknown instruments {sorted(unknown)}; available: {sorted([*self.listed, KIT])}")
+        if score.commercial and not self.credits(score)[1]:
+            free = [n for n in self.listed if all(p.provenance and p.provenance.commercial_use
+                                                  for p in self.instrument(n))]
+            raise ScoreError(f"purpose is commercial, but {self.credits(score)[0].splitlines()[-2]}. "
+                             f"Cleared instruments: {', '.join(free)}, {KIT}")
         ranges = {p.instrument: self._range(p.instrument)
                   for p in score.parts.values() if p.instrument != KIT}
         warnings, facts = review(score, ranges)
@@ -93,36 +111,80 @@ class Studio:
     def check(self, text: str) -> str:
         return "The score can be played.\n" + self._review(text)[1]
 
-    def render(self, text: str) -> str:
-        """Play the score. Every render gets a new version number; nothing is overwritten."""
-        score, summary = self._review(text)
-        rate = SAMPLE_RATE
-        channels = []
+    def _channels(self, score: Score, span: tuple[Fraction, Fraction] | None = None,
+                  origin: float = 0.0) -> dict[str, Channel]:
+        """Every part, played. With `span` only those beats; `origin` is the second of the song at sample 0."""
         strums = {name: entry.get("strum", 0.0) for name, entry in self.listed.items()}
-        for seed, (name, notes) in enumerate(score_notes(score, strums=strums).items()):
+        channels = {}
+        for seed, (name, notes) in enumerate(score_notes(score, strums=strums, span=span).items()):
+            if not notes:
+                continue
+            notes = [replace(n, start=max(0.0, n.start - origin)) for n in notes]
             part = score.parts[name]
             entry = self.listed.get(part.instrument, {})
             if part.instrument == KIT:
-                audio = DrumKit(rate).perform(notes, first_seed=seed * 100_000)
+                audio = DrumKit(SAMPLE_RATE).perform(notes, first_seed=seed * 100_000)
             else:
                 audio = self._play(part.instrument, notes, part.players or entry.get("players", 1), seed * 100_000,
                                    self._style(part, entry, score.humanize))
-                audio = resample(audio, self.instrument(part.instrument)[0].synth.sample_rate, rate)
-            audio = audio * part.volume * entry.get("level", 1.0)
+                audio = resample(audio, self.instrument(part.instrument)[0].synth.sample_rate, SAMPLE_RATE)
             reverb = part.reverb
             if reverb is None:
                 reverb = entry.get("reverb", DEFAULT_REVERB.get(part.instrument, 0.2))
-            channels.append(Channel(audio, part.pan, reverb, entry.get("low_cut", 0.0)))
-        mix = mix_down(channels, rate, score.room, length=round(score.seconds * rate))
-        audio, _, cut = master(mix, rate)
+            channels[name] = Channel(audio * part.volume * entry.get("level", 1.0), part.pan, reverb,
+                                     entry.get("low_cut", 0.0))
+        return channels
+
+    def _layers(self, score: Score, span: tuple[Fraction, Fraction] | None, origin: float) -> dict[str, Tensor]:
+        """[2, T] for each layer of the score, reverb included. The room adds up, so the layers do too."""
+        channels = self._channels(score, span, origin)
+        length = max((c.audio.shape[-1] for c in channels.values()), default=0)
+        names = dict.fromkeys(p.layer for p in score.parts.values())
+        layers = {layer: mix_down([c for n, c in channels.items() if score.parts[n].layer == layer],
+                                  SAMPLE_RATE, score.room, length) for layer in names}
+        size = max(a.shape[1] for a in layers.values())
+        return {n: torch.nn.functional.pad(a, (0, size - a.shape[1])) for n, a in layers.items()}
+
+    def _new(self, title: str, text: str) -> Path:
+        """Save the score under the next free version number. Returns the path without its suffix."""
         # Hangul and other letters are kept; anything that could form a path is not.
-        slug = re.sub(r"[^\w-]+", "_", score.title).strip("_")[:60] or "song"
+        slug = re.sub(r"[^\w-]+", "_", title).strip("_")[:60] or "song"
         self.songs.mkdir(parents=True, exist_ok=True)
         version = 1
         while (self.songs / f"{slug}-v{version}.yaml").exists():
             version += 1
         base = self.songs / f"{slug}-v{version}"
         base.with_name(base.name + ".yaml").write_text(text, encoding="utf-8")
+        return base
+
+    def credits(self, score: Score) -> tuple[str, bool]:
+        """The attribution that the recordings behind this score require, and whether all allow selling."""
+        sources: dict[tuple[str, str], list[str]] = {}
+        blocked = []
+        for name in dict.fromkeys(p.instrument for p in score.parts.values()):
+            if name == KIT:
+                continue
+            for performer in self.instrument(name):
+                origin = performer.provenance
+                if origin is None or not origin.commercial_use:
+                    blocked.append(name)
+                if origin is not None:
+                    sources.setdefault((origin.source, origin.license), []).append(origin.dataset)
+        lines = ["Instruments of this music were modelled with LNAE from these recordings:"]
+        lines += [f"- {source}, {license}: {', '.join(dict.fromkeys(sets))}"
+                  for (source, license), sets in sources.items()]
+        if blocked:
+            lines.append(f"NOT cleared for commercial use because of: {', '.join(dict.fromkeys(blocked))}")
+        lines.append("Drums are synthesised and need no credit. This is a working record, not legal advice.")
+        return "\n".join(lines) + "\n", not blocked
+
+    def render(self, text: str) -> str:
+        """Play the score. Every render gets a new version number; nothing is overwritten."""
+        score, summary = self._review(text)
+        rate = SAMPLE_RATE
+        mix = mix_down(list(self._channels(score).values()), rate, score.room, length=round(score.seconds * rate))
+        audio, _, cut = master(mix, rate)
+        base = self._new(score.title, text)
         wav = base.with_name(base.name + ".wav")
         write_wav(wav, audio, rate)
         lines = [f"Wrote {wav}", summary, "Loudness by section (RMS, dB below full scale):"]
@@ -137,3 +199,46 @@ class Studio:
             lines.append(f"The limiter cut the highest peak by {cut:.0f} dB; one part or hit is much louder "
                          "than the rest.")
         return "\n".join(lines)
+
+    def export(self, text: str, loudness: float = -16.0) -> str:
+        """Write the files a game needs into a new folder: the music, its layers, cues and credits."""
+        score, summary = self._review(text)
+        rate = SAMPLE_RATE
+        loop, ending = None, None
+        if score.loop:
+            begin, end = (score.time(b) for b in score.loop)
+            intro = self._layers(score, (Fraction(0), score.loop[0]), 0.0) if score.loop[0] else {}
+            lead = round(min(game.LEAD, begin) * rate)
+            at, length = round(begin * rate), round((end - begin) * rate)
+            looped = game.join(intro, self._layers(score, score.loop, (at - lead) / rate), at, length, lead)
+            layers, loop = looped.layers, (looped.start, looped.end)
+            if score.loop[1] < score.beats:
+                ending = self._layers(score, (score.loop[1], score.beats), end)
+        else:
+            layers = self._layers(score, None, 0.0)
+        quiet = [name for name, audio in layers.items() if not audio.any()]
+        layers = {name: audio for name, audio in layers.items() if name not in quiet}
+        gain = master_gain(sum(layers.values()), rate, loudness)
+        done = {name: audio * gain for name, audio in layers.items()}
+        if loop:
+            done = {name: game.seal(audio, *loop, rate) for name, audio in done.items()}
+        full = sum(done.values())
+        base = self._new(score.title, text)
+        folder = base.with_name(base.name + "_game")
+        sounds = {"music": full, **(done if len(done) > 1 else {})}
+        files = {name: game.write_files(folder, name, audio, rate, loop) for name, audio in sounds.items()}
+        if ending:
+            tail = sum(ending.values()) * float(gain.max())  # the gain where the limiter rests
+            files["ending"] = game.write_files(folder, "ending", limit(tail, rate)[0], rate, None)
+        credits, commercial = self.credits(score)
+        (folder / "CREDITS.txt").write_text(credits, encoding="utf-8")
+        game.write_cues(folder, score, rate, loop, list(done), full, files, commercial)
+        lines = [f"Wrote {folder}", summary, f"Layers: {', '.join(done)}",
+                 f"Loudness {lufs(full, rate):.1f} LUFS, peak {float(full.abs().max()):.2f}"]
+        if loop:
+            lines.append(f"Loop from {loop[0] / rate:.2f} s to {loop[1] / rate:.2f} s (samples {loop[0]} to {loop[1]})")
+        if quiet:
+            lines.append(f"Layers without a note were left out: {', '.join(quiet)}")
+        if not find_ffmpeg():
+            lines.append("No Ogg files: set LNAE_FFMPEG to the path of ffmpeg to get them.")
+        return "\n".join([*lines, credits])

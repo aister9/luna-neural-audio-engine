@@ -77,14 +77,15 @@ at 1 and harmonics that keep the recorded amplitude; nothing is normalised.
   reverb and room time. Drums have fixed places in the stereo image.
 - **Master.** One gain for the whole song brings its loudest 3 s to -14 dB RMS, then a limiter turns
   down only peaks above -1 dB. Balance between notes, parts and sections stays as written.
-- **Drums.** `lnae.dsp.drums` synthesises 12 drums from tuned decays and shaped noise. They are
-  neither learned nor recorded. `DrumKit` maps General MIDI notes to them.
+- **Drums.** `lnae.dsp.drums` synthesises 16 drums from tuned decays and shaped noise. They are
+  neither learned nor recorded. `bassdrum` and three taikos have the modes of a round membrane, excited
+  differently by every hit, and the crash excites other modes each time; the kick and toms repeat exactly. `DrumKit` maps General MIDI notes to them.
 - **Expression.** `Style` holds legato, vibrato, drift and variation; all zero plays notes exactly as
   learned. A slurred phrase is one synthesis with continuous phase: the pitch glides and the learned levels
   crossfade in 50 ms, and later notes skip the first 120 ms. Random parts depend only on the seed.
 - **Chord names.** `lnae.composition.chords` picks the inversion that moves least from the chord before.
-- **Sections and choirs.** `players` renders every part several times with other tuning, timing, vibrato and
-  body size, spread in stereo. A choir lists several checkpoints, and the players are shared among those singers.
+- **Sections and choirs.** `players` renders every part several times with other tuning, timing, vibrato depth
+  and speed, brightness and body size, spread in stereo. A choir lists several checkpoints, and the players are shared among those singers.
 - **Sample rates.** Songs are 44.1 kHz; `resample` lifts instruments that run at 16 kHz.
 - **Film sync.** `sync` in a score pins beats to seconds; the tempo is linear between them. In
   `examples/astral_bloom.yaml` all 16 hits land within 5 ms of the picture.

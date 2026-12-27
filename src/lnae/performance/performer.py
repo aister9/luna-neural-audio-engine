@@ -37,6 +37,11 @@ class Style:
     drift_db: float = 0.0  # and of the level; brightness follows it
     vary: float = 0.0  # 1: every note differs by about 0.5 dB in level, 0.7 dB per octave in tone, 1.5 cents
     detune: float = 0.0  # cents, constant
+    speed: float = 1.0  # of the vibrato, relative to 5.3 cycles per second
+    tilt: float = 0.0  # dB per octave: brighter above 0, darker below
+    swell: float = 0.0  # dB by which a held note grows towards its middle
+    bow: float = 0.0  # dB of extra noise while a note starts, also within a slur
+    glide: float = 0.05  # seconds in which one slurred note turns into the next
     size: float = 1.0  # moves the resonances: 0.95 sounds like a slightly larger body or throat
 
 
@@ -66,7 +71,6 @@ class Performer:
     REMEMBERED = 200  # notes; each takes about 0.6 MB on the device
     SKIP = 0.12  # seconds of attack that a slurred note leaves out
     EDGE = 300.0  # Hz below Nyquist in which harmonics fade; a bend would switch them on and off
-    JOIN = 0.05  # seconds in which one slurred note turns into the next
 
     def __init__(
         self, model: HarmonicNoiseInstrument, held: float = 3.0, softest: float = 25.0,
@@ -134,16 +138,23 @@ class Performer:
             different = torch.randn(3, generator=chance).to(self.device) * style.vary
             index = (time - start).clamp_min(0) + (round(self.SKIP * self.rate) if i else 0)
             tone = self._body(note, index) * self._tilt(0.5 * different[:1], 0.7 * different[1:2])
+            local, length = (time - start) / self.rate, (end - start) / self.rate
+            if style.swell and length > 0.5:
+                shape = style.swell * (torch.sin(math.pi * (local / length).clamp(0, 1)) - 0.5)
+                tone = tone * self._tilt(shape, 0.3 * shape)
+            if style.bow:
+                scratch = style.bow * torch.exp(-local.clamp_min(0) / 0.06) * (local >= 0)
+                tone = torch.cat([tone[:, : self.synth.n_harmonics],
+                                  tone[:, self.synth.n_harmonics :] * 10 ** (scratch[:, None] / 20)], 1)
             pitch = 100.0 * note.pitch + 1.5 * different[2].expand(off + 1)
             if levels is None:
                 levels, cents = tone, pitch
             else:
-                turn = _ease((time - start) / max(1, min(self.JOIN * self.rate, (end - start) / 2)))
+                turn = _ease((time - start) / max(1, min(style.glide * self.rate, (end - start) / 2)))
                 levels = levels + (tone - levels) * turn[:, None]
                 levels = levels * (1 - 0.6 * turn * (1 - turn))[:, None]  # the tongue or finger is heard slightly
                 cents = cents + (pitch - cents) * turn
             if style.vibrato and end - start > 0.4 * self.rate:  # sets in late and stops with the note
-                local = (time - start) / self.rate
                 shake = shake + style.vibrato * _ease((local - 0.25) / 0.45) * _ease((end - time) / (0.06 * self.rate)
                                                                                  + (i + 1 == len(notes))) * (time <= end)
         learned = self._learned_note(notes[-1].pitch, notes[-1].velocity)
@@ -156,7 +167,8 @@ class Performer:
 
         cents, shake = lengthen(cents), lengthen(shake)
         if style.vibrato:
-            speed = 5.3 + 0.25 * _wander(frames, self.rate, chance).to(self.device)
+            speed = 5.3 * style.speed + 0.35 * _wander(frames, self.rate, chance).to(self.device)
+            shake = shake * (1 + 0.3 * _wander(frames, self.rate, chance).to(self.device)).clamp(0.2, 1.8)
             swing = torch.sin(2 * math.pi * wrapped_cumsum(speed / self.rate))
             cents = cents + shake * swing
             levels = levels * self._tilt(0.03 * shake * swing, 0.01 * shake * swing)
@@ -165,6 +177,9 @@ class Performer:
         if style.drift_db:
             change = style.drift_db * _wander(frames, self.rate, chance).to(self.device)
             levels = levels * self._tilt(change, 0.25 * change)
+        if style.tilt:
+            octaves = levels.new_full((1,), style.tilt)
+            levels = levels * self._tilt(-1.5 * octaves, octaves)  # about as loud as before
         harmonics, noise = levels.split([self.synth.n_harmonics, self.synth.n_noise_bands], 1)
         cents = cents + style.detune
         if style.size != 1:
@@ -205,16 +220,18 @@ class Performer:
                  width: float = 0.8) -> Tensor:
         """The same notes by several players, as [2, T].
 
-        Everyone has their own body size, tuning, timing, vibrato and place. Together they are about
+        Everyone has their own body size, brightness, tuning, timing, vibrato and place. Together they are about
         as loud as one player.
         """
         chance = torch.Generator().manual_seed(first_seed)
         sounds = []
         for i in range(players):
             tuning, size, late = torch.randn(3, generator=chance).clamp(-2, 2).tolist()
-            own = replace(style, detune=style.detune + 6 * tuning, size=style.size * (1 + 0.035 * size),
+            quick, bright = torch.randn(2, generator=chance).clamp(-2, 2).tolist()
+            own = replace(style, speed=style.speed * (1 + 0.08 * quick), tilt=style.tilt + 0.9 * bright,
+                          swell=style.swell * (0.3 + 1.4 * float(torch.rand(1, generator=chance))), detune=style.detune + 6 * tuning, size=style.size * (1 + 0.035 * size),
                           vibrato=style.vibrato * (0.7 + 0.6 * float(torch.rand(1, generator=chance))))
-            jitter = (0.018 * torch.randn(len(notes), generator=chance).clamp(-2, 2) + 0.01 * late).tolist()
+            jitter = (0.022 * torch.randn(len(notes), generator=chance).clamp(-2, 2) + 0.014 * late).tolist()
             moved = [replace(n, start=max(0.0, n.start + j)) for n, j in zip(notes, jitter)]
             place = width * (2 * i / (players - 1) - 1) if players > 1 else 0.0
             sounds.append((0, pan(self.perform(moved, first_seed + 1000 * (i + 1), own), place) / players**0.5))
@@ -252,7 +269,7 @@ class DrumKit:
     # Places as heard from the audience; everything else is in the centre.
     PLACES = {DRUMS["hat"]: 0.35, DRUMS["openhat"]: 0.35, DRUMS["shaker"]: 0.5, DRUMS["ride"]: -0.4,
               DRUMS["crash"]: -0.5, DRUMS["hightom"]: 0.3, DRUMS["midtom"]: -0.1, DRUMS["lowtom"]: -0.45,
-              DRUMS["rim"]: 0.15}
+              DRUMS["rim"]: 0.15, DRUMS["taiko"]: -0.2, DRUMS["midtaiko"]: 0.2, DRUMS["hightaiko"]: 0.4}
 
     def __init__(self, sample_rate: int) -> None:
         self.sample_rate = sample_rate

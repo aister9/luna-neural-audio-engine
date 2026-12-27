@@ -1,6 +1,7 @@
 # Instruments that scores may use. Paths are relative to this file.
 # level: gain that makes instruments equally loud at volume 1. decays: dies away while held.
 # drift_cents, drift_db: slow wandering, as measured on held notes of the recordings.
+# swell (dB), bow (dB of noise at note starts), glide (s): how notes are shaped and joined.
 # legato, vibrato (cents), strum (ms): normal way of playing; scores can change them per part.
 reed:
   legato: true
@@ -203,6 +204,9 @@ trumpet44:
   about: Trumpet at the full 44.1 kHz (TinySOL, CC BY 4.0). Round when soft and brassy when loud, so use velocity to shape phrases.
 violin44:
   checkpoint: runs/violin44_play/last.pt
+  swell: 2.0
+  bow: 12
+  glide: 0.03
   level: 3.55
   reverb: 0.3
   low_cut: 150
@@ -290,7 +294,8 @@ women_ah:
   legato: true
   vibrato: 14
   drift_cents: 6
-  drift_db: 0.8
+  drift_db: 1.3
+  swell: 2.5
   dynamics: 2.0
   about: Women's choir on 'ah', open and bright, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
 men_ah:
@@ -305,7 +310,8 @@ men_ah:
   legato: true
   vibrato: 14
   drift_cents: 6
-  drift_db: 0.8
+  drift_db: 1.3
+  swell: 2.5
   dynamics: 2.0
   about: Men's choir on 'ah', open and bright, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.
 women_oh:
@@ -319,7 +325,8 @@ women_oh:
   legato: true
   vibrato: 14
   drift_cents: 6
-  drift_db: 0.8
+  drift_db: 1.3
+  swell: 2.5
   dynamics: 2.0
   about: Women's choir on 'oh', round and solemn, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
 men_oh:
@@ -334,7 +341,8 @@ men_oh:
   legato: true
   vibrato: 14
   drift_cents: 6
-  drift_db: 0.8
+  drift_db: 1.3
+  swell: 2.5
   dynamics: 2.0
   about: Men's choir on 'oh', round and solemn, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.
 women_oo:
@@ -348,7 +356,8 @@ women_oo:
   legato: true
   vibrato: 14
   drift_cents: 6
-  drift_db: 0.8
+  drift_db: 1.3
+  swell: 2.5
   dynamics: 2.0
   about: Women's choir on 'oo', soft and dark, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
 men_oo:
@@ -363,6 +372,7 @@ men_oo:
   legato: true
   vibrato: 14
   drift_cents: 6
-  drift_db: 0.8
+  drift_db: 1.3
+  swell: 2.5
   dynamics: 2.0
   about: Men's choir on 'oo', soft and dark, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.

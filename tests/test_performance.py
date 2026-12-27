@@ -190,7 +190,7 @@ def test_vibrato_sets_in_late_and_only_on_long_notes(model) -> None:
         f0 = performer.parameters([one(60, 90, duration)], style, 1).f0[0]
         return 1200 * torch.log2(f0 / f0[0])
     long = bend(2.0)
-    assert long[:60].abs().max() < 0.01 and 18 < long[250:500].abs().max() < 21
+    assert long[:60].abs().max() < 0.01 and 12 < long[250:500].abs().max() < 32  # the depth wanders
     assert bend(0.3).abs().max() < 0.01
     turns = (long[250:500].sign().diff() != 0).sum()
     assert 9 <= turns <= 12  # about 5.3 Hz for one second
@@ -235,3 +235,31 @@ def test_size_moves_resonances_but_not_pitch(model) -> None:
     assert torch.equal(plain.f0, small.f0)
     log = plain.harmonics[0, 60].log()
     assert torch.allclose(small.harmonics[0, 60, 10], log[9].exp(), rtol=1e-4)  # 11 / 1.1 = 10th harmonic
+
+
+@pytest.mark.parametrize("name", ["bassdrum", "taiko", "midtaiko", "hightaiko", "crash", "clang"])
+def test_every_orchestral_hit_differs_and_hard_hits_are_brighter(name: str) -> None:
+    alike = torch.corrcoef(torch.stack([drum_hit(DRUMS[name], 110, 44100, seed) for seed in range(6)]))
+    assert float((alike.sum() - 6) / 30) < 0.95  # 1.00 for the kick and toms
+
+    def centre(x: torch.Tensor) -> float:
+        power = torch.fft.rfft(x).abs().square()
+        return float((power * torch.arange(len(power))).sum() / power.sum())
+    soft, hard = (sum(centre(drum_hit(DRUMS[name], v, 44100, s)) for s in range(4)) for v in (40, 120))
+    assert hard > 1.05 * soft
+
+
+def test_players_differ_in_vibrato_speed(model) -> None:
+    note = [one(60, 90, 2.0)]
+    slow, fast = (Performer(model).parameters(note, Style(vibrato=30, speed=s)).f0[0] for s in (0.8, 1.2))
+    turns = lambda f0: int(((f0[1:] - f0[:-1]).sign().diff() != 0).sum())
+    assert turns(fast) > turns(slow)
+
+
+def test_bow_adds_noise_at_starts_and_swell_peaks_in_the_middle(model) -> None:
+    note, performer = [one(60, 90, 1.0)], Performer(model)
+    plain, bowed = performer.parameters(note), performer.parameters(note, Style(bow=12))
+    more = 20 * torch.log10(bowed.noise[0].norm(dim=1) / plain.noise[0].norm(dim=1))
+    assert more[0] == pytest.approx(12, abs=0.1) and more[125] < 0.1
+    grown = performer.parameters(note, Style(swell=2)).harmonics[0, :, 0] / plain.harmonics[0, :, 0]
+    assert 20 * float(torch.log10(grown[125] / grown[1])) == pytest.approx(2, abs=0.1)

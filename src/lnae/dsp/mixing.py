@@ -98,15 +98,57 @@ def loudness(audio: Tensor, rate: int, window: float = 3.0) -> float:
     return 10 * math.log10(float((total[size:] - total[:-size]).max()) / size + 1e-12)
 
 
+def lufs(audio: Tensor, rate: int) -> float:
+    """Integrated loudness of [2, T] after ITU-R BS.1770: K-weighted, quiet stretches left out."""
+    if audio.shape[1] < round(0.4 * rate):
+        audio = torch.nn.functional.pad(audio, (0, round(0.4 * rate) - audio.shape[1]))
+    size = audio.shape[1] + rate // 10  # room for the filters to ring out
+    z = torch.exp(-2j * math.pi * torch.arange(size // 2 + 1, dtype=torch.float64) / size)
+
+    def biquad(b: tuple[float, ...], a: tuple[float, ...]) -> Tensor:
+        return (b[0] + b[1] * z + b[2] * z**2) / (1 + a[0] * z + a[1] * z**2)
+
+    def section(frequency: float, q: float, db: float | None) -> Tensor:
+        k = math.tan(math.pi * frequency / rate)
+        a0 = 1 + k / q + k * k
+        a = (2 * (k * k - 1) / a0, (1 - k / q + k * k) / a0)
+        if db is None:
+            return biquad((1.0, -2.0, 1.0), a)
+        high = 10 ** (db / 20)
+        band = high**0.4996667741545416
+        return biquad(((high + band * k / q + k * k) / a0, 2 * (k * k - high) / a0,
+                       (high - band * k / q + k * k) / a0), a)
+
+    weight = section(1681.974450955533, 0.7071752369554196, 3.999843853973347)
+    weight = weight * section(38.13547087602444, 0.5003270373238773, None)
+    heard = torch.fft.irfft(torch.fft.rfft(audio.double(), size) * weight, size)[:, : audio.shape[1]]
+    block = round(0.4 * rate)
+    total = torch.nn.functional.pad(heard.square().sum(0).cumsum(0), (1, 0))
+    at = torch.arange(0, audio.shape[1] - block + 1, block // 4)
+    power = (total[at + block] - total[at]) / block
+    level = -0.691 + 10 * torch.log10(power.clamp_min(1e-15))
+    kept = level > -70
+    if not kept.any():
+        return -120.0
+    kept &= level > -0.691 + 10 * torch.log10(power[kept].mean()) - 10
+    return float(-0.691 + 10 * torch.log10(power[kept].mean()))
+
+
 def limit(audio: Tensor, rate: int, ceiling: float = 0.89) -> tuple[Tensor, float]:
-    """Turn down only the peaks above `ceiling`, both sides alike. Also returns the largest cut in dB.
+    """Turn down only the peaks above `ceiling`, both sides alike. Also returns the largest cut in dB."""
+    gain, cut = limiter_gain(audio, rate, ceiling)
+    return audio * gain, cut
+
+
+def limiter_gain(audio: Tensor, rate: int, ceiling: float = 0.89) -> tuple[Tensor, float]:
+    """The limiter's gain for every sample of [2, T], and the largest cut in dB.
 
     The gain falls smoothly over 20 ms before a peak and recovers in the same time after it.
     """
     block, reach = max(1, rate // 1000), 20
     count = math.ceil(audio.shape[1] / block)
     if count == 0:
-        return audio, 0.0
+        return audio.new_ones(0), 0.0
     peaks = torch.nn.functional.pad(audio.abs().amax(0), (0, count * block - audio.shape[1]))
     need = (ceiling / peaks.view(count, block).amax(1).clamp_min(1e-9)).clamp_max(1)
     # Lowest gain needed nearby, then a mean over a shorter span, so no peak can slip through.
@@ -115,7 +157,7 @@ def limit(audio: Tensor, rate: int, ceiling: float = 0.89) -> tuple[Tensor, floa
         lowest.expand(1, 1, 2 * reach + 1))
     smooth = torch.nn.functional.avg_pool1d(edges, 2 * reach + 1, 1)
     gain = torch.nn.functional.interpolate(smooth, size=count * block, mode="linear", align_corners=False)
-    return audio * gain[0, 0, : audio.shape[1]], float(-20 * need.min().log10())
+    return gain[0, 0, : audio.shape[1]], float(-20 * need.min().log10())
 
 
 def master(audio: Tensor, rate: int, target: float = -14.0) -> tuple[Tensor, float, float]:
@@ -130,3 +172,12 @@ def master(audio: Tensor, rate: int, target: float = -14.0) -> tuple[Tensor, flo
     gain = target - level
     limited, cut = limit(audio * 10 ** (gain / 20), rate)
     return limited, gain, cut
+
+
+def master_gain(audio: Tensor, rate: int, target: float) -> Tensor:
+    """Gain for every sample that brings the whole to `target` LUFS and keeps its peaks under the ceiling."""
+    level = lufs(audio, rate)
+    if level < -90:
+        return audio.new_ones(audio.shape[1])
+    gain = 10 ** ((target - level) / 20)
+    return gain * limiter_gain(audio * gain, rate)[0]

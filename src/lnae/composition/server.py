@@ -25,7 +25,8 @@ LNAE plays text scores on its own neural instruments and writes WAV files on thi
 To make a song: call score_guide once; plan the mood, key, tempo, form and where the tension peaks;
 write the score section by section; call check_score and fix the errors and any warning you did not
 intend; then call render_song and give the user the path of the WAV file. You cannot hear the
-result, so ask the user what to change and render a new version."""
+result, so ask the user what to change and render a new version. For game music also set `loop` and
+`layer` (see score_guide), and call export_for_game when the user likes the song."""
 
 SCORE_INPUT = {
     "type": "object",
@@ -40,6 +41,9 @@ TOOLS = [
      "range, clashes, repetition and length.", "inputSchema": SCORE_INPUT},
     {"name": "render_song", "description": "Play a score and write a new numbered WAV file. Returns its "
      "path and the loudness of each section.", "inputSchema": SCORE_INPUT},
+    {"name": "export_for_game", "description": "Write a folder of game files for a finished score: seamless "
+     "loop, one file per layer, WAV and Ogg, bar times for transitions, and credits. Use it once the user "
+     "likes the song.", "inputSchema": SCORE_INPUT},
 ]
 
 
@@ -55,6 +59,7 @@ def call_tool(studio: Studio, params: dict) -> dict:
         "score_guide": studio.guide,
         "check_score": lambda: studio.check(arguments["score"]),
         "render_song": lambda: studio.render(arguments["score"]),
+        "export_for_game": lambda: studio.export(arguments["score"]),
     }
     if name not in tools:
         raise RpcError(-32602, f"unknown tool: {name}")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 import yaml
@@ -32,6 +32,9 @@ humanize: 0.5          # optional, 0 to 1: small random timing and velocity diff
 room: 1.4              # optional reverb time in seconds, 0.3 (small room) to 6 (cathedral)
 sync: {0: 0, 16: 7.21} # optional, for film: beat of the song -> second. The tempo bends in between;
                        # beats may be fractions such as 17/3
+loop: [B, C]           # optional, for games: from the first B to the last C of `form` repeats for ever;
+                       # what comes before is a one-time intro, what comes after a separate ending
+purpose: commercial    # optional: refuse instruments whose recordings are not cleared for selling
 parts:                 # one entry per voice
   melody: {instrument: reed, volume: 1.0, length: 0.95, pan: 0.1, reverb: 0.3}
   bass: {instrument: reed, volume: 0.8}
@@ -61,6 +64,8 @@ More optional settings of a part; leave them out for the instrument's own way of
   vibrato: 15     cents, on notes longer than 0.4 s; 0 is off, 40 is operatic
   strum: 20       milliseconds between the notes of a chord, lowest first
   register: C4    centre of the notes chosen for chord names (default C4)
+  layer: battle   for games: parts of one layer share a file that the game can switch on and off
+  tremolo: 12     strokes per second on every note longer than two strokes, as in agitated strings
   players: 5      up to 16 players on every note, slightly apart and spread in stereo: sections and choirs
 The finished song is brought to a common loudness, so `volume` only sets the balance between parts.
 """
@@ -82,6 +87,8 @@ class Part:
     strum: float | None = None
     register: int = 60
     players: int = 0  # 0: the default of the instrument
+    layer: str = "base"
+    tremolo: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -106,6 +113,8 @@ class Score:
     room: float = 1.4
     bars_text: dict[str, list[str]] = field(default_factory=dict)  # part -> text of every bar
     sync: list[tuple[Fraction, float]] = field(default_factory=list)  # (beat, second), rising
+    loop: tuple[Fraction, Fraction] | None = None  # (first beat, beat after the last)
+    commercial: bool = False
 
     @property
     def beats(self) -> Fraction:
@@ -228,7 +237,7 @@ def parse_score(text: str) -> Score:
         raise ScoreError("the score must be a YAML mapping with title, tempo, parts, sections and form")
     problems = [f"unknown key {k!r}" for k in data
                 if k not in ("title", "tempo", "beats_per_bar", "key", "humanize", "room", "sync", "parts",
-                             "sections", "form")]
+                             "sections", "form", "loop", "purpose")]
     tempo = _number(data, "tempo", None, 20, 300, "", problems)
     per_bar = Fraction(str(_number(data, "beats_per_bar", 4, 1, 16, "", problems)))
     humanize = _number(data, "humanize", 0.5, 0, 1, "", problems)
@@ -254,13 +263,17 @@ def parse_score(text: str) -> Score:
             continue
         problems += [f"{where}unknown key {k!r}" for k in raw if k not in ("instrument", "volume", "length", "pan", "reverb",
                                                                "legato", "vibrato", "strum", "register",
-                                                               "players")]
+                                                               "players", "layer", "tremolo")]
         legato, register = raw.get("legato"), str(raw.get("register", "C4"))
         if legato is not None and not isinstance(legato, bool):
             problems.append(where + "legato must be true or false")
         if not PITCH.fullmatch(register):
             problems.append(where + "register must be a pitch such as C4")
             register = "C4"
+
+        layer = str(raw.get("layer", "base"))
+        if not re.fullmatch(r"\w[\w-]{0,30}", layer) or layer == "music":
+            problems.append(where + "layer must be a short word of letters, digits, _ and -, other than 'music'")
 
         def optional(key: str, high: float) -> float | None:
             return _number(raw, key, 0.0, 0, high, where, problems) if key in raw else None
@@ -269,7 +282,8 @@ def parse_score(text: str) -> Score:
                            _number(raw, "length", 0.95, 0.05, 1, where, problems),
                            _number(raw, "pan", 0.0, -1, 1, where, problems),
                            optional("reverb", 1), legato, optional("vibrato", 100), optional("strum", 200),
-                           pitch_number(register), int(_number(raw, "players", 0, 0, 16, where, problems)))
+                           pitch_number(register), int(_number(raw, "players", 0, 0, 16, where, problems)),
+                           layer, _number(raw, "tremolo", 0.0, 0, 20, where, problems))
     if not isinstance(raw_sections, dict) or not raw_sections:
         problems.append("sections must hold at least one section")
         raw_sections = {}
@@ -307,6 +321,15 @@ def parse_score(text: str) -> Score:
         problems.append("form must list the sections in playing order")
         form = []
     form = [str(name) for name in form]
+    loop, purpose = data.get("loop"), data.get("purpose", "research")
+    if loop is not None:
+        loop = [str(name) for name in loop] if isinstance(loop, list) else []
+        if len(loop) != 2 or not set(loop) <= set(form):
+            problems.append("loop must be [first section, last section], both listed in form")
+        elif form.index(loop[0]) > len(form) - 1 - form[::-1].index(loop[1]):
+            problems.append("loop: the last section comes before the first")
+    if purpose not in ("research", "commercial"):
+        problems.append("purpose must be research or commercial")
     problems += [f"form: there is no section {n!r}" for n in dict.fromkeys(form) if n not in raw_sections]
     if problems:
         raise ScoreError("\n".join(problems))
@@ -314,6 +337,10 @@ def parse_score(text: str) -> Score:
     if per_bar * sum(b for _, b in sections) > MAX_BEATS:
         raise ScoreError(f"the song is longer than {MAX_BEATS} beats")
 
+    span = None
+    if loop is not None:
+        first, last = form.index(loop[0]), len(form) - form[::-1].index(loop[1])
+        span = (per_bar * sum(b for _, b in sections[:first]), per_bar * sum(b for _, b in sections[:last]))
     notes: list[Note] = []
     bars_text: dict[str, list[str]] = {}
     for part in parts:
@@ -346,7 +373,7 @@ def parse_score(text: str) -> Score:
     if not notes:
         raise ScoreError("the score holds no notes")
     return Score(str(data.get("title") or "Untitled"), tempo, per_bar, parts, sections, notes, key,
-                 humanize, room, bars_text, sync)
+                 humanize, room, bars_text, sync, span, purpose == "commercial")
 
 
 def _longest_repeat(bars: list[str]) -> int:
@@ -411,6 +438,12 @@ def review(score: Score, ranges: dict[str, tuple[float, float]]) -> tuple[list[s
                 mud.append(place)
     warn("semitone clash held for a beat or more", clashes)
     warn("close interval in the bass sounds muddy", mud)
+    if score.loop:
+        begin, end = score.loop
+        facts.append(f"loops from {score.time(begin):.1f} s to {score.time(end):.1f} s")
+        warn("a tie crosses the edge of the loop and is cut there",
+             [f"{n.part} in {score.where(n.beat)}" for n in score.notes
+              if any(n.beat < edge < n.beat + n.beats for edge in (begin, end))])
     if score.key and pitched:
         tonic, mode = score.key
         scale = {(tonic + step) % 12 for step in SCALES[mode]}
@@ -421,10 +454,24 @@ def review(score: Score, ranges: dict[str, tuple[float, float]]) -> tuple[list[s
     return warnings, facts
 
 
-def score_notes(score: Score, seed: int = 0, strums: dict[str, float] | None = None) -> dict[str, list[MidiNote]]:
+def _strokes(note: MidiNote, speed: float, chance: random.Random) -> list[MidiNote]:
+    """A long note as tremolo: separate strokes, every other one a little softer, none quite like another."""
+    count = round(note.duration * speed)
+    if speed <= 0 or count < 2:
+        return [note]
+    step = note.duration / count
+    return [replace(note, start=note.start + i * step + (0.08 * step * chance.uniform(-1, 1) if i else 0.0),
+                    duration=0.85 * step,
+                    velocity=min(max(round(note.velocity - 5 * (i % 2) + 4 * chance.uniform(-1, 1)), 1), 127))
+            for i in range(count)]
+
+
+def score_notes(score: Score, seed: int = 0, strums: dict[str, float] | None = None,
+                span: tuple[Fraction, Fraction] | None = None) -> dict[str, list[MidiNote]]:
     """Notes of every part in seconds. `humanize` 1 means up to 12 ms and 6 velocity steps.
 
-    `strums` holds the default strum in ms of each instrument.
+    `strums` holds the default strum in ms of each instrument. With `span`, only the notes that start
+    between these two beats are returned, ending with it, but played exactly as in the whole song.
     """
     chance = random.Random(seed)
     result: dict[str, list[MidiNote]] = {name: [] for name in score.parts}
@@ -439,7 +486,9 @@ def score_notes(score: Score, seed: int = 0, strums: dict[str, float] | None = N
         shift += strum / 1000 * sorted(together[n.part, n.beat]).index(n.pitch)
         velocity = round(n.velocity + accent + 6 * score.humanize * chance.uniform(-1, 1))
         start = score.time(n.beat)
-        length = (score.time(n.beat + n.beats) - start) * part.length
-        result[n.part].append(MidiNote(max(0.0, start + shift), length, n.pitch,
-                                       min(max(velocity, 1), 127), 0))
+        end = n.beat + n.beats if span is None else min(n.beat + n.beats, span[1])
+        note = MidiNote(max(0.0, start + shift), (score.time(end) - start) * part.length, n.pitch,
+                        min(max(velocity, 1), 127), 0)
+        if span is None or span[0] <= n.beat < span[1]:
+            result[n.part] += _strokes(note, part.tremolo, random.Random(f"{n.part} {n.beat} {n.pitch}"))
     return result
