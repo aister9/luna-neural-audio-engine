@@ -1,5 +1,8 @@
 # Roadmap
 
+The goal is finished instrumental music for games. What that still needs, in order, is in
+[GAME_MUSIC.md](GAME_MUSIC.md) (Korean).
+
 | Phase | Content | Status |
 |---|---|---|
 | 0 | Environment, structure, documentation | Done |
