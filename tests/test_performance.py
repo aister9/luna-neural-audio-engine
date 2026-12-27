@@ -10,7 +10,7 @@ from lnae.datasets.synthetic import note_segment
 from lnae.dsp import DRUMS, SynthConfig, drum_hit
 from lnae.models.instrument import HarmonicNoiseInstrument, ModelConfig
 from lnae.performance.midi import MidiNote, read_midi
-from lnae.performance.performer import DrumKit, Performer, Style, slurs
+from lnae.performance.performer import DrumKit, Performer, Style, breathe, slurs
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "play_midi.py"
 
@@ -263,3 +263,16 @@ def test_bow_adds_noise_at_starts_and_swell_peaks_in_the_middle(model) -> None:
     assert more[0] == pytest.approx(12, abs=0.1) and more[125] < 0.1
     grown = performer.parameters(note, Style(swell=2)).harmonics[0, :, 0] / plain.harmonics[0, :, 0]
     assert 20 * float(torch.log10(grown[125] / grown[1])) == pytest.approx(2, abs=0.1)
+
+
+def test_singers_breathe_in_time_but_not_together() -> None:
+    notes = [MidiNote(4.0 * i, 4.0, 60, 90, 0) for i in range(5)]
+    singers = [breathe(notes, 5.0, torch.Generator().manual_seed(s)) for s in range(8)]
+    grid = torch.arange(0, 19.9, 0.01)
+    singing = torch.zeros(8, len(grid), dtype=torch.bool)
+    for i, own in enumerate(singers):
+        assert max(n.duration for n in own) <= 6.01
+        for n in own:  # legato bridges the 0.05 s by which ends differ, a breath is longer
+            singing[i] |= (grid >= n.start) & (grid < n.start + n.duration + 0.06)
+    assert singing.sum(0).min() >= 4  # the chord never stops
+    assert len({round(n.start + n.duration, 1) for own in singers for n in own}) > 15

@@ -40,6 +40,7 @@ def _skin(time: Tensor, noise: Tensor, name: str, v: float, rate: int, chance: t
     spot, turn, tension, push = torch.rand(4, generator=chance).tolist()
     spot = 0.12 + 0.4 * spot  # distance from the centre: modes with nodal diameters need it
     low = low * (1 + 0.04 * (tension - 0.5))
+    seconds = seconds * (0.5 + 0.5 * v) * (0.9 + 0.2 * push)  # soft hits die away sooner
     bend = 1 + (0.05 + 0.13 * v * v) * torch.exp(-time / 0.05)  # a hard hit stretches the skin
     cycles = (bend.double().cumsum(0) - bend[0]) * low / rate
     audio = torch.zeros_like(time)

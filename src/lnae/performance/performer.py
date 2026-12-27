@@ -42,6 +42,7 @@ class Style:
     swell: float = 0.0  # dB by which a held note grows towards its middle
     bow: float = 0.0  # dB of extra noise while a note starts, also within a slur
     glide: float = 0.05  # seconds in which one slurred note turns into the next
+    breath: float = 0.0  # seconds a singer lasts; in a choir everyone then breathes at another moment
     size: float = 1.0  # moves the resonances: 0.95 sounds like a slightly larger body or throat
 
 
@@ -233,9 +234,39 @@ class Performer:
                           vibrato=style.vibrato * (0.7 + 0.6 * float(torch.rand(1, generator=chance))))
             jitter = (0.022 * torch.randn(len(notes), generator=chance).clamp(-2, 2) + 0.014 * late).tolist()
             moved = [replace(n, start=max(0.0, n.start + j)) for n, j in zip(notes, jitter)]
+            if style.breath and players > 2:
+                moved = breathe(moved, style.breath, chance)
             place = width * (2 * i / (players - 1) - 1) if players > 1 else 0.0
             sounds.append((0, pan(self.perform(moved, first_seed + 1000 * (i + 1), own), place) / players**0.5))
         return _mix(sounds)
+
+
+def breathe(notes: list[MidiNote], lasts: float, chance: torch.Generator, pause: float = 0.3) -> list[MidiNote]:
+    """One singer's notes with short gaps for breath, before the air runs out, and ends that differ a little."""
+    def draw(low: float, high: float) -> float:
+        return low + (high - low) * float(torch.rand(1, generator=chance))
+
+    result = []
+    air = draw(0.2, 1.0) * lasts  # so that the singers do not start in step
+    last_end = 0.0
+    ordered = sorted(notes, key=lambda n: (n.start, n.pitch))
+    for note, after in zip(ordered, [*ordered[1:], None]):
+        if note.start - last_end > pause:
+            air = max(air, draw(0.7, 1.2) * lasts)  # a rest in the music was enough
+        end = note.start + max(0.05, note.duration - draw(0.0, 0.05))
+        start = note.start
+        while end - start > air + pause + 0.3 and air > 0.3:
+            result.append(replace(note, start=start, duration=air))
+            start += air + pause
+            air = draw(0.7, 1.2) * lasts
+        air -= end - start
+        follows = after is not None and after.start - end < pause
+        if follows and air < 0.6 and end - start > 2 * pause:  # breathe before the next note
+            end -= pause
+            air = draw(0.7, 1.2) * lasts
+        result.append(replace(note, start=start, duration=end - start))
+        last_end = end
+    return result
 
 
 def slurs(notes: list[MidiNote]) -> list[list[MidiNote]]:

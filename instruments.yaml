@@ -1,6 +1,7 @@
 # Instruments that scores may use. Paths are relative to this file.
 # level: gain that makes instruments equally loud at volume 1. decays: dies away while held.
 # drift_cents, drift_db: slow wandering, as measured on held notes of the recordings.
+# breath (s): how long a singer lasts; the members of a choir breathe at different moments.
 # swell (dB), bow (dB of noise at note starts), glide (s): how notes are shaped and joined.
 # legato, vibrato (cents), strum (ms): normal way of playing; scores can change them per part.
 reed:
@@ -296,6 +297,7 @@ women_ah:
   drift_cents: 6
   drift_db: 1.3
   swell: 2.5
+  breath: 5.0
   dynamics: 2.0
   about: Women's choir on 'ah', open and bright, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
 men_ah:
@@ -312,6 +314,7 @@ men_ah:
   drift_cents: 6
   drift_db: 1.3
   swell: 2.5
+  breath: 5.0
   dynamics: 2.0
   about: Men's choir on 'ah', open and bright, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.
 women_oh:
@@ -327,6 +330,7 @@ women_oh:
   drift_cents: 6
   drift_db: 1.3
   swell: 2.5
+  breath: 5.0
   dynamics: 2.0
   about: Women's choir on 'oh', round and solemn, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
 men_oh:
@@ -343,6 +347,7 @@ men_oh:
   drift_cents: 6
   drift_db: 1.3
   swell: 2.5
+  breath: 5.0
   dynamics: 2.0
   about: Men's choir on 'oh', round and solemn, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.
 women_oo:
@@ -358,6 +363,7 @@ women_oo:
   drift_cents: 6
   drift_db: 1.3
   swell: 2.5
+  breath: 5.0
   dynamics: 2.0
   about: Women's choir on 'oo', soft and dark, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
 men_oo:
@@ -374,5 +380,6 @@ men_oo:
   drift_cents: 6
   drift_db: 1.3
   swell: 2.5
+  breath: 5.0
   dynamics: 2.0
   about: Men's choir on 'oo', soft and dark, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.

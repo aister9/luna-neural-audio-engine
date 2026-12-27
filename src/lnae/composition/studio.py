@@ -79,7 +79,8 @@ class Studio:
             vibrato=entry.get("vibrato", 0.0) if part.vibrato is None else part.vibrato,
             drift_cents=2 * humanize * entry.get("drift_cents", 0.0),
             drift_db=2 * humanize * entry.get("drift_db", 0.0), vary=2 * humanize,
-            swell=entry.get("swell", 0.0), bow=entry.get("bow", 0.0), glide=entry.get("glide", 0.05))
+            swell=entry.get("swell", 0.0), bow=entry.get("bow", 0.0), glide=entry.get("glide", 0.05),
+            breath=entry.get("breath", 0.0))
 
     def guide(self) -> str:
         """The score format and the available instruments."""
