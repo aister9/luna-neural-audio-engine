@@ -11,6 +11,7 @@ import torch
 from lnae.config import load_config
 from lnae.datasets.recorded import load_dataset
 from lnae.models import MODEL_KINDS
+from lnae.training.sharing import Pace, step_back
 from lnae.training.trainer import TrainConfig, train
 
 
@@ -26,7 +27,11 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--vram-gb", type=float, help="share the computer: use at most this much GPU memory")
+    parser.add_argument("--gpu-share", type=float, default=0.6, help="with --vram-gb: share of the time on the GPU")
     args = parser.parse_args()
+    if args.vram_gb:
+        step_back(args.vram_gb)
 
     config = load_config(args.config, TrainConfig, args.set)
     overrides = {"steps": args.steps, "learning_rate": args.lr, "seed": args.seed}
@@ -34,7 +39,8 @@ def main() -> None:
     if args.kind:
         config = dataclasses.replace(config, model=dataclasses.replace(config.model, kind=args.kind))
     dataset = load_dataset(config.data, config.val_velocities, config.all_notes)
-    result = train(config, dataset, args.out, args.device, args.resume)
+    result = train(config, dataset, args.out, args.device, args.resume,
+                   pace=Pace(args.gpu_share) if args.vram_gb else None)
     first, last = result["history"][0], result["history"][-1]
     metric = config.spectral_loss
     print(

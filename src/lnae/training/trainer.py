@@ -6,6 +6,7 @@ import json
 import math
 import os
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -80,7 +81,8 @@ def load_instrument(path: str | Path, device: str = "cpu") -> tuple[HarmonicNois
 
 
 def train(
-    config: TrainConfig, dataset: NoteDataset, out: Path, device: str, resume: bool = False
+    config: TrainConfig, dataset: NoteDataset, out: Path, device: str, resume: bool = False,
+    pace: Callable[[], None] | None = None
 ) -> dict[str, Any]:
     """Train and return a summary. Batches and noise depend only on (seed, step), so a
     resumed run sees exactly the data an uninterrupted one would."""
@@ -168,6 +170,8 @@ def train(
             raise FloatingPointError(f"non-finite gradient at step {step}")
         optimizer.step()
         step += 1
+        if pace:
+            pace()
 
         if step % config.val_every == 0 or step == config.steps:
             row = {"step": step, "loss": loss.item(), **{k: v.item() for k, v in parts.items()}}

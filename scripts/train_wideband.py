@@ -12,6 +12,7 @@ import torch
 import yaml
 
 from lnae.datasets.wideband import VOWELS, prepare_tinysol, prepare_vocalset
+from lnae.training.sharing import PAUSE, step_back
 
 
 def ready(name: str, entry: dict) -> list[str]:
@@ -35,13 +36,13 @@ def ready(name: str, entry: dict) -> list[str]:
     return settings
 
 
-def build(name: str, entry: dict, steps: int) -> str:
+def build(name: str, entry: dict, steps: int, shared: list[str]) -> str:
     out = Path("runs") / f"{name}_play"
     if (out / "summary.json").exists():
         return f"{name}: already done"
     done = subprocess.run(
         [sys.executable, "scripts/train.py", "--config", "configs/wideband_play.yaml",
-         "--steps", str(entry.get("steps", steps)), "--out", str(out),
+         "--steps", str(entry.get("steps", steps)), "--out", str(out), *shared,
          *(["--resume"] if (out / "last.pt").exists() else []), "--set", *ready(name, entry)],
         capture_output=True, text=True)
     return f"{name} FAILED:\n{done.stderr[-1500:]}" if done.returncode else f"{name}: {done.stdout.strip()}"
@@ -51,9 +52,20 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("names", nargs="*", help="default: all")
     parser.add_argument("--steps", type=int, default=15000)
-    parser.add_argument("--parallel", type=int, default=2)
+    parser.add_argument("--parallel", type=int, default=1, help="2 is faster but leaves little of the computer")
+    parser.add_argument("--vram-gb", type=float, default=1.2, help="GPU memory per training (0.5 is used); 0 for no limits")
+    parser.add_argument("--gpu-share", type=float, default=0.6, help="share of the time on the GPU")
+    parser.add_argument("--pause", action="store_true", help="make running trainings wait, then exit")
+    parser.add_argument("--unpause", action="store_true", help="let them go on, then exit")
     parser.add_argument("--prepare-only", action="store_true")
     args = parser.parse_args()
+    if args.pause or args.unpause:
+        PAUSE.touch() if args.pause else PAUSE.unlink(missing_ok=True)
+        print("paused" if args.pause else "going on")
+        return
+    shared = ["--vram-gb", str(args.vram_gb), "--gpu-share", str(args.gpu_share)] if args.vram_gb else []
+    if args.vram_gb:
+        step_back(args.vram_gb)  # the preparation of notes too
     entries = yaml.safe_load(Path("configs/wideband.yaml").read_text(encoding="utf-8"))
     names = args.names or list(entries)
     if args.prepare_only:
@@ -61,7 +73,7 @@ def main() -> None:
             ready(name, entries[name])
         return
     with ThreadPoolExecutor(args.parallel) as pool:
-        for line in pool.map(lambda n: build(n, entries[n], args.steps), names):
+        for line in pool.map(lambda n: build(n, entries[n], args.steps, shared), names):
             print(line, flush=True)
 
 

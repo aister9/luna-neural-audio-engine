@@ -3,18 +3,18 @@
 # `moving` follows vibrato. `all_notes: false` holds notes out, which the first two did.
 trumpet44: {tinysol: Trumpet in C, all_notes: false}
 violin44: {tinysol: Violin, moving: true}
-viola44: {tinysol: Viola, moving: true}
-cello44: {tinysol: Cello, moving: true}
-contrabass44: {tinysol: Contrabass, moving: true}
+viola44: {tinysol: Viola, moving: true, steps: 30000}
+cello44: {tinysol: Cello, moving: true, steps: 30000}
+contrabass44: {tinysol: Contrabass, moving: true, steps: 30000}
 flute44: {tinysol: Flute, moving: true}
 horn44: {tinysol: French Horn}
-trombone44: {tinysol: Trombone}
+trombone44: {tinysol: Trombone, steps: 30000}
 tuba44: {tinysol: Bass Tuba}
 oboe44: {tinysol: Oboe}
-clarinet44: {tinysol: Clarinet in Bb}
+clarinet44: {tinysol: Clarinet in Bb, steps: 30000}
 bassoon44: {tinysol: Bassoon}
 altosax44: {tinysol: Alto Saxophone}
-accordion44: {tinysol: Accordion}
+accordion44: {tinysol: Accordion, steps: 30000}
 female8: {vocalset: female8, all_notes: false}
 soprano1: {vocalset: female8, steps: 30000}
 soprano2: {vocalset: female2, steps: 30000}
