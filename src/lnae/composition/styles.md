@@ -18,7 +18,7 @@ Battle: 130 to 170 bpm, short strings with accents (length 0.5), bass on eighths
   8th bar, theme in trumpet44 or violin44. Change the harmony every bar or two. Use tremolo only for climbs.
 Exploration, fields: 80 to 110 bpm, major or mixolydian, flute44, oboe44, horn44, nylon or pluck, light bass; long
   phrases, one new colour every 8 bars, hardly any drums.
-Town: 90 to 120 bpm, often in 3, clear I-IV-V with passing chords, accordion or oboe44 over nylon and pizzicato.
+Town: 90 to 120 bpm, often in 3, clear I-IV-V with passing chords, accordion44 or oboe44 over nylon and pizzicato.
 Dungeon: 60 to 80 bpm or no pulse, two or three voices, semitone steps, long rests, room 4 to 6, low men_oo.
 Sad or ending: 60 to 76 bpm, piano or nylon alone first, violin44 or flute44 with small vibrato, choir only at the end.
 Retro: 120 to 160 bpm, pluck, clav, synthbass, kick, snare, hats; melody busy, humanize 0, room 0.3.

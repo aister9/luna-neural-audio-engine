@@ -334,6 +334,31 @@ clarinet44:
   low_cut: 100
   dynamics: 2.0
   about: Clarinet, 44.1 kHz (TinySOL, CC BY 4.0). Hollow and dark when low, clear when high; quiet melodies and inner voices.
+viola44:  # misses the energy limit of E8 (2.01 times, limit 2); the user listened and approved it
+  checkpoint: weights/viola44.pt
+  swell: 2.0
+  bow: 12
+  glide: 0.03
+  level: 3.27
+  reverb: 0.3
+  low_cut: 100
+  legato: true
+  vibrato: 13
+  drift_cents: 1.5
+  drift_db: 0.5
+  dynamics: 2.0
+  about: Viola, 44.1 kHz (TinySOL, CC BY 4.0). Dark middle voice of the strings; set players 6 to 10 for a section.
+accordion44:  # misses the energy limit of E8 (2.21 times, limit 2); the user listened and approved it
+  checkpoint: weights/accordion44.pt
+  level: 2.98
+  legato: true
+  vibrato: 0
+  drift_cents: 1.5
+  drift_db: 0.5
+  reverb: 0.3
+  low_cut: 60
+  dynamics: 2.0
+  about: Accordion, 44.1 kHz (TinySOL, CC BY 4.0). Reedy and steady; town and folk melodies, sustained chords.
 spiccato44:
   checkpoint: weights/spiccato44.pt
   level: 3.0

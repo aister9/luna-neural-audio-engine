@@ -561,13 +561,14 @@ soft and loud); the second take is held out.
 | Contrabass | 2.24 dB | 0.246 (0.143) | 1.72 | yes |
 | Cello | 2.47 dB | 0.335 (0.170) | 1.97 | yes |
 | Clarinet | 1.66 dB | 0.154 (0.082) | 1.88 | yes |
-| Accordion | 2.73 dB | 0.242 (0.109) | 2.21 | no |
-| Viola | 2.31 dB | 0.302 (0.150) | 2.01 | no |
+| Accordion | 2.73 dB | 0.242 (0.109) | 2.21 | by ear |
+| Viola | 2.31 dB | 0.302 (0.150) | 2.01 | by ear |
 | Spiccato, trained take | 1.19 dB | 0.223 (0.210) | 1.06 | yes |
 | Pizzicato, trained take | 1.25 dB | 0.222 (0.223) | 0.99 | yes |
 | Spiccato, held-out take | 5.87 dB | 0.566 (0.197) | 2.87 | |
 | Pizzicato, held-out take | 6.20 dB | 0.663 (0.238) | 2.79 | |
 
+Viola and accordion miss the limit of 2; the user listened to a short sample of each and approved them.
 The short strings are listed by their trained takes, the rule used for every other instrument. The model repeats the
 stroke it learned; how much two real takes differ from each other was not measured.
 

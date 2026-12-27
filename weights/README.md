@@ -16,6 +16,7 @@ the weights or music made with them must keep these credits:
 
 | File | Learned from | License | Data allows commercial use | Steps |
 |---|---|---|---|---|
+| accordion44.pt | tinysol/Accordion | CC BY 4.0 | yes | 30,000 |
 | altosax44.pt | tinysol/Alto Saxophone | CC BY 4.0 | yes | 15,000 |
 | baritone.pt | vocalset/male1 | CC BY 4.0 | yes | 30,000 |
 | bass.pt | nsynth/bass_electronic_018 | CC BY 4.0 | **no** | 10,000 |
@@ -54,4 +55,5 @@ the weights or music made with them must keep these credits:
 | trumpet.pt | nsynth/brass_acoustic_016 | CC BY 4.0 | **no** | 10,000 |
 | trumpet44.pt | tinysol/Trumpet in C | CC BY 4.0 | yes | 15,000 |
 | tuba44.pt | tinysol/Bass Tuba | CC BY 4.0 | yes | 15,000 |
+| viola44.pt | tinysol/Viola | CC BY 4.0 | yes | 30,000 |
 | violin44.pt | tinysol/Violin | CC BY 4.0 | yes | 15,000 |
