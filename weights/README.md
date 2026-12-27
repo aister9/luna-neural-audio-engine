@@ -22,6 +22,7 @@ the weights or music made with them must keep these credits:
 | bassoon44.pt | tinysol/Bassoon | CC BY 4.0 | yes | 15,000 |
 | brass.pt | nsynth/brass_acoustic_006 | CC BY 4.0 | **no** | 30,000 |
 | cello44.pt | tinysol/Cello | CC BY 4.0 | yes | 30,000 |
+| clarinet44.pt | tinysol/Clarinet in Bb | CC BY 4.0 | yes | 30,000 |
 | clav.pt | nsynth/keyboard_electronic_002 | CC BY 4.0 | **no** | 10,000 |
 | contrabass44.pt | tinysol/Contrabass | CC BY 4.0 | yes | 30,000 |
 | eguitar.pt | nsynth/guitar_electronic_028 | CC BY 4.0 | **no** | 10,000 |

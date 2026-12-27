@@ -560,6 +560,8 @@ soft and loud); the second take is held out.
 | Trombone | 0.84 dB | 0.114 (0.076) | 1.49 | yes |
 | Contrabass | 2.24 dB | 0.246 (0.143) | 1.72 | yes |
 | Cello | 2.47 dB | 0.335 (0.170) | 1.97 | yes |
+| Clarinet | 1.66 dB | 0.154 (0.082) | 1.88 | yes |
+| Accordion | 2.73 dB | 0.242 (0.109) | 2.21 | no |
 | Viola | 2.31 dB | 0.302 (0.150) | 2.01 | no |
 | Spiccato, trained take | 1.19 dB | 0.223 (0.210) | 1.06 | yes |
 | Pizzicato, trained take | 1.25 dB | 0.222 (0.223) | 0.99 | yes |

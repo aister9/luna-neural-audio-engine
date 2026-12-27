@@ -323,6 +323,17 @@ trombone44:
   low_cut: 45
   dynamics: 2.0
   about: Trombone, 44.1 kHz (TinySOL, CC BY 4.0). Solemn chords when soft, brassy menace when loud. players 3 for a section.
+clarinet44:
+  checkpoint: weights/clarinet44.pt
+  level: 2.09
+  legato: true
+  vibrato: 2
+  drift_cents: 1.2
+  drift_db: 0.5
+  reverb: 0.28
+  low_cut: 100
+  dynamics: 2.0
+  about: Clarinet, 44.1 kHz (TinySOL, CC BY 4.0). Hollow and dark when low, clear when high; quiet melodies and inner voices.
 spiccato44:
   checkpoint: weights/spiccato44.pt
   level: 3.0
