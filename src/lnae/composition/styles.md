@@ -11,7 +11,7 @@ For every loop
   drums and brass, `choir` adds size. Every layer has to fit when any other is silent.
 
 Dark fantasy boss: 90 to 130 bpm in 3 or 4, minor with b2 and raised 7th, pedal notes in the bass. Low strings
-  and choir (men_oo, men_ah), horn44, tuba44, trombone or lowbrass; bassdrum and taiko on strong beats, clang once per phase.
+  and choir (men_oo, men_ah), horn44, tuba44, trombone or lowbrass; timpani, bassdrum and taiko on strong beats, gong or clang once per phase.
   Quiet intro, first phase without the full choir, a bare lament in the middle, a second phase with a new idea.
   Mistakes: heroic major cadences, cymbals in every bar, everybody loud all the time.
 Battle: 130 to 170 bpm, short strings with accents (length 0.5), bass on eighths, drums with a fill every 4th or

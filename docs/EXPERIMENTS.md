@@ -577,11 +577,29 @@ GPT-6.3-Astra at maximum effort, 2026-12-27, one answer per comparison, overall 
 | v2 alone, with its score | 6.0 | |
 | v3, v2 | 6.8 | 7.1 |
 | v2, v4 | 5.9 | 6.9 |
+| v2, v4 (`listen_review.py`) | 6.4 | 6.9 |
+| v4, v2 (`listen_review.py`) | 7.0 | 7.4 |
 
 v3 had new drums and followed the review, and still lost: its cymbal rang like iron and its drums were masked. v4
-repaired both and added bow noise, swells and individual singers. The same file scored 5.9 to 7.1, so only
-comparisons within one answer mean anything, and the second recording won both times. `listen_review.py` therefore asks in
-both orders. The reviewer also claimed that vibrato starts with the note, which the code disproves.
+tried to repair both and added bow noise, swells and individual singers. The same file scored 5.9 to 7.1, so only
+comparisons within one answer mean anything, and **the second recording won all four times**. In both orders v4 gained
++0.5 and -0.4: whether it is better than v2 is undecided. `listen_review.py` therefore asks in both orders. The reviewer also claimed that vibrato starts with the note, which the code disproves.
+
+## Percussion measured from recordings
+
+`scripts/model_drums.py` splits each hit of VSCO 2 CE into up to 24 ringing partials and noise in 24 bands. Mean
+absolute difference from a loud recorded hit, over bands and instants within 50 dB of the maximum, 2026-12-27. The hits
+are the ones that were measured, so this shows how well the method describes a hit, not how it generalises.
+
+| Drum | Synthesised (3 seeds) | Another recorded take | Former hand-made drum |
+|---|---|---|---|
+| Bass drum | 3.3 to 3.8 dB | 1.5 dB | 11.2 dB |
+| Crash cymbal | 6.3 to 7.8 dB | 5.4 dB | 17.4 dB |
+| Snare | 3.7 to 3.9 dB | 1.7 dB | none |
+| Timpani (two of four) | 3.4 to 5.7 dB | 3.3 and 3.7 dB | none |
+
+Gong and anvil have one take per layer: 3.9 to 4.2 dB and 2.3 to 2.9 dB. A cap on partial amplitudes was added after these
+measurements. The partials of the kettledrums lie at 1 : 1.48 : 1.93, as in the publisher's tuning within 0.8 semitones.
 
 ## Reproduce
 

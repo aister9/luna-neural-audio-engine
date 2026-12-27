@@ -7,13 +7,15 @@ import math
 import torch
 from torch import Tensor
 
+from lnae.dsp.measured import measured_hit
 from lnae.dsp.noise import band_pass, white_noise
 from lnae.dsp.oscillator import sine_oscillator
 
 # Names used in scores -> General MIDI drum notes.
 DRUMS = {"kick": 36, "rim": 37, "snare": 38, "clap": 39, "lowtom": 45, "midtom": 47, "hightom": 50,
          "hat": 42, "openhat": 46, "crash": 49, "ride": 51, "shaker": 70,
-         "bassdrum": 20, "taiko": 21, "midtaiko": 22, "hightaiko": 23, "clang": 24}  # the last five are outside General MIDI
+         "bassdrum": 20, "taiko": 21, "midtaiko": 22, "hightaiko": 23, "clang": 24,
+         "gong": 25, "anvil": 26, "orchsnare": 27}  # the last five are outside General MIDI
 # Large drums: fundamental in Hz and seconds until it has fallen by 60 dB.
 _SKINS = {"bassdrum": (44.0, 2.4), "taiko": (64.0, 1.7), "midtaiko": (92.0, 1.2), "hightaiko": (124.0, 0.9)}
 # Modes of a circular membrane relative to the lowest, and the number of nodal diameters of each.
@@ -21,6 +23,9 @@ _MODES = ((1.0, 0), (1.594, 1), (2.136, 2), (2.296, 0), (2.653, 3), (2.918, 1), 
           (4.06, 3), (4.154, 1))
 # Inharmonic partials of a cymbal in Hz; those above Nyquist are dropped.
 _METAL = (2113.0, 2737.0, 3391.0, 4127.0, 4723.0, 5419.0, 6203.0, 6871.0, 7529.0, 8311.0, 9203.0)
+
+
+_MEASURED = {"bassdrum": 0.65, "crash": 0.5, "gong": 0.6, "anvil": 0.5, "orchsnare": 0.5}  # name: gain
 
 
 def _decay(time: Tensor, seconds: float) -> Tensor:
@@ -84,6 +89,8 @@ def drum_hit(note: int, velocity: float, rate: int, seed: int = 0) -> Tensor:
         raise ValueError(f"no drum for MIDI note {note}")
     v = velocity / 127
     name = next(k for k, number in DRUMS.items() if number == note)
+    if name in _MEASURED:
+        return _MEASURED[name] * v**2 * measured_hit(name, v, rate, seed)
     seconds = {"kick": 0.5, "rim": 0.12, "snare": 0.35, "clap": 0.35, "hat": 0.12, "openhat": 0.7,
                "crash": 2.8, "clang": 2.8, "ride": 1.4, "shaker": 0.12,
                **{drum: length for drum, (_, length) in _SKINS.items()}}.get(name, 0.6)

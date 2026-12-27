@@ -43,3 +43,17 @@ def read_wav(path: str | Path, channels: int = 1) -> tuple[Tensor, int]:
         data = np.frombuffer(handle.readframes(handle.getnframes()), dtype="<i2")
         samples = torch.from_numpy(data.astype(np.float32) / 32767)
         return samples if channels == 1 else samples.view(-1, channels).T, handle.getframerate()
+
+
+def read_pcm(path: str | Path) -> tuple[Tensor, int]:
+    """16 or 24 bit WAV with any number of channels, mixed to mono [T]."""
+    with wave.open(str(path), "rb") as handle:
+        channels, width, rate = handle.getnchannels(), handle.getsampwidth(), handle.getframerate()
+        raw = np.frombuffer(handle.readframes(handle.getnframes()), dtype=np.uint8)
+    if width not in (2, 3):
+        raise ValueError(f"{path}: expected 16 or 24 bit PCM")
+    raw = raw[: len(raw) // (width * channels) * width * channels].reshape(-1, width)
+    whole = np.zeros((len(raw), 4), np.uint8)
+    whole[:, 4 - width :] = raw
+    samples = whole.view("<i4").reshape(-1, channels) / 2**31
+    return torch.from_numpy(samples.mean(1).astype(np.float32)), rate

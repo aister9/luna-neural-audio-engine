@@ -13,6 +13,7 @@ from lnae.dsp import DRUMS, SynthParams, SynthState, drum_hit, synthesize, white
 from lnae.dsp.mixing import pan
 from lnae.dsp.oscillator import wrapped_cumsum
 from lnae.models.instrument import HarmonicNoiseInstrument
+from lnae.dsp.measured import timpani_hit
 from lnae.performance.midi import MidiNote
 
 BLOCK_FRAMES = 1000  # 4 s at 250 Hz, so long notes need no more memory than short ones
@@ -322,3 +323,17 @@ class DrumKit:
                     audio = audio * (1 - since / 0.01).clamp(0, 1)
             hits.append((round(note.start * self.sample_rate), pan(audio, self.PLACES.get(drum, 0.0))))
         return _mix(hits) if hits else torch.zeros(2, 0)
+
+
+class Timpani:
+    """Plays kettledrums at the written pitches with `lnae.dsp.measured`. They ring on; durations are ignored."""
+
+    def __init__(self, sample_rate: int) -> None:
+        self.sample_rate = sample_rate
+
+    def perform(self, notes: list[MidiNote], first_seed: int = 0) -> Tensor:
+        """Mix all strokes into [T] samples."""
+        ordered = sorted(notes, key=lambda n: (n.start, n.pitch))
+        hits = [(round(n.start * self.sample_rate), timpani_hit(n.pitch, n.velocity, self.sample_rate, first_seed + i))
+                for i, n in enumerate(ordered)]
+        return _mix(hits) if hits else torch.zeros(0)

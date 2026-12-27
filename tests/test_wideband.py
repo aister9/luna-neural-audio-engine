@@ -1,8 +1,12 @@
+import wave
+from pathlib import Path
 """44.1 kHz: moving pitch, cutting sung phrases, and vowel inputs."""
 
 import pytest
 import torch
 
+from lnae.audio.wav import read_pcm
+from lnae.datasets.vsco import label
 from lnae.datasets.analysis import MovingAnalyser, track_pitch
 from lnae.datasets.recorded import RecordedDataset
 from lnae.datasets.synthetic import note_segment
@@ -93,3 +97,15 @@ def test_one_take_per_pitch_prefers_the_highest_string() -> None:
 
 def test_lone_pitches_are_marked() -> None:
     assert lonely([42.3, 47.0, 47.2, 49.0, 76.3]) == [True, False, False, False, True]
+
+
+def test_vsco_labels_are_an_octave_low_and_24_bit_files_are_read(tmp_path: Path) -> None:
+    assert label("VlnEns_Spic_A2_v1_rr2.wav") == (57, 1, 2)
+    assert label("BKCtbss_Spic_A#0_v3_rr1.wav") == (34, 3, 1)
+    assert label("notes.wav") is None
+    with wave.open(str(tmp_path / "x.wav"), "wb") as handle:
+        handle.setparams((2, 3, 44100, 0, "NONE", ""))
+        handle.writeframes((2**22).to_bytes(3, "little") + (-(2**22)).to_bytes(3, "little", signed=True)
+                           + 2 * (2**22).to_bytes(3, "little"))
+    audio, rate = read_pcm(tmp_path / "x.wav")
+    assert rate == 44100 and torch.allclose(audio, torch.tensor([0.0, 0.5]))

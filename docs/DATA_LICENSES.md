@@ -12,6 +12,9 @@ checkpoint on data not marked for commercial use.
 | NSynth validation + test | [Google Magenta](https://magenta.withgoogle.com/datasets/nsynth), downloaded 2026-12-24 | CC BY 4.0 | No: see below | `data/nsynth` (not in Git) |
 | [TinySOL 6.0](https://zenodo.org/records/3685367) | Zenodo, downloaded 2026-12-24, MD5 checked | CC BY 4.0 (record field) | With attribution | `data/tinysol` (not in Git) |
 | [VocalSet 1.0](https://zenodo.org/records/1193957) | Zenodo, downloaded 2026-12-24, MD5 checked | CC BY 4.0 (record field) | With attribution; a singer's likeness may need separate review | `data/vocalset` (not in Git) |
+| [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), commit 52ceb82 | GitHub, downloaded 2026-12-27, all 3,177 files match their git hashes | CC0 1.0; the readme asks for credit to Versilian Studios / Sam Gossner and Simon Dalzell | Yes | `data/vsco2` (not in Git) |
+
+`src/lnae/dsp/drum_models.json` holds parameters measured from VSCO 2 CE by `scripts/model_drums.py`, no recordings.
 
 ## Candidates, not downloaded
 
@@ -21,7 +24,6 @@ Get approval before downloading any of these.
 |---|---|---|---|
 | [Salamander Grand Piano](https://sfzinstruments.github.io/pianos/salamander) | CC BY 3.0 | 2026-12-24, library page | Possible with attribution |
 | [VCSL](https://github.com/sgossner/VCSL) | CC0 | 2026-12-24 | Yes |
-| [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) | CC0 | 2026-12-24 | Yes |
 | [Choral Singing Dataset](https://zenodo.org/record/2649950) | CC BY-NC 4.0 | 2026-12-24 | No |
 | [Dagstuhl ChoirSet](https://zenodo.org/record/4618287) | CC BY-NC-SA 4.0 (record field; the article says CC BY) | 2026-12-24 | No; only 22.05 kHz |
 | Slakh2100 | CC BY 4.0 | No | Possible with attribution; check the source instruments' rights |

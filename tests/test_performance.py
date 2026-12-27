@@ -9,6 +9,7 @@ from lnae.audio.wav import read_wav
 from lnae.datasets.synthetic import note_segment
 from lnae.dsp import DRUMS, SynthConfig, drum_hit
 from lnae.models.instrument import HarmonicNoiseInstrument, ModelConfig
+from lnae.dsp.measured import measured_hit, timpani_hit
 from lnae.performance.midi import MidiNote, read_midi
 from lnae.performance.performer import DrumKit, Performer, Style, breathe, slurs
 
@@ -237,10 +238,13 @@ def test_size_moves_resonances_but_not_pitch(model) -> None:
     assert torch.allclose(small.harmonics[0, 60, 10], log[9].exp(), rtol=1e-4)  # 11 / 1.1 = 10th harmonic
 
 
-@pytest.mark.parametrize("name", ["bassdrum", "taiko", "midtaiko", "hightaiko", "crash", "clang"])
+@pytest.mark.parametrize("name", ["bassdrum", "taiko", "midtaiko", "hightaiko", "crash", "clang", "gong", "anvil", "orchsnare"])
 def test_every_orchestral_hit_differs_and_hard_hits_are_brighter(name: str) -> None:
     alike = torch.corrcoef(torch.stack([drum_hit(DRUMS[name], 110, 44100, seed) for seed in range(6)]))
     assert float((alike.sum() - 6) / 30) < 0.95  # 1.00 for the kick and toms
+
+    if name in ("crash", "orchsnare"):  # as recorded, these gain more in the low middle than at the top
+        return
 
     def centre(x: torch.Tensor) -> float:
         power = torch.fft.rfft(x).abs().square()
@@ -276,3 +280,19 @@ def test_singers_breathe_in_time_but_not_together() -> None:
             singing[i] |= (grid >= n.start) & (grid < n.start + n.duration + 0.06)
     assert singing.sum(0).min() >= 4  # the chord never stops
     assert len({round(n.start + n.duration, 1) for own in singers for n in own}) > 15
+
+
+def test_timpani_sound_at_the_written_pitch() -> None:
+    for pitch in (40, 45, 50, 55):  # from 0.1 to 0.7 s; the recorded drums give 0.3 to 1.0 here as well
+        parts = torch.stack([timpani_hit(pitch, 110, 44100, seed)[4410:30870] for seed in range(4)])
+        spectrum = torch.fft.rfft(parts * torch.hann_window(parts.shape[1]), 2**18).abs().mean(0)
+        unit = 440 * 2 ** ((pitch - 69) / 12) * 2**18 / 44100
+        assert spectrum[round(0.98 * unit) : round(1.02 * unit)].max() > 0.2 * spectrum.max()
+        assert spectrum[round(1.2 * unit) : round(1.35 * unit)].max() < 0.2 * spectrum.max()
+
+
+def test_louder_layers_of_measured_drums_are_brighter() -> None:
+    def share(v: float) -> float:
+        power = torch.stack([torch.fft.rfft(measured_hit("bassdrum", v, 44100, s)).abs().square() for s in range(4)]).mean(0)
+        return float(power[torch.fft.rfftfreq(3 * 44100, 1 / 44100) > 500].sum() / power.sum())
+    assert share(0.95) > 2 * share(0.1)

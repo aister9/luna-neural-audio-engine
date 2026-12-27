@@ -16,15 +16,16 @@ from lnae.audio.export import find_ffmpeg
 from lnae.audio.wav import write_wav
 from lnae.composition import game
 from lnae.composition.balance import buried
-from lnae.composition.score import FORMAT, KIT, Part, Score, ScoreError, parse_score, pitch_name, review, score_notes
+from lnae.composition.score import FORMAT, KIT, TIMPANI, TIMPANI_RANGE, Part, Score, ScoreError, parse_score, pitch_name, review, score_notes
 from lnae.dsp import DRUMS, Channel, master, mix_down
 from lnae.datasets.provenance import Provenance
+from lnae.dsp.measured import source as measured_source
 from lnae.dsp.mixing import limit, lufs, master_gain, resample
 from lnae.performance.midi import MidiNote
-from lnae.performance.performer import DrumKit, Performer, Style
+from lnae.performance.performer import DrumKit, Performer, Style, Timpani
 from lnae.training.trainer import load_instrument
 
-DEFAULT_REVERB = {KIT: 0.12}  # other instruments: `reverb` in instruments.yaml, else 0.2
+DEFAULT_REVERB = {KIT: 0.12, TIMPANI: 0.35}  # other instruments: `reverb` in instruments.yaml, else 0.2
 SAMPLE_RATE = 44100  # of songs and drums; instruments may run at a lower rate and lack the top
 
 
@@ -89,7 +90,9 @@ class Studio:
         for name, entry in self.listed.items():
             low, high = self._range(name)
             lines.append(f"  {name}: {pitch_name(int(low))} to {pitch_name(int(high))}. {entry['about']}")
-        lines.append(f"  {KIT}: {', '.join(DRUMS)}. Synthesised kit; every hit rings out by itself. bassdrum and the taikos are large orchestral drums, clang is a struck iron plate for rare, menacing accents; kick and toms suit bands.")
+        lines.append(f"  {KIT}: {', '.join(DRUMS)}. Synthesised kit; every hit rings out by itself. bassdrum and the taikos are large orchestral drums, clang is a struck iron plate for rare, menacing accents; kick and toms suit bands. bassdrum, crash, gong, anvil and orchsnare are modelled on an orchestra.")
+        lines.append(f"  {TIMPANI}: {pitch_name(TIMPANI_RANGE[0])} to {pitch_name(TIMPANI_RANGE[1])}. Kettledrums; every stroke rings. "
+                     "`tremolo: 14` makes rolls. Root and fifth of the harmony, strong beats, climbs.")
         lines.append("There are no other instruments yet. The song is stereo at 44.1 kHz. Instruments marked NSynth have nothing above 8 kHz.")
         return "\n".join(lines)
 
@@ -100,15 +103,15 @@ class Studio:
 
     def _review(self, text: str) -> tuple[Score, str]:
         score = parse_score(text)
-        unknown = {p.instrument for p in score.parts.values()} - {*self.listed, KIT}
+        unknown = {p.instrument for p in score.parts.values()} - {*self.listed, KIT, TIMPANI}
         if unknown:
-            raise ScoreError(f"unknown instruments {sorted(unknown)}; available: {sorted([*self.listed, KIT])}")
+            raise ScoreError(f"unknown instruments {sorted(unknown)}; available: {sorted([*self.listed, KIT, TIMPANI])}")
         if score.commercial and not self.credits(score)[1]:
             free = [n for n in self.listed if all(p.provenance and p.provenance.commercial_use
                                                   for p in self.instrument(n))]
             raise ScoreError(f"purpose is commercial, but {self.credits(score)[0].splitlines()[-2]}. "
-                             f"Cleared instruments: {', '.join(free)}, {KIT}")
-        ranges = {p.instrument: self._range(p.instrument)
+                             f"Cleared instruments: {', '.join(free)}, {KIT}, {TIMPANI}")
+        ranges = {p.instrument: TIMPANI_RANGE if p.instrument == TIMPANI else self._range(p.instrument)
                   for p in score.parts.values() if p.instrument != KIT}
         warnings, facts = review(score, ranges)
         lines = [f"- {fact}" for fact in facts]
@@ -131,7 +134,11 @@ class Studio:
             entry = self.listed.get(part.instrument, {})
             if part.instrument == KIT:
                 audio = DrumKit(SAMPLE_RATE).perform(notes, first_seed=seed * 100_000)
+            elif part.instrument == TIMPANI:
+                audio = Timpani(SAMPLE_RATE).perform(notes, first_seed=seed * 100_000)
             else:
+                if entry.get("rings"):  # short strokes sound to their natural end, whatever the written length
+                    notes = [replace(n, duration=entry["rings"]) for n in notes]
                 audio = self._play(part.instrument, notes, part.players or entry.get("players", 1), seed * 100_000,
                                    self._style(part, entry, score.humanize))
                 audio = resample(audio, self.instrument(part.instrument)[0].synth.sample_rate, SAMPLE_RATE)
@@ -169,7 +176,8 @@ class Studio:
         sources: dict[tuple[str, str], list[str]] = {}
         blocked = []
         for name in dict.fromkeys(p.instrument for p in score.parts.values()):
-            if name == KIT:
+            if name in (KIT, TIMPANI):
+                sources[measured_source(), "CC0"] = ["drums"]
                 continue
             for performer in self.instrument(name):
                 origin = performer.provenance
@@ -182,7 +190,7 @@ class Studio:
                   for (source, license), sets in sources.items()]
         if blocked:
             lines.append(f"NOT cleared for commercial use because of: {', '.join(dict.fromkeys(blocked))}")
-        lines.append("Drums are synthesised and need no credit. This is a working record, not legal advice.")
+        lines.append("This is a working record, not legal advice.")
         return "\n".join(lines) + "\n", not blocked
 
     def render(self, text: str) -> str:

@@ -20,3 +20,16 @@ soprano1: {vocalset: female8, steps: 30000}
 soprano2: {vocalset: female2, steps: 30000}
 tenor: {vocalset: male3, steps: 30000}
 baritone: {vocalset: male1, steps: 30000}
+# Short strings of VSCO 2 CE (CC0): folder: [lowest, highest pitch]. Second takes are held out for validation.
+spiccato44:
+  short: {Strings/Solo Contrabass/Spic: [24, 35], Strings/Cello Section/spic: [36, 54],
+          Strings/Viola Section/spic: [55, 63], Strings/Violin Section/Spic: [64, 96]}
+  seconds: 1.5
+  steps: 10000
+  all_notes: false
+pizzicato44:
+  short: {Strings/Solo Contrabass/Pizz: [24, 35], Strings/Cello Section/pizzT: [36, 54],
+          Strings/Viola Section/pizz: [55, 63], Strings/Violin Section/Pizz: [64, 96]}
+  seconds: 2.0
+  steps: 10000
+  all_notes: false

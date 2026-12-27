@@ -14,6 +14,8 @@ from lnae.dsp import DRUMS
 from lnae.performance.midi import MidiNote
 
 MAX_BEATS = 4000
+TIMPANI = "timpani"  # built in too, but with pitches
+TIMPANI_RANGE = (40, 57)
 KIT = "drums"  # the instrument name of the built-in drum kit
 STEPS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")

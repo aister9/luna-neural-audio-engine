@@ -11,6 +11,7 @@ from pathlib import Path
 import torch
 import yaml
 
+from lnae.datasets.vsco import prepare_short
 from lnae.datasets.wideband import VOWELS, prepare_tinysol, prepare_vocalset
 from lnae.training.sharing import PAUSE, step_back
 
@@ -20,7 +21,9 @@ def ready(name: str, entry: dict) -> list[str]:
     data = Path("data/wideband") / f"{name}.pt"
     rejected: list[str] = []
     if not data.exists():
-        if "tinysol" in entry:
+        if "short" in entry:
+            rejected = prepare_short(Path("data/vsco2/audio"), entry["short"], data, "cuda", entry["seconds"])
+        elif "tinysol" in entry:
             rejected = prepare_tinysol(Path("data/tinysol"), entry["tinysol"], data, "cuda",
                                        moving=entry.get("moving", False))
         else:
