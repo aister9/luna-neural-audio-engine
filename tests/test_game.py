@@ -88,7 +88,7 @@ def test_export_loops_seamlessly_and_layers_add_up(studio: Studio, monkeypatch: 
     cues = json.loads((folder / "cues.json").read_text(encoding="utf-8"))
     start, end = cues["loop"]["start"], cues["loop"]["end"]
     assert end - start == 4 * RATE and cues["layers"] == ["base", "fight"] and cues["commercial_use"]
-    assert [b["section"] for b in cues["bars"]] == ["intro", "A", "B", "end"]
+    assert [b["section"] for b in cues["bars"]] == ["intro", "A", "B", "A"]
     music, _ = read_wav(folder / "music.wav", 2)
     assert music.shape[1] == end and cues["loudness_lufs"] == pytest.approx(-16, abs=1)
     step = (music[:, start] - music[:, end - 1]).abs().max()

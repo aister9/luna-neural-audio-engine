@@ -66,13 +66,20 @@ def seal(audio: Tensor, start: int, end: int, rate: int) -> Tensor:
     return audio
 
 
-def bar_times(score: Score, rate: int) -> list[dict]:
-    """Every bar of the song: its section and the sample at which it starts, for changing music on a bar line."""
+def bar_times(score: Score, rate: int, loop: tuple[int, int] | None = None) -> list[dict]:
+    """Every bar line of the music file: its section and sample, for changing music on a bar line.
+
+    With a loop the file goes a little way into the second pass, and the ending is a file of its own.
+    """
     result, beat = [], 0.0
     for name, bars in score.sections:
         for bar in range(bars):
             result.append({"sample": round(score.time(beat) * rate), "section": name, "bar": bar + 1})
             beat += float(score.beats_per_bar)
+    if loop and score.loop:
+        begin, end = (round(score.time(b) * rate) for b in score.loop)
+        again = [{**bar, "sample": bar["sample"] + end - begin} for bar in result if begin <= bar["sample"] < end]
+        result = [bar for bar in result if bar["sample"] < end] + [bar for bar in again if bar["sample"] < loop[1]]
     return result
 
 
@@ -100,5 +107,5 @@ def write_cues(folder: Path, score: Score, rate: int, loop: tuple[int, int] | No
     cues = {"title": score.title, "sample_rate": rate, "tempo": score.tempo,
             "beats_per_bar": float(score.beats_per_bar), "loudness_lufs": round(lufs(full, rate), 1),
             "loop": {"start": loop[0], "end": loop[1]} if loop else None, "layers": layers, "files": files,
-            "commercial_use": commercial, "bars": bar_times(score, rate)}
+            "commercial_use": commercial, "bars": bar_times(score, rate, loop)}
     (folder / "cues.json").write_text(json.dumps(cues, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -70,7 +70,7 @@ class Codex:
         raise AssertionError
 
     def listen(self, model: str, effort: str, text: str, first: Path, second: Path) -> str:
-        with tempfile.TemporaryDirectory() as empty:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as empty:
             thread = self.call("thread/start", {
                 "model": model, "ephemeral": True, "cwd": empty, "sandbox": "read-only", "approvalPolicy": "never",
                 "config": {"model_reasoning_effort": effort, "features": {"shell_tool": False},
@@ -149,11 +149,12 @@ def main() -> None:
             codex.call("initialize", {"clientInfo": {"name": "lnae", "title": "lnae", "version": "1"},
                                       "capabilities": {"experimentalApi": True}})
             codex.send({"method": "initialized", "params": {}})
-            with tempfile.TemporaryDirectory() as folder:  # the names must not tell which one is new
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:  # the names must not tell which one is new
                 copies = [Path(shutil.copy(path, Path(folder) / f"{name}.wav")) for path, name in zip(order, "AB")]
                 answer = codex.listen(args.model, args.effort, text, *copies)
         finally:
             codex.process.kill()
+            codex.process.wait()
         name = f"{args.old.stem}__{args.new.stem}_{len(results) + 1}.md"
         (args.out / name).write_text(f"A = {order[0].name}, B = {order[1].name}\n\n{answer}\n", encoding="utf-8")
         results.append(scores(answer))

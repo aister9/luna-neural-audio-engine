@@ -6,6 +6,8 @@ import argparse
 import sys
 from pathlib import Path
 
+import torch
+
 from lnae.composition.score import ScoreError
 from lnae.composition.studio import Studio
 
@@ -17,6 +19,7 @@ def main() -> None:
     parser.add_argument("--device", help="cuda or cpu")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
+    torch.set_num_threads(2)  # fastest while other programs use the processor, and kind to them
     try:
         print(Studio(Path(__file__).resolve().parents[1], device=args.device).export(
             args.score.read_text(encoding="utf-8"), args.loudness))
