@@ -64,8 +64,8 @@ at 1 and harmonics that keep the recorded amplitude; nothing is normalised.
 
 ## Memory
 
-Playing keeps sums, not sounds. A note is synthesised in blocks of 63 control frames (0.25 s), without the harmonics that
-stay above Nyquist; `_Mix` adds it to its part, `Mixer` adds the part to the song, and both are thrown away. Filters, reverb,
+Playing keeps sums, not sounds. A note is synthesised in blocks of 0.25 s on the CPU and 4 s on the GPU, which is idle
+between short blocks, without the harmonics that stay above Nyquist; `_Mix` adds it to its part, `Mixer` adds the part to the song, and both are thrown away. Filters, reverb,
 resampling, loudness and WAV writing work in stretches. An export still holds one copy of the song per layer.
 
 ## Performance
@@ -89,6 +89,11 @@ resampling, loudness and WAV writing work in stretches. An export still holds on
 - **Expression.** `Style` holds legato, vibrato, drift and variation; all zero plays notes exactly as
   learned. A slurred phrase is one synthesis with continuous phase: the pitch glides and the learned levels
   crossfade in 50 ms, and later notes skip the first 120 ms. Random parts depend only on the seed.
+- **Unsteadiness.** Per instrument in `instruments.yaml`, sized from recordings (E10): `jitter` (fast pitch), `alive` (each partial
+  wanders alone), `body` (vibrato moves partials through resonances at made-up places), `scoop` (starts off pitch), `stroke`
+  (another colour per note, same loudness).
+- **Noise repair.** `lnae.training.repair` measures noise bands that ran away in training; `publish_weights.py` stores the
+  correction in the checkpoint as `noise_repair`. The network's weights are untouched.
 - **Chord names.** `lnae.composition.chords` picks the inversion that moves least from the chord before.
 - **Sections and choirs.** `players` renders every part several times with other tuning, timing, vibrato depth
   and speed, brightness and body size, spread in stereo. A choir lists several checkpoints, and the players are shared among those singers.

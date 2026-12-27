@@ -6,12 +6,13 @@ import pytest
 import torch
 
 from lnae.audio.wav import read_wav
-from lnae.datasets.synthetic import note_segment
+from lnae.datasets.synthetic import NoteSegment, note_segment
 from lnae.dsp import DRUMS, SynthConfig, drum_hit
 from lnae.models.instrument import HarmonicNoiseInstrument, ModelConfig
 from lnae.dsp.measured import measured_hit, timpani_hit
 from lnae.performance.midi import MidiNote, read_midi
 from lnae.performance.performer import DrumKit, Performer, Style, breathe, slurs
+from lnae.training.repair import noise_repair
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "play_midi.py"
 
@@ -97,7 +98,7 @@ def test_blocks_join_exactly(model, monkeypatch: pytest.MonkeyPatch) -> None:
     import lnae.performance.performer as module
     performer = Performer(model)
     whole = performer.play([one(60, 100, 1.0)])
-    monkeypatch.setattr(module, "BLOCK_FRAMES", 130)
+    monkeypatch.setattr(module, "BLOCK_FRAMES", {"cuda": 130, "cpu": 130})
     assert torch.allclose(performer.play([one(60, 100, 1.0)]), whole, atol=1e-4)
 
 
@@ -269,6 +270,60 @@ def test_bow_adds_noise_at_starts_and_swell_peaks_in_the_middle(model) -> None:
     assert 20 * float(torch.log10(grown[125] / grown[1])) == pytest.approx(2, abs=0.1)
 
 
+def test_partials_move_on_their_own_and_repeat_with_the_seed(model) -> None:
+    performer, note = Performer(model), [one(48, 90, 20.0)]
+    plain, alive = performer.parameters(note, seed=3), performer.parameters(note, Style(alive=1.0), 3)
+    held = slice(500, 4500)
+    db = 20 * (alive.harmonics[0, held, :8] / plain.harmonics[0, held, :8]).log10()
+    assert 0.6 < float(db.std(0).mean()) < 1.4
+    alike = torch.corrcoef(db.T)
+    assert float((alike.sum() - 8) / 56) < 0.2
+    assert torch.equal(alive.harmonics, performer.parameters(note, Style(alive=1.0), 3).harmonics)
+
+
+def test_jitter_has_the_asked_size(model) -> None:
+    f0 = Performer(model).parameters([one(60, 90, 30.0)], Style(jitter=1.0), 3).f0[0, :7000]
+    assert 0.7 < float((1200 * torch.log2(f0 / f0.mean())).std()) < 1.3
+
+
+def test_resonances_act_only_when_the_pitch_leaves_its_place(model) -> None:
+    performer, note = Performer(model), [one(48, 90, 2.0)]
+    plain = performer.parameters(note, Style(glide=0.06), 1)  # not the default style, which skips the fade at the top
+    assert torch.allclose(plain.harmonics, performer.parameters(note, Style(body=0.2), 1).harmonics)
+    shaken, both = (performer.parameters(note, Style(vibrato=20, body=b), 1).harmonics[0, 250:450, :8] for b in (0.0, 0.2))
+    db = 20 * (both / shaken).log10()
+    assert 0.3 < float(db.std(0).mean()) < 6
+
+
+def test_strokes_differ_and_scoops_settle(model) -> None:
+    performer, note = Performer(model), [one(48, 90, 1.0)]
+    first, second = (performer.parameters(note, Style(stroke=2.0), seed).harmonics[0, :251] for seed in (1, 2))
+    assert float((20 * (first[60, :8] / second[60, :8]).log10()).std()) > 0.5
+    assert first.square().sum() == pytest.approx(float(second.square().sum()), rel=0.02)  # colour, not loudness
+    f0 = performer.parameters(note, Style(scoop=12), 1).f0[0]
+    cents = 1200 * torch.log2(f0 / f0[240])
+    assert cents[0].abs() > 1 and cents[150:].abs().max() < 0.1
+
+
+def test_repair_turns_down_only_the_runaway_noise_band(model) -> None:
+    rate, bands, frames = model.synth.control_rate, model.synth.n_noise_bands, 2 * model.synth.control_rate + 1
+    notes = []
+    for pitch in range(50, 70, 2):
+        f0 = torch.full((1, frames), 440 * 2 ** ((pitch - 69) / 12))
+        segment = NoteSegment(torch.tensor([float(pitch)]), torch.tensor([90.0]), torch.tensor([2.0]),
+                              torch.tensor([0]), frames, f0)
+        with torch.no_grad():
+            made = model.predict(segment)
+        noise = made.noise[0] * made.envelope[0, :, None]
+        noise[:, 3] *= 0.1  # the network is 20 dB too loud here
+        notes.append({"pitch": pitch, "velocity": 90, "duration": 2.0, "f0": f0[0],
+                      "envelope": torch.ones(frames), "noise": noise})
+    gain = noise_repair(model, notes)
+    assert gain.shape[1] == bands and rate > 0
+    assert gain[60, 3] == pytest.approx(-20, abs=0.5)
+    assert not gain[:, [b for b in range(bands) if b != 3]].any()
+
+
 def test_singers_breathe_in_time_but_not_together() -> None:
     notes = [MidiNote(4.0 * i, 4.0, 60, 90, 0) for i in range(5)]
     singers = [breathe(notes, 5.0, torch.Generator().manual_seed(s)) for s in range(8)]
@@ -305,4 +360,4 @@ def test_long_notes_need_little_memory() -> None:
     torch.cuda.reset_peak_memory_stats()
     before = torch.cuda.memory_allocated()
     Performer(instrument).ensemble([MidiNote(0.0, 20.0, 40, 100, 0)], 3)
-    assert torch.cuda.max_memory_allocated() - before < 100 * 2**20  # 4 s at once took more than 400 MB
+    assert torch.cuda.max_memory_allocated() - before < 420 * 2**20  # 366 in blocks of 4 s; the whole note would take five times that

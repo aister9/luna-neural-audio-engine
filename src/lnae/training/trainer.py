@@ -77,6 +77,8 @@ def load_instrument(path: str | Path, device: str = "cpu") -> tuple[HarmonicNois
     config = from_dict(TrainConfig, state["config"])
     model = HarmonicNoiseInstrument(config.model, SynthConfig(**state["synth"]), config.seed)
     model.load_state_dict(state["model"])
+    if "noise_repair" in state:
+        model.noise_repair = state["noise_repair"].float()
     return model.to(device).eval(), state
 
 

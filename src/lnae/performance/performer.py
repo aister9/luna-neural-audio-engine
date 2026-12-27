@@ -16,7 +16,10 @@ from lnae.models.instrument import HarmonicNoiseInstrument
 from lnae.dsp.measured import timpani_hit
 from lnae.performance.midi import MidiNote
 
-BLOCK_FRAMES = 63  # 0.25 s. All harmonics of a block are held at once, so this sets the peak memory of a note
+# Control frames synthesised at once. All harmonics of a block are held together, so this sets the peak memory of a note.
+# A GPU mostly waits for its next command when blocks are short. 4 s keep songs below 500 MB; 8 s are no faster.
+# A CPU gains nothing from longer blocks.
+BLOCK_FRAMES = {"cuda": 1008, "cpu": 63}
 
 
 class _Mix:
@@ -53,6 +56,11 @@ class Style:
     bow: float = 0.0  # dB of extra noise while a note starts, also within a slur
     glide: float = 0.05  # seconds in which one slurred note turns into the next
     breath: float = 0.0  # seconds a singer lasts; in a choir everyone then breathes at another moment
+    jitter: float = 0.0  # cents, standard deviation of the fast unsteadiness (4 to 20 Hz) of breath and bow
+    alive: float = 0.0  # dB by which every partial wanders on its own
+    body: float = 0.0  # dB per cent: how sharp the resonances are through which vibrato moves the partials
+    scoop: float = 0.0  # cents by which the pitch typically misses when a phrase starts
+    stroke: float = 0.0  # dB by which every partial differs from one note to the next, as between two real strokes
     size: float = 1.0  # moves the resonances: 0.95 sounds like a slightly larger body or throat
 
 
@@ -68,6 +76,31 @@ def _wander(frames: int, rate: int, generator: torch.Generator) -> Tensor:
     kernel = torch.hann_window(rate // 3 | 1, periodic=False)
     smooth = torch.nn.functional.conv1d(curve, (kernel / kernel.sum())[None, None], padding="same")[0, 0]
     return smooth[rate // 6 : rate // 6 + frames] * 1.4  # interpolating and smoothing cost this much
+
+
+def _flutter(frames: int, columns: int, per_second: float, rate: int, generator: torch.Generator) -> Tensor:
+    """Independent random curves [F, columns] of unit deviation through `per_second` random points a second."""
+    points = torch.randn(1, columns, math.ceil(frames * per_second / rate) + 2, generator=generator)
+    at = torch.arange(frames) * per_second / rate
+    left = at.long()
+    part = _ease(at - left)
+    curve = points[0][:, left] * (1 - part) + points[0][:, left + 1] * part
+    return curve.T * 1.18  # what lies between two points is smaller
+
+
+def _resonances() -> Tensor:
+    """A fixed random curve over pitch in steps of 5 cents, 12 octaves, with a mean slope of 1 dB per cent.
+
+    It stands for the narrow resonances of a wooden body or a tube. Their true places are not known, but the ear
+    notices that partials rise and fall separately in vibrato, not where each resonance lies.
+    """
+    noise = torch.randn(1, 1, 12 * 240 + 40, generator=torch.Generator().manual_seed(11))
+    kernel = torch.exp(-0.5 * (torch.arange(-20, 21) / 6.0) ** 2)  # about 30 cents wide
+    curve = torch.nn.functional.conv1d(noise, kernel[None, None])[0, 0]
+    return curve / (curve.diff() / 5).std()
+
+
+RESONANCES = _resonances()
 
 
 class Performer:
@@ -137,6 +170,18 @@ class Performer:
         octave = torch.cat([octave, octave.new_full((self.synth.n_noise_bands,), 2.0)])
         return 10 ** ((level[:, None] + per_octave[:, None] * octave) / 20)
 
+    def _resonate(self, written: Tensor, cents: Tensor) -> Tensor:
+        """[F, K] dB, for slopes of 1 dB per cent: how resonances change partials that leave their written pitch."""
+        curve = RESONANCES.to(self.device)
+        partial = 1200 * torch.arange(1, self.synth.n_harmonics + 1, device=self.device).float().log2()
+
+        def at(pitch: Tensor) -> Tensor:
+            place = ((pitch[:, None] + partial) / 5).clamp(0, len(curve) - 2)
+            left = place.long()
+            return torch.lerp(curve[left], curve[left + 1], place - left)
+
+        return at(cents) - at(written)
+
     def parameters(self, notes: list[MidiNote], style: Style = Style(), seed: int = 0) -> SynthParams:
         """Synthesis parameters of one note, or of several slurred notes, release included."""
         chance = torch.Generator().manual_seed(seed)
@@ -149,6 +194,14 @@ class Performer:
             different = torch.randn(3, generator=chance).to(self.device) * style.vary
             index = (time - start).clamp_min(0) + (round(self.SKIP * self.rate) if i else 0)
             tone = self._body(note, index) * self._tilt(0.5 * different[:1], 0.7 * different[1:2])
+            if style.stroke:
+                other = style.stroke * torch.randn(tone.shape[1] + 1, generator=chance).to(self.device)
+                count = self.synth.n_harmonics
+                before = tone[:, :count].square().sum()
+                tone = tone * 10 ** (other[:-1] / 20)
+                # Another colour, not another loudness: that is what `vary` is for.
+                tone = tone * (before / tone[:, :count].square().sum().clamp_min(1e-12)).sqrt()
+                different = different + other[-1] / 1.5  # about a cent for every dB
             local, length = (time - start) / self.rate, (end - start) / self.rate
             if style.swell and length > 0.5:
                 shape = style.swell * (torch.sin(math.pi * (local / length).clamp(0, 1)) - 0.5)
@@ -177,6 +230,7 @@ class Performer:
             return torch.cat([x, x[-1:].expand(frames - len(x))])
 
         cents, shake = lengthen(cents), lengthen(shake)
+        written = cents
         if style.vibrato:
             speed = 5.3 * style.speed + 0.35 * _wander(frames, self.rate, chance).to(self.device)
             shake = shake * (1 + 0.3 * _wander(frames, self.rate, chance).to(self.device)).clamp(0.2, 1.8)
@@ -188,6 +242,20 @@ class Performer:
         if style.drift_db:
             change = style.drift_db * _wander(frames, self.rate, chance).to(self.device)
             levels = levels * self._tilt(change, 0.25 * change)
+        if style.jitter:
+            cents = cents + style.jitter * _flutter(frames, 1, 24, self.rate, chance)[:, 0].to(self.device)
+        if style.scoop:  # mostly from below
+            miss = style.scoop * (0.9 * float(torch.randn(1, generator=chance).clamp(-2, 2)) - 0.7)
+            cents = cents + miss * torch.exp(-torch.arange(frames, device=self.device) / (0.06 * self.rate))
+        if style.alive or style.body:
+            count = self.synth.n_harmonics
+            own = levels.new_zeros(frames, count)
+            if style.alive:
+                own = style.alive * (0.65 * _flutter(frames, count, 4, self.rate, chance)
+                                     + 0.75 * _flutter(frames, count, 20, self.rate, chance)).to(self.device)
+            if style.body:
+                own = own + style.body * self._resonate(written, cents)
+            levels = torch.cat([levels[:, :count] * 10 ** (own / 20), levels[:, count:]], 1)
         if style.tilt:
             octaves = levels.new_full((1,), style.tilt)
             levels = levels * self._tilt(-1.5 * octaves, octaves)  # about as loud as before
@@ -215,8 +283,9 @@ class Performer:
         generator = torch.Generator().manual_seed(seed)
         state: SynthState | None = None
         blocks = []
-        for at in range(0, params.f0.shape[1] - 1, BLOCK_FRAMES):
-            cut = slice(at, at + BLOCK_FRAMES + 1)  # neighbouring blocks share a frame
+        size = BLOCK_FRAMES["cuda" if self.device.type == "cuda" else "cpu"]
+        for at in range(0, params.f0.shape[1] - 1, size):
+            cut = slice(at, at + size + 1)  # neighbouring blocks share a frame
             part = SynthParams(params.f0[:, cut], params.harmonics[:, cut],
                                params.envelope[:, cut], params.noise[:, cut])
             noise = white_noise(1, (part.f0.shape[1] - 1) * self.synth.hop, generator, self.device)

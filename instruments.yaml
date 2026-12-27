@@ -14,6 +14,11 @@ reed:
   reverb: 0.28  # default level; `low_cut` removes rumble below that frequency in Hz
   low_cut: 45
   dynamics: 2.0  # its recordings change tone but not loudness with velocity
+  jitter: 0.5
+  alive: 0.4
+  body: 0.08
+  scoop: 8
+  stroke: 0.8
   about: Acoustic reed (NSynth, research use only). Warm and buzzy, sustained, slow attack of about 50 ms. Works for melody, inner voices and bass.
 bass:
   checkpoint: weights/bass.pt
@@ -21,6 +26,8 @@ bass:
   low_cut: 30
   dynamics: 2.0
   decays: true  # plucked: keeps dying away after the 3 s that were recorded
+  alive: 0.3
+  stroke: 1.2
   about: Electric bass (NSynth, research use only). Plucked, rings and slowly fades. Best from E1 to G3.
 keys:
   checkpoint: weights/keys.pt
@@ -28,6 +35,8 @@ keys:
   low_cut: 90
   dynamics: 2.0
   decays: true
+  alive: 0.3
+  stroke: 0.8
   about: Electric piano (NSynth, research use only). Mellow, struck, fades like a piano. Chords, arpeggios and melody; best from C3 to C6.
 synthbass:
   checkpoint: weights/synthbass.pt
@@ -44,6 +53,8 @@ guitar:
   decays: true
   strum: 18
   dynamics: 2.0
+  alive: 0.3
+  stroke: 1.2
   about: Steel-like acoustic guitar (NSynth, research use only). Strummed chord names, picking and simple melodies.
 eguitar:
   checkpoint: weights/eguitar.pt
@@ -53,6 +64,8 @@ eguitar:
   decays: true
   strum: 10
   dynamics: 2.0
+  alive: 0.3
+  stroke: 1.2
   about: Clean electric guitar (NSynth, research use only). Riffs, chords and singing solos.
 highreed:
   checkpoint: weights/highreed.pt
@@ -64,6 +77,11 @@ highreed:
   drift_cents: 0.6
   drift_db: 0.24
   dynamics: 2.0
+  jitter: 0.5
+  alive: 0.4
+  body: 0.08
+  scoop: 8
+  stroke: 0.8
   about: Clear high reed (NSynth, research use only). Lead melodies; joins notes and has a light vibrato.
 flute:
   checkpoint: weights/flute.pt
@@ -75,6 +93,11 @@ flute:
   drift_cents: 0.6
   drift_db: 0.81
   dynamics: 2.0
+  jitter: 0.5
+  alive: 0.4
+  body: 0.08
+  scoop: 8
+  stroke: 0.8
   about: Flute (NSynth, research use only). Airy and high; melodies and long counter-lines.
 lowstrings:
   checkpoint: weights/lowstrings.pt
@@ -86,6 +109,11 @@ lowstrings:
   drift_cents: 1.6
   drift_db: 1.14
   dynamics: 2.0
+  jitter: 0.9
+  alive: 0.8
+  body: 0.15
+  scoop: 10
+  stroke: 1.2
   about: Bowed low strings (NSynth, research use only). Long bass notes and warm low lines.
 pizzicato:
   checkpoint: weights/pizzicato.pt
@@ -94,6 +122,7 @@ pizzicato:
   low_cut: 60
   decays: true
   dynamics: 2.0
+  stroke: 2.0
   about: Plucked strings (NSynth, research use only). Very short notes; light rhythmic patterns.
 lowbrass:
   checkpoint: weights/lowbrass.pt
@@ -104,6 +133,11 @@ lowbrass:
   drift_cents: 1.5
   drift_db: 0.4
   dynamics: 2.0
+  jitter: 0.5
+  alive: 0.4
+  body: 0.08
+  scoop: 8
+  stroke: 0.8
   about: Low brass (NSynth, research use only). Round and solemn; sustained chords and strong bass lines.
 piano:
   checkpoint: weights/piano.pt
@@ -112,6 +146,8 @@ piano:
   low_cut: 40
   decays: true
   dynamics: 2.0
+  alive: 0.3
+  stroke: 0.8
   about: Acoustic piano (NSynth, research use only). Chords, arpeggios and melody; about 8 dB softer from D5 up. Its partials are exactly harmonic, so it sounds cleaner than a real one.
 trumpet:
   checkpoint: weights/trumpet.pt
@@ -123,6 +159,11 @@ trumpet:
   drift_cents: 1.4
   drift_db: 0.53
   dynamics: 2.0
+  jitter: 0.5
+  alive: 0.4
+  body: 0.08
+  scoop: 8
+  stroke: 0.8
   about: Bright brass in trumpet range (NSynth, research use only). Fanfares, sustained leads and high chords.
 nylon:
   checkpoint: weights/nylon.pt
@@ -132,6 +173,8 @@ nylon:
   decays: true
   strum: 18
   dynamics: 2.0
+  alive: 0.3
+  stroke: 1.2
   about: Soft acoustic guitar (NSynth, research use only). Picking, arpeggios and quiet strummed chords.
 clav:
   checkpoint: weights/clav.pt
@@ -156,6 +199,7 @@ mallet:
   low_cut: 150
   decays: true
   dynamics: 2.0
+  stroke: 0.8
   about: Struck mallets (NSynth, research use only). Very short and dry; accents and patterns from C5 up.
 pad:
   checkpoint: weights/pad.pt
@@ -174,6 +218,11 @@ lowreed:
   drift_cents: 0.8
   drift_db: 1.94
   dynamics: 2.0
+  jitter: 0.5
+  alive: 0.4
+  body: 0.08
+  scoop: 8
+  stroke: 0.8
   about: Full low reed (NSynth, research use only). Warm melodies, inner voices and bass lines.
 brass:
   checkpoint: weights/brass.pt
@@ -185,6 +234,11 @@ brass:
   drift_cents: 1.3
   drift_db: 1.87
   dynamics: 2.0
+  jitter: 0.5
+  alive: 0.4
+  body: 0.08
+  scoop: 8
+  stroke: 0.8
   about: Broad brass (NSynth, research use only). Chords, swells and strong melodies in the middle range.
 organ:  # misses the harmonic limit of E8 by 0.02 dB; the user listened and approved it
   checkpoint: weights/organ.pt
@@ -199,10 +253,15 @@ trumpet44:
   legato: true
   vibrato: 8
   drift_cents: 1.4
-  drift_db: 0.5
+  drift_db: 0.25
   reverb: 0.25
   low_cut: 120
   dynamics: 2.0
+  jitter: 0.9
+  alive: 0.3
+  body: 0.06
+  scoop: 12
+  stroke: 0.8
   about: Trumpet at the full 44.1 kHz (TinySOL, CC BY 4.0). Round when soft and brassy when loud, so use velocity to shape phrases.
 violin44:
   checkpoint: weights/violin44.pt
@@ -215,8 +274,13 @@ violin44:
   legato: true
   vibrato: 14
   drift_cents: 2
-  drift_db: 0.6
+  drift_db: 0.35
   dynamics: 2.0
+  jitter: 0.9
+  alive: 0.8
+  body: 0.17
+  scoop: 12
+  stroke: 1.2
   about: Violin, 44.1 kHz (TinySOL, CC BY 4.0). Bright solo lines; set players 6 to 12 for a section.
 flute44:
   checkpoint: weights/flute44.pt
@@ -226,8 +290,13 @@ flute44:
   legato: true
   vibrato: 10
   drift_cents: 1.5
-  drift_db: 0.6
+  drift_db: 0.25
   dynamics: 2.0
+  jitter: 0.5
+  alive: 0.4
+  body: 0.1
+  scoop: 6
+  stroke: 0.8
   about: Flute, 44.1 kHz (TinySOL, CC BY 4.0). Soft and airy melodies.
 oboe44:
   checkpoint: weights/oboe44.pt
@@ -237,8 +306,13 @@ oboe44:
   legato: true
   vibrato: 9
   drift_cents: 1.2
-  drift_db: 0.5
+  drift_db: 0.25
   dynamics: 2.0
+  jitter: 0.3
+  alive: 0.3
+  body: 0.08
+  scoop: 5
+  stroke: 0.8
   about: Oboe, 44.1 kHz (TinySOL, CC BY 4.0). Penetrating, lyrical melodies.
 bassoon44:
   checkpoint: weights/bassoon44.pt
@@ -248,8 +322,13 @@ bassoon44:
   legato: true
   vibrato: 6
   drift_cents: 1.2
-  drift_db: 0.5
+  drift_db: 0.25
   dynamics: 2.0
+  jitter: 0.35
+  alive: 0.25
+  body: 0.08
+  scoop: 5
+  stroke: 0.8
   about: Bassoon, 44.1 kHz (TinySOL, CC BY 4.0). Low woodwind lines and basses.
 horn44:
   checkpoint: weights/horn44.pt
@@ -259,8 +338,13 @@ horn44:
   legato: true
   vibrato: 4
   drift_cents: 1.5
-  drift_db: 0.5
+  drift_db: 0.25
   dynamics: 2.0
+  jitter: 1.0
+  alive: 0.3
+  body: 0.08
+  scoop: 12
+  stroke: 0.8
   about: French horn, 44.1 kHz (TinySOL, CC BY 4.0). Round when soft, brassy when loud; calls, chords and slow melodies. players 3 or 4 for a section.
 tuba44:
   checkpoint: weights/tuba44.pt
@@ -270,8 +354,13 @@ tuba44:
   legato: true
   vibrato: 3
   drift_cents: 1.5
-  drift_db: 0.5
+  drift_db: 0.25
   dynamics: 2.0
+  jitter: 0.5
+  alive: 0.3
+  body: 0.06
+  scoop: 10
+  stroke: 0.8
   about: Bass tuba, 44.1 kHz (TinySOL, CC BY 4.0). Deep brass bass.
 altosax44:
   checkpoint: weights/altosax44.pt
@@ -281,8 +370,13 @@ altosax44:
   legato: true
   vibrato: 10
   drift_cents: 1.2
-  drift_db: 0.5
+  drift_db: 0.25
   dynamics: 2.0
+  jitter: 0.6
+  alive: 0.4
+  body: 0.08
+  scoop: 12
+  stroke: 0.8
   about: Alto saxophone, 44.1 kHz (TinySOL, CC BY 4.0). Expressive melodies.
 cello44:
   checkpoint: weights/cello44.pt
@@ -295,8 +389,13 @@ cello44:
   legato: true
   vibrato: 12
   drift_cents: 2
-  drift_db: 0.6
+  drift_db: 0.35
   dynamics: 2.0
+  jitter: 0.9
+  alive: 0.8
+  body: 0.17
+  scoop: 12
+  stroke: 1.2
   about: Cello, 44.1 kHz (TinySOL, CC BY 4.0). Warm low and tenor lines; set players 6 to 10 for a section.
 contrabass44:
   checkpoint: weights/contrabass44.pt
@@ -309,8 +408,13 @@ contrabass44:
   legato: true
   vibrato: 6
   drift_cents: 2
-  drift_db: 0.6
+  drift_db: 0.35
   dynamics: 2.0
+  jitter: 0.9
+  alive: 0.8
+  body: 0.17
+  scoop: 12
+  stroke: 1.2
   about: Double bass, bowed, 44.1 kHz (TinySOL, CC BY 4.0). Foundation of the strings; set players 3 to 6 for a section.
 trombone44:
   checkpoint: weights/trombone44.pt
@@ -318,10 +422,15 @@ trombone44:
   legato: true
   vibrato: 4
   drift_cents: 1.5
-  drift_db: 0.5
+  drift_db: 0.25
   reverb: 0.3
   low_cut: 45
   dynamics: 2.0
+  jitter: 0.4
+  alive: 0.3
+  body: 0.06
+  scoop: 10
+  stroke: 0.8
   about: Trombone, 44.1 kHz (TinySOL, CC BY 4.0). Solemn chords when soft, brassy menace when loud. players 3 for a section.
 clarinet44:
   checkpoint: weights/clarinet44.pt
@@ -329,10 +438,15 @@ clarinet44:
   legato: true
   vibrato: 2
   drift_cents: 1.2
-  drift_db: 0.5
+  drift_db: 0.25
   reverb: 0.28
   low_cut: 100
   dynamics: 2.0
+  jitter: 0.5
+  alive: 0.5
+  body: 0.08
+  scoop: 8
+  stroke: 0.8
   about: Clarinet, 44.1 kHz (TinySOL, CC BY 4.0). Hollow and dark when low, clear when high; quiet melodies and inner voices.
 viola44:  # misses the energy limit of E8 (2.01 times, limit 2); the user listened and approved it
   checkpoint: weights/viola44.pt
@@ -345,19 +459,27 @@ viola44:  # misses the energy limit of E8 (2.01 times, limit 2); the user listen
   legato: true
   vibrato: 13
   drift_cents: 1.5
-  drift_db: 0.5
+  drift_db: 0.35
   dynamics: 2.0
+  jitter: 0.9
+  alive: 0.8
+  body: 0.17
+  scoop: 12
+  stroke: 1.2
   about: Viola, 44.1 kHz (TinySOL, CC BY 4.0). Dark middle voice of the strings; set players 6 to 10 for a section.
 accordion44:  # misses the energy limit of E8 (2.21 times, limit 2); the user listened and approved it
   checkpoint: weights/accordion44.pt
   level: 2.98
   legato: true
   vibrato: 0
-  drift_cents: 1.5
-  drift_db: 0.5
+  drift_cents: 0.2
+  drift_db: 0.25
   reverb: 0.3
   low_cut: 60
   dynamics: 2.0
+  jitter: 0.12
+  alive: 0.3
+  stroke: 0.8
   about: Accordion, 44.1 kHz (TinySOL, CC BY 4.0). Reedy and steady; town and folk melodies, sustained chords.
 spiccato44:
   checkpoint: weights/spiccato44.pt
@@ -368,6 +490,7 @@ spiccato44:
   reverb: 0.3
   low_cut: 35
   dynamics: 2.0
+  stroke: 2.4
   about: Short bowed strings from basses to violins, 44.1 kHz (VSCO 2 CE, CC0). Every note is one short stroke, so write eighths and sixteenths; driving battle patterns.
 pizzicato44:
   checkpoint: weights/pizzicato44.pt
@@ -378,6 +501,7 @@ pizzicato44:
   reverb: 0.3
   low_cut: 35
   dynamics: 2.0
+  stroke: 2.5
   about: Plucked strings from basses to violins, 44.1 kHz (VSCO 2 CE, CC0). Every note rings out by itself; light patterns and basses.
 # Choirs. `extra` picks the vowel (a, e, i, o, u); `balance` is one gain per checkpoint.
 women_ah:
@@ -395,6 +519,11 @@ women_ah:
   swell: 2.5
   breath: 5.0
   dynamics: 2.0
+  jitter: 3
+  alive: 1.0
+  body: 0.1
+  scoop: 20
+  stroke: 1.0
   about: Women's choir on 'ah', open and bright, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
 men_ah:
   checkpoint: [weights/tenor.pt, weights/baritone.pt]
@@ -412,6 +541,11 @@ men_ah:
   swell: 2.5
   breath: 5.0
   dynamics: 2.0
+  jitter: 3
+  alive: 1.0
+  body: 0.1
+  scoop: 20
+  stroke: 1.0
   about: Men's choir on 'ah', open and bright, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.
 women_oh:
   checkpoint: [weights/soprano1.pt, weights/soprano2.pt]
@@ -428,6 +562,11 @@ women_oh:
   swell: 2.5
   breath: 5.0
   dynamics: 2.0
+  jitter: 3
+  alive: 1.0
+  body: 0.1
+  scoop: 20
+  stroke: 1.0
   about: Women's choir on 'oh', round and solemn, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
 men_oh:
   checkpoint: [weights/tenor.pt, weights/baritone.pt]
@@ -445,6 +584,11 @@ men_oh:
   swell: 2.5
   breath: 5.0
   dynamics: 2.0
+  jitter: 3
+  alive: 1.0
+  body: 0.1
+  scoop: 20
+  stroke: 1.0
   about: Men's choir on 'oh', round and solemn, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.
 women_oo:
   checkpoint: [weights/soprano1.pt, weights/soprano2.pt]
@@ -461,6 +605,11 @@ women_oo:
   swell: 2.5
   breath: 5.0
   dynamics: 2.0
+  jitter: 3
+  alive: 1.0
+  body: 0.1
+  scoop: 20
+  stroke: 1.0
   about: Women's choir on 'oo', soft and dark, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
 men_oo:
   checkpoint: [weights/tenor.pt, weights/baritone.pt]
@@ -478,4 +627,9 @@ men_oo:
   swell: 2.5
   breath: 5.0
   dynamics: 2.0
+  jitter: 3
+  alive: 1.0
+  body: 0.1
+  scoop: 20
+  stroke: 1.0
   about: Men's choir on 'oo', soft and dark, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.

@@ -63,6 +63,8 @@ class HarmonicNoiseInstrument(NeuralInstrument):
             config.kind, ranges, n_outputs, config.width, config.hidden_layers, config.order, seed,
             config.init_decay, config.omega,
         )
+        # Set after training by `lnae.training.repair`: gain [pitch, noise band] in dB.
+        self.register_buffer("noise_repair", None, persistent=False)
 
     def predict(self, notes: NoteSegment) -> SynthParams:
         """Synthesis parameters. Pitch is known, so f0 is given rather than predicted."""
@@ -72,11 +74,17 @@ class HarmonicNoiseInstrument(NeuralInstrument):
             controls = torch.cat([time, controls[..., 1:]], dim=-1)
         raw = self.network(controls)
         harmonics, noise, envelope = raw.split([self.synth.n_harmonics, self.synth.n_noise_bands, 1], -1)
+        noise = exp_sigmoid(noise - 4)
+        if self.noise_repair is not None:
+            pitch = notes.pitch.float().clamp(0, len(self.noise_repair) - 1)
+            below = pitch.long().clamp_max(len(self.noise_repair) - 2)
+            gain = torch.lerp(self.noise_repair[below], self.noise_repair[below + 1], (pitch - below)[:, None])
+            noise = noise * 10 ** (gain[:, None] / 20)
         f0 = notes.f0()
         mask = nyquist_mask(f0, self.synth.n_harmonics, self.synth.sample_rate)
         # The offsets start training quiet instead of with 64 full-scale harmonics.
         return SynthParams(
-            f0, exp_sigmoid(harmonics - 3) * mask, torch.sigmoid(envelope[..., 0]), exp_sigmoid(noise - 4)
+            f0, exp_sigmoid(harmonics - 3) * mask, torch.sigmoid(envelope[..., 0]), noise
         )
 
     def render(self, params: SynthParams, notes: NoteSegment, noise: Tensor) -> Tensor:

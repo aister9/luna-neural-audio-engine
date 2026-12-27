@@ -587,6 +587,37 @@ stroke it learned; how much two real takes differ from each other was not measur
 
 - The rows of ashen_king are its score of commit 598a909 (v5), which has 16 parts. The final score (v6) has 21: 740 MB on the
   CPU, 1133 MB and 110 MB of VRAM on the GPU, 1318 MB and 108 MB for the export; measured at the same time, 2026-12-28.
+- Later on 2026-12-28 the GPU got blocks of 4 s instead of 0.25 s, because it was idle between short ones. 60 phrases of
+  ashen_king, sizes alternating under the same outside load, best of 3: 40 ms per phrase with 0.25 s, 18 with 1 s, 15 with 2 s,
+  12 with 4 s. honeybell_quay (73 s): 27, 10 to 12, 9 and 8 s; blocks of 8 s were no faster and took 745 MB of VRAM. Files differ by
+  -72 dB or less relative to the song.
+- With 4 s, RAM and VRAM: ashen_king v6 1263 and 435 MB (562 reserved), four_chord_morning 1174 and 152 MB, export of
+  ashen_king 1430 and 431 MB (992 reserved). Whole-song times vary several-fold with other programs, so none is given.
+- On the CPU longer blocks gained nothing (30 to 37 ms per note at every size), so it keeps 0.25 s: ashen_king 747 MB, 291 s.
+
+## E10: why it sounded mechanical (2026-12-28)
+
+The user found five songs "a bit electronic". Recordings (`data/wideband`) and our notes went through the same analyser. Medians of 4 to 10 notes.
+
+| | Violin rec. | before | after | Flute rec. | before | after | Clarinet rec. | before | after |
+|---|---|---|---|---|---|---|---|---|---|
+| Partials, 4 to 9 Hz, dB | 0.88 | 0.21 | 1.06 | 0.42 | 0.18 | 0.52 | 0.91 | 0.34 | 0.44 |
+| Partials, 9 to 30 Hz, dB | 0.65 | 0.26 | 0.47 | 0.40 | 0.18 | 0.22 | 0.57 | 0.35 | 0.34 |
+| Share common to all, below 4 Hz | 0.19 | 0.66 | 0.40 | 0.40 | 0.75 | 0.49 | 0.10 | 0.12 | 0.15 |
+| Pitch, 9 to 30 Hz, cents | 0.82 | 0.07 | 0.89 | 0.48 | 0.06 | 0.61 | 0.47 | 0.04 | 0.27 |
+
+"Before" was measured without vibrato, "after" with each instrument's own.
+
+- **Runaway noise.** In low notes one noise band was 10 to 30 dB too loud; the spectral loss barely sees it. Level between the partials
+  below 1.2 kHz, recording / before / after: contrabass -38.6 / -18.8 / -38.5 dB, viola -34.7 / -23.4 / -36.5, accordion
+  -40.2 / -11.8 / -36.0. The energy distance hardly changed (contrabass 0.224 to 0.232, accordion 0.288 to 0.299: slightly
+  worse), so E8 scores do not show this fault. 21 checkpoints carry a correction; decaying instruments are left alone.
+- **Repeated notes.** Partials of two real takes differ by 3.4 (spiccato) and 3.6 dB (pizzicato); ours by 0.4, now 3.4 and 3.8.
+- **Vibrato.** Partials moved 0.02 dB per cent in the violin against 0.17 recorded; now 0.16.
+- **Not repaired.** Violin and trumpet notes rise more slowly than recorded (377 against 218 ms, 472 against 143). The clarinet is
+  still too steady. Brass partials really move together, ours too little so above 9 Hz.
+- Amounts for choirs and NSynth instruments are estimates, not measurements.
+- The user compared the same passages before and after: "less" mechanical. One listener, not blind.
 - VRAM is the peak in tensors. The allocator reserved 98 to 134 MB, and the driver takes more for every process.
 - On the GPU most of the remaining RAM is CUDA: opening it and a few operations brought an empty process to 732 MB.
 - Old and new files differ by -80 to -91 dB below full scale, at songs of -17 to -19 dB: filters no longer wrap around the ends.

@@ -1,4 +1,5 @@
 """Copy what playing needs from trained runs into weights/, which Git keeps. The weights stay bit for bit the same.
+Noise bands that ran away in training get a correction beside them (`lnae.training.repair`).
 
 Without names, only the table in weights/README.md is written again.
 """
@@ -9,6 +10,9 @@ import argparse
 from pathlib import Path
 
 import torch
+
+from lnae.training.repair import noise_repair
+from lnae.training.trainer import load_instrument
 
 OUT = Path("weights")
 KEPT = ("model", "config", "synth", "provenance", "step")  # not the optimizer, two thirds of a checkpoint
@@ -40,7 +44,13 @@ def main() -> None:
     OUT.mkdir(exist_ok=True)
     for name in args.names:
         state = torch.load(Path("runs") / f"{name}_play" / "last.pt", map_location="cpu", weights_only=True)
-        torch.save({key: state[key] for key in KEPT}, OUT / f"{name}.pt")
+        kept = {key: state[key] for key in KEPT}
+        model = load_instrument(Path("runs") / f"{name}_play" / "last.pt")[0]
+        repair = noise_repair(model, torch.load(state["config"]["data"], map_location="cpu", weights_only=True)["notes"])
+        if repair.any():
+            kept["noise_repair"] = repair.half()
+            print(f"{name}: noise bands {(repair < 0).any(0).nonzero()[:, 0].tolist()} turned down by up to {-float(repair.min()):.0f} dB")
+        torch.save(kept, OUT / f"{name}.pt")
     rows = []
     for path in sorted(OUT.glob("*.pt")):
         state = torch.load(path, map_location="cpu", weights_only=True)
