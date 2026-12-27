@@ -1,6 +1,7 @@
+"""44.1 kHz: moving pitch, cutting sung phrases, and vowel inputs."""
+
 import wave
 from pathlib import Path
-"""44.1 kHz: moving pitch, cutting sung phrases, and vowel inputs."""
 
 import pytest
 import torch
