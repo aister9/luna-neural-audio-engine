@@ -11,32 +11,12 @@ files set the environment variable `LNAE_FFMPEG` to the path of ffmpeg.
 
 ## Connect an app
 
-Replace `ROOT` with the full path of this repository.
+Follow [install-mcp.md](install-mcp.md) (Korean, written for people and agents). In short, `scripts/setup_mcp.py codex`
+or `claude` adds the server to that app, and `json` prints the entry for any other app. Each mode first starts the
+server and lets it check a score.
 
-| | |
-|---|---|
-| Command | `ROOT\.venv\Scripts\python.exe` |
-| Argument | `ROOT\scripts\mcp_server.py` |
-
-**Claude Desktop.** Settings > Developer > Edit Config, then quit and reopen the app. Double every
-backslash in the paths:
-
-```json
-{"mcpServers": {"lnae": {"command": "ROOT\\.venv\\Scripts\\python.exe", "args": ["ROOT\\scripts\\mcp_server.py"]}}}
-```
-
-**Claude Code, and the Code tab of the Claude app.** The same JSON in `.mcp.json` at the root of this
-repository. Start a new session there and approve the server when asked. Git ignores the file because
-its paths belong to one computer.
-
-**ChatGPT desktop app or Codex.** Settings > MCP servers > Add server > STDIO. ChatGPT in a web
-browser cannot start a local server.
-
-**Gemini.** Google's Antigravity supports local servers through `~/.gemini/config/mcp_config.json`. The Gemini
-website cannot start one.
-
-Only the server has been tested, with both protocol generations. None of these apps has been
-connected yet.
+Registration was tested with the real Codex and Claude Code command lines and temporary settings. Claude Desktop, the
+ChatGPT app and Antigravity follow their documentation and were not tested.
 
 ## Ask for a song
 

@@ -23,6 +23,10 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/lnae"]
 
+[tool.uv]
+# Rebuild after a source change, so that `uv sync --no-editable` also works after `git pull`.
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*" }]
+
 [tool.uv.sources]
 torch = { index = "pytorch-cu126" }
 

@@ -9,7 +9,7 @@
   상업적 사용을 허용합니다.
 - **무료입니다.** 코드는 MIT 라이선스이고, 악기는 출처를 밝히면 됩니다. [자세히](#라이선스)
 - **게임용 출력.** 이음매 없는 반복, 층별 파일, 마디 위치(`cues.json`), 출처 표기(`CREDITS.txt`).
-- **LLM이 작곡.** 구독 중인 LLM 앱을 MCP로 연결합니다. 유료 API가 필요 없습니다.
+- **LLM이 작곡.** 구독 중인 LLM 앱을 [MCP로 연결](#에이전트로-설치하고-mcp-연결하기)합니다. 유료 API가 필요 없습니다.
 
 아직 연구 단계입니다. 독주 현악기와 합창은 신시사이저처럼 들릴 때가 있고, 가사 있는 보컬은 없습니다.
 
@@ -25,26 +25,63 @@
 
 작곡: 앞의 두 곡 Gemini, 마지막 곡 Claude. 그림: Codex. 악기가 배운 녹음: TinySOL(CC BY 4.0), VSCO 2 CE(CC0). 합창은 녹음 없이 성악가의 MRI(CC0)로 계산했습니다.
 
-## 설치
+## 에이전트로 설치하고 MCP 연결하기
 
-Windows와 [uv](https://docs.astral.sh/uv/)가 필요합니다. NVIDIA GPU를 권합니다. GPU가 없어도 연주는 되지만 느리고,
-환경 검사는 실패로 나옵니다. `uv sync`가 Python 3.11과 CUDA 12.6용 PyTorch를 설치합니다(약 4 GB). 학습된 악기는
-저장소의 [weights/](weights/README.md)에 들어 있어 따로 받을 것이 없습니다.
+Codex, Claude Code처럼 내 컴퓨터에서 명령을 실행할 수 있는 에이전트에 아래 한 줄을 보내세요.
+
+> https://github.com/aister9/luna-neural-audio-engine 이 Git을 설치하고 지금 쓰는 에이전트에 MCP를 연결해줘. 저장소의 docs/install-mcp.md를 따라 기존 설정을 보존하고, `score_guide` 호출까지 확인해줘.
+
+연결되면 새 대화에서 곡을 부탁합니다. 악보를 쓰고, 검사하고, 연주하는 일은 에이전트가 합니다.
+
+> lnae로 비 오는 밤의 마을 곡을 1분쯤 만들어줘. 아코디언이 주제를 연주하고, 게임에서 반복할 수 있게 해줘.
+
+곡은 저장소의 `runs/songs/`에 WAV로 생깁니다. LLM은 소리를 듣지 못하니, 들어 보고 "합창을 더 크게", "중간을 더 조용하게"처럼
+고칠 점을 말해 주세요.
+
+### 직접 설치하기
+
+Windows, [Git](https://git-scm.com/), [uv](https://docs.astral.sh/uv/getting-started/installation/)와 빈 디스크 약 5 GB가 필요합니다. Python은 uv가 설치합니다.
+GPU가 없어도 연주할 수 있지만 느립니다. 학습된 악기는 저장소에 들어 있어 따로 받을 것이 없습니다.
 
 ```powershell
-uv sync
+git clone https://github.com/aister9/luna-neural-audio-engine.git
 ```
 
 ```powershell
-uv run python scripts/check_environment.py
+cd luna-neural-audio-engine
 ```
+
+PyTorch까지 설치하면 디스크를 약 4 GB 씁니다.
+
+```powershell
+uv sync --no-dev --no-editable
+```
+
+쓰는 앱에 맞는 명령 하나를 실행합니다. 서버가 작동하는지 검사한 뒤 연결하고, 이미 있는 설정은 덮어쓰지 않습니다.
+
+| 앱 | 명령 |
+|---|---|
+| Codex CLI | `.venv\Scripts\python scripts/setup_mcp.py codex` |
+| Claude Code (CLI) | `.venv\Scripts\python scripts/setup_mcp.py claude` |
+| Claude Desktop, ChatGPT 데스크톱, Antigravity | `.venv\Scripts\python scripts/setup_mcp.py json`이 출력한 내용을 [앱 설정에 추가](docs/install-mcp.md#3-앱에-연결) |
+| 연결하지 않고 검사만 | `.venv\Scripts\python scripts/setup_mcp.py check` |
+
+앱을 다시 열면 `lnae` 도구 5개가 보입니다.
+
+| 도구 | 하는 일 |
+|---|---|
+| `score_guide` | 악보 형식과 악기 목록 |
+| `style_guide` | 보스전, 마을, 던전 등 게임 음악 쓰는 법 |
+| `check_score` | 연주하기 전에 악보의 오류 검사 |
+| `render_song` | 곡을 연주해 WAV로 저장 |
+| `export_for_game` | 반복 구간과 층별 파일로 내보내기 |
 
 ## 사용법
 
-### 곡 만들기
+### 악보로 곡 만들기
 
 ```powershell
-uv run python scripts/render_song.py examples/string_drive.yaml
+.venv\Scripts\python scripts/render_song.py examples/string_drive.yaml
 ```
 
 `runs/songs/`에 WAV가 생깁니다. 덮어쓰지 않고 번호를 올립니다. [examples/](examples)에 다른 악보도 있습니다.
@@ -65,15 +102,10 @@ sections:
 form: [A]
 ```
 
-### LLM에게 작곡 맡기기
-
-Claude, Codex 같은 앱에 `scripts/mcp_server.py`를 MCP 서버로 등록하고 곡을 부탁합니다. LLM이 악보 형식을 읽고,
-쓰고, 검사하고, 렌더링합니다. 연결 방법은 [docs/LLM.md](docs/LLM.md)에 있습니다.
-
 ### 게임용으로 내보내기
 
 ```powershell
-uv run python scripts/export_game.py examples/ashen_king.yaml
+.venv\Scripts\python scripts/export_game.py examples/ashen_king.yaml
 ```
 
 반복 지점이 든 WAV, 층별 파일, 마디 위치, 출처 표기를 한 폴더에 씁니다. OGG도 받으려면 환경 변수 `LNAE_FFMPEG`에
@@ -88,7 +120,7 @@ ffmpeg의 경로를 넣습니다. 게임을 배포할 때는 `CREDITS.txt`의 �
 ### MIDI 연주
 
 ```powershell
-uv run python scripts/play_midi.py examples/ode_to_joy.mid
+.venv\Scripts\python scripts/play_midi.py examples/ode_to_joy.mid
 ```
 
 기본 악기는 아코디언입니다. `--instrument weights/horn44.pt`처럼 바꿀 수 있고, 음역을 벗어나는 음이 있으면 알려 줍니다.
@@ -98,11 +130,11 @@ uv run python scripts/play_midi.py examples/ode_to_joy.mid
 데이터는 저장소에 없습니다. [docs/DATA_LICENSES.md](docs/DATA_LICENSES.md)의 출처에서 직접 받아 `data/`에 풀고, 예를 들어:
 
 ```powershell
-uv run python scripts/train_wideband.py cello44
+.venv\Scripts\python scripts/train_wideband.py cello44
 ```
 
 ```powershell
-uv run python scripts/publish_weights.py cello44
+.venv\Scripts\python scripts/publish_weights.py cello44
 ```
 
 첫 명령은 `runs/`에서 학습하고(기본값은 GPU 시간의 60%, VRAM 1.2 GB까지), 둘째 명령은 연주에 필요한 가중치만
@@ -132,7 +164,7 @@ DSP 엔진이 만듭니다. 타악기는 신경망 없이, 규칙이나 녹음�
 - 이 RAM 중 약 490 MB는 PyTorch(CUDA판)를 불러오기만 해도 쓰는 양입니다. GPU를 쓰면 CUDA 라이브러리가 더해집니다.
 - 합창이 든 곡의 GPU 값은 2026-12-28, 가중치를 쓰던 이전 합창으로 잰 것입니다.
 - VRAM 값은 텐서만 센 것입니다. PyTorch가 미리 잡아 두는 양은 합창 곡에서 562 MB였고, 드라이버 몫이 더 붙습니다.
-- 직접 재기: `uv run python scripts/measure_memory.py examples/ashen_king.yaml --device cpu`
+- 직접 재기: `.venv\Scripts\python scripts/measure_memory.py examples/ashen_king.yaml --device cpu`
 
 ## 연구 질문과 지금까지의 답
 
@@ -157,7 +189,7 @@ DSP 엔진이 만듭니다. 타악기는 신경망 없이, 규칙이나 녹음�
 | `docs/` | 구조, 실험, 데이터 출처, [게임 음악까지 남은 일](docs/GAME_MUSIC.md) |
 | `data/`, `runs/` | 녹음과 결과물. Git에 올리지 않습니다. |
 
-테스트: `uv run pytest -q`
+개발 환경은 `uv sync`로 설치합니다. 학습에 필요한 GPU까지 검사하려면 `uv run python scripts/check_environment.py`, 테스트는 `uv run pytest -q`.
 
 ## 라이선스
 

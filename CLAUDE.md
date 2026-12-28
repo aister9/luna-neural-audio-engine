@@ -15,7 +15,7 @@ uv sync                                            # environment (Python 3.11, t
 Test files are independent; run them in parallel processes when time matters.
 Other scripts: `dsp_demo`, `benchmark_functions`, `generate_dataset`, `train`,
 `benchmark_instruments` (E2), `compare_samples` (E11), `compare_v2` (E3), `compare_v3` (E4, current
-best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E5), `train_instruments` (E8), `train_wideband` (E9), `render`, `export_game`, `listen_review`, `render_song`, `publish_weights`, `measure_throats` (E12), `measure_memory`, `play_midi`, `mcp_server` (docs/LLM.md). Each has `--help`.
+best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E5), `train_instruments` (E8), `train_wideband` (E9), `render`, `export_game`, `listen_review`, `render_song`, `publish_weights`, `measure_throats` (E12), `measure_memory`, `play_midi`, `mcp_server` (docs/LLM.md), `setup_mcp` (docs/install-mcp.md). Each has `--help`.
 
 ## Constraints
 
