@@ -11,7 +11,7 @@ files set the environment variable `LNAE_FFMPEG` to the path of ffmpeg.
 
 ## Connect an app
 
-Follow [install-mcp.md](install-mcp.md) (Korean, written for people and agents). In short, `scripts/setup_mcp.py codex`
+Follow [install-mcp.en.md](install-mcp.en.md), written for people and agents. In short, `scripts/setup_mcp.py codex`
 or `claude` adds the server to that app, and `json` prints the entry for any other app. Each mode first starts the
 server and lets it check a score.
 

@@ -32,7 +32,7 @@ Composed by Gemini (the first two) and Claude (the last). Pictures by Codex. Rec
 
 Send this to an agent that can run commands on your computer, such as Codex or Claude Code.
 
-> Install https://github.com/aister9/luna-neural-audio-engine and connect its MCP server to the agent I am using now. Follow docs/install-mcp.md in the repository, keep my existing settings, and confirm that a `score_guide` call works.
+> Install https://github.com/aister9/luna-neural-audio-engine and connect its MCP server to the agent I am using now. Follow docs/install-mcp.en.md in the repository, keep my existing settings, and confirm that a `score_guide` call works.
 
 Then ask for a song in a new conversation. The agent writes the score, checks it and plays it.
 
@@ -66,7 +66,7 @@ Run the one command for your app. It checks that the server works, then connects
 |---|---|
 | Codex CLI | `.venv\Scripts\python scripts/setup_mcp.py codex` |
 | Claude Code (CLI) | `.venv\Scripts\python scripts/setup_mcp.py claude` |
-| Claude Desktop, ChatGPT desktop, Antigravity | Add the output of `.venv\Scripts\python scripts/setup_mcp.py json` [to the app's settings](docs/install-mcp.md#3-앱에-연결) (guide in Korean) |
+| Claude Desktop, ChatGPT desktop, Antigravity | Add the output of `.venv\Scripts\python scripts/setup_mcp.py json` [to the app's settings](docs/install-mcp.en.md#3-connect-an-app) |
 | Only check, connect nothing | `.venv\Scripts\python scripts/setup_mcp.py check` |
 
 Reopen the app and you will see five `lnae` tools.
@@ -145,12 +145,18 @@ to `weights/`, or to `research/weights/` if the data does not allow commercial u
 
 ## How it works
 
-```
-score -> performance (legato, vibrato, breath) -> instrument network -> levels of harmonics and noise -> DSP synthesis -> mixing -> WAV
-```
+![From score through FourierKAN, levels, performance, DSP engine and mixer to WAV](docs/figures/overview-pipeline.svg)
 
-The networks do not produce waveforms. From pitch, velocity and time, they set the levels of 128 harmonics and of the noise bands about 250 times a second, and
-a DSP engine makes the sound. Percussion uses no network; it is synthesised from rules or from values measured in recordings.
+The network does not produce a waveform. It sets the levels of 128 harmonics and 65 noise bands 252 times a second, and a DSP engine makes the sound.
+Choirs use no network: their levels are computed from the throat shapes of singers (MRI). Percussion is synthesised from rules or from values measured in recordings.
+
+### Inside one instrument: FourierKAN
+
+![A FourierKAN with 4 inputs, three layers of 135 nodes and 194 outputs, and the learned curve of one connection](docs/figures/fourier-kan.svg)
+
+All 16 instruments that use a network are FourierKANs. An ordinary network learns one number per connection; a FourierKAN learns **a curve, a sum of sine and cosine waves**, for each one.
+The curves and bars in the figure come straight from the cello's weights. Whether this beats other networks is answered [below](#the-research-question-and-the-answer-so-far).
+
 The structure is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## How light is it?

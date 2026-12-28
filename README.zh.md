@@ -31,7 +31,7 @@
 
 把下面这段话发给能在你电脑上执行命令的智能体，例如 Codex 或 Claude Code。
 
-> 请安装 https://github.com/aister9/luna-neural-audio-engine ，并把它的 MCP 连接到我正在使用的智能体。按照仓库中的 docs/install-mcp.md 操作，保留现有设置，并确认能够成功调用 `score_guide`。
+> 请安装 https://github.com/aister9/luna-neural-audio-engine ，并把它的 MCP 连接到我正在使用的智能体。按照仓库中的 docs/install-mcp.zh.md 操作，保留现有设置，并确认能够成功调用 `score_guide`。
 
 连接后，在新对话中请它写曲子。写乐谱、检查和演奏都由智能体完成。
 
@@ -65,7 +65,7 @@ uv sync --no-dev --no-editable
 |---|---|
 | Codex CLI | `.venv\Scripts\python scripts/setup_mcp.py codex` |
 | Claude Code (CLI) | `.venv\Scripts\python scripts/setup_mcp.py claude` |
-| Claude Desktop、ChatGPT 桌面版、Antigravity | 把 `.venv\Scripts\python scripts/setup_mcp.py json` 的输出[添加到应用设置](docs/install-mcp.md#3-앱에-연결)（说明为韩语） |
+| Claude Desktop、ChatGPT 桌面版、Antigravity | 把 `.venv\Scripts\python scripts/setup_mcp.py json` 的输出[添加到应用设置](docs/install-mcp.zh.md#3-连接应用) |
 | 只检查，不连接 | `.venv\Scripts\python scripts/setup_mcp.py check` |
 
 重新打开应用后，会看到 5 个 `lnae` 工具。
@@ -144,12 +144,18 @@ ffmpeg 的路径。发布游戏时，请一并注明 `CREDITS.txt` 中的出处�
 
 ## 原理
 
-```
-乐谱 -> 演奏（连奏、颤音、换气） -> 乐器神经网络 -> 泛音和噪声的强度 -> DSP 合成 -> 混音 -> WAV
-```
+![乐谱经过 FourierKAN、强度、演奏、DSP 引擎和混音器变成 WAV 的过程](docs/figures/overview-pipeline.svg)
 
-神经网络并不生成波形。它根据音高、力度和时间，每秒约 250 次确定 128 个泛音和各噪声频带的强度，声音则由
-DSP 引擎生成。打击乐不使用神经网络，而是根据规则或从录音中测得的数值合成。
+神经网络并不生成波形。它每秒 252 次确定 128 个泛音和 65 个噪声频带的强度，声音则由 DSP 引擎生成。
+合唱不使用神经网络，而是根据歌唱者的声道形状（MRI）计算强度。打击乐根据规则或从录音中测得的数值合成。
+
+### 一件乐器的内部：FourierKAN
+
+![有 4 个输入、三层各 135 个节点和 194 个输出的 FourierKAN，以及一条连接学到的曲线](docs/figures/fourier-kan.svg)
+
+使用神经网络的 16 种乐器全部是 FourierKAN。普通神经网络的每条连接只学习一个数字，而 FourierKAN 的每条连接学习**一条由正弦波和余弦波相加而成的曲线**。
+图中的曲线和柱形直接取自大提琴的权重。它是否优于其他神经网络，见[下文](#研究问题与目前的答案)。
+
 详细结构见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
 ## 有多轻量

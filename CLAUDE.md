@@ -15,7 +15,7 @@ uv sync                                            # environment (Python 3.11, t
 Test files are independent; run them in parallel processes when time matters.
 Other scripts: `dsp_demo`, `benchmark_functions`, `generate_dataset`, `train`,
 `benchmark_instruments` (E2), `compare_samples` (E11), `compare_v2` (E3), `compare_v3` (E4, current
-best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E5), `train_instruments` (E8), `train_wideband` (E9), `render`, `export_game`, `listen_review`, `render_song`, `publish_weights`, `measure_throats` (E12), `measure_memory`, `play_midi`, `mcp_server` (docs/LLM.md), `setup_mcp` (docs/install-mcp.md). Each has `--help`.
+best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E5), `train_instruments` (E8), `train_wideband` (E9), `render`, `export_game`, `listen_review`, `render_song`, `publish_weights`, `measure_throats` (E12), `measure_memory`, `play_midi`, `mcp_server` (docs/LLM.md), `setup_mcp` (docs/install-mcp.md), `draw_overview`. Each has `--help`.
 
 ## Constraints
 
@@ -59,4 +59,5 @@ best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E
 - Baselines must match FourierKAN's parameter count, data, splits and learning-rate search.
 - Time GPU work alone, and record `gpu_load()` with it. Other programs often use this GPU.
 - Report numbers that were measured, with their conditions, including the unfavourable ones.
-- `README.md` (Korean) is the original; make every change in `README.en.md`, `README.ja.md` and `README.zh.md` too.
+- `README.md` (Korean) is the original; make every change in `README.en.md`, `README.ja.md` and `README.zh.md` too. The same holds for `docs/install-mcp*.md`.
+- `scripts/draw_overview.py` draws `docs/figures/` from the cello weights; run it again when the models change.

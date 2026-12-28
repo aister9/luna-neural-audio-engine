@@ -31,7 +31,7 @@
 
 CodexやClaude Codeのように、自分のパソコンでコマンドを実行できるエージェントに次の文を送ってください。
 
-> https://github.com/aister9/luna-neural-audio-engine をインストールして、今使っているエージェントにMCPを接続して。リポジトリのdocs/install-mcp.mdに従い、既存の設定は残したまま、`score_guide`の呼び出しまで確認して。
+> https://github.com/aister9/luna-neural-audio-engine をインストールして、今使っているエージェントにMCPを接続して。リポジトリのdocs/install-mcp.ja.mdに従い、既存の設定は残したまま、`score_guide`の呼び出しまで確認して。
 
 接続できたら、新しい会話で曲を頼みます。楽譜を書き、検査し、演奏するのはエージェントです。
 
@@ -65,7 +65,7 @@ uv sync --no-dev --no-editable
 |---|---|
 | Codex CLI | `.venv\Scripts\python scripts/setup_mcp.py codex` |
 | Claude Code (CLI) | `.venv\Scripts\python scripts/setup_mcp.py claude` |
-| Claude Desktop、ChatGPTデスクトップ、Antigravity | `.venv\Scripts\python scripts/setup_mcp.py json`の出力を[アプリの設定に追加](docs/install-mcp.md#3-앱에-연결)（説明は韓国語） |
+| Claude Desktop、ChatGPTデスクトップ、Antigravity | `.venv\Scripts\python scripts/setup_mcp.py json`の出力を[アプリの設定に追加](docs/install-mcp.ja.md#3-アプリに接続) |
 | 接続せずに検査だけ | `.venv\Scripts\python scripts/setup_mcp.py check` |
 
 アプリを開き直すと、`lnae`のツールが5つ表示されます。
@@ -144,12 +144,18 @@ ffmpegのパスを入れてください。ゲームを配布するときは、`C
 
 ## 仕組み
 
-```
-楽譜 -> 演奏（レガート、ビブラート、息） -> 楽器のニューラルネット -> 倍音とノイズの大きさ -> DSP合成 -> ミキシング -> WAV
-```
+![楽譜からFourierKAN、大きさ、演奏、DSPエンジン、ミキサーを経てWAVになる流れ](docs/figures/overview-pipeline.svg)
 
-ニューラルネットは波形を作りません。音の高さ、強さ、時間を受け取り、128個の倍音とノイズ帯域の大きさを1秒に約250回決め、音は
-DSPエンジンが作ります。打楽器はニューラルネットを使わず、規則や、録音から測った値で合成します。
+ニューラルネットは波形を作りません。128個の倍音と65個のノイズ帯域の大きさを1秒に252回決め、音はDSPエンジンが作ります。
+合唱はニューラルネットを使わず、声楽家の声道の形（MRI）から大きさを計算します。打楽器は、規則や、録音から測った値で合成します。
+
+### 1つの楽器の中身：FourierKAN
+
+![入力4個、135ノードの層が3つ、出力194個のFourierKANと、1本の接続が学習した曲線](docs/figures/fourier-kan.svg)
+
+ニューラルネットを使う16種類の楽器は、すべてFourierKANです。普通のニューラルネットは接続ごとに数値を1つ学習しますが、FourierKANは接続ごとに、**サイン波とコサイン波を足した曲線**を学習します。
+図の曲線と棒は、チェロの重みからそのまま取り出したものです。ほかのニューラルネットより優れているかどうかは、[下](#研究の問いとこれまでの答え)に書きました。
+
 詳しい構造は[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)にあります。
 
 ## どのくらい軽いか
