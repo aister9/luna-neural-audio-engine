@@ -1,5 +1,10 @@
 # Architecture
 
+![From score to WAV](figures/overview-pipeline.svg)
+
+The scheme below uses the sizes of the research models at 16 kHz. The instruments that songs use run at 44.1 kHz with 252 control
+frames a second, 128 harmonics and 65 noise bands.
+
 ```
 NoteSegment (pitch, velocity, note-off time, start frame)
     |  controls(): time, pitch, velocity, time since release      250 Hz
@@ -73,7 +78,7 @@ resampling, loudness and WAV writing work in stretches. An export still holds on
 `scripts/play_midi.py song.mid` -> `read_midi` -> `Performer.perform` -> one stereo WAV.
 
 - **Length.** NSynth notes are all held 3 s, so the network is only asked about that note. Shorter
-  notes stop early and use its learned fade, per harmonic; longer notes freeze at 3 s, or keep
+  notes stop early and use its learned fade, per harmonic, which never rises and ends in silence (E13); longer notes freeze at 3 s, or keep
   fading if the instrument `decays`.
 - **Loudness.** The reed's recordings change tone but not level with velocity, so the script adds
   `(velocity / 127) ** 2`. Use `--dynamics 0` for the synthetic instrument, which has its own.

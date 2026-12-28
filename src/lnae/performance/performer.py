@@ -224,6 +224,10 @@ class Performer:
                                                                                  + (i + 1 == len(notes))) * (time <= end)
         learned = self._learned_note(notes[-1].pitch, notes[-1].velocity)
         fade = (learned[self.held + 1 :] / learned[self.held].clamp_min(1e-9)).clamp_max(1)
+        # Training ignores what follows the end of a sound, and there the network often grows loud again or
+        # stops short of silence. So a release never rises, and its second half goes to zero.
+        place = torch.arange(1, len(fade) + 1, device=self.device) / len(fade)
+        fade = fade.cummin(0).values * torch.cos(math.pi * (place - 0.5).clamp_min(0))[:, None] ** 2
         levels = torch.cat([levels, levels[-1] * fade])
         frames = len(levels)
 

@@ -83,17 +83,27 @@ def test_trained_length_is_the_network_output_and_release_shape_is_shared(model)
     segment = note_segment([{"pitch": 60, "velocity": 100, "duration": 3.0}], torch.tensor([0]), 1001)
     with torch.no_grad():
         direct = levels(model.predict(segment))[0]
-    fade = (direct[750:] / direct[750].clamp_min(1e-9)).clamp_max(1)
+    fade = (direct[750:876] / direct[750].clamp_min(1e-9)).clamp_max(1).cummin(0).values  # then it goes to zero
     exact = levels(performer.parameters([one(60, 100, 3.0)]))[0]
     assert torch.allclose(exact[:751], direct[:751])
     for duration in (0.1, 0.5, 5.0):
         off = round(duration * 250)
         note = levels(performer.parameters([one(60, 100, duration)]))[0]
         assert len(note) == off + 251
-        assert torch.allclose(note[off:], note[off] * fade, atol=1e-6)
+        assert torch.allclose(note[off : off + 126], note[off] * fade, atol=1e-6)
         held = min(off, 750)
         assert torch.allclose(note[: held + 1], direct[: held + 1])
         assert torch.allclose(note[held : off + 1], direct[held].expand(off - held + 1, -1))
+
+
+def test_a_released_note_never_comes_back(model) -> None:
+    performer = Performer(model, held=1.0)
+    learned = performer._learned_note(60, 100)
+    after = performer.held + 1
+    learned[after:] = learned[performer.held] * torch.linspace(-1, 1, len(learned) - after).abs()[:, None]  # loud again
+    params = performer.parameters([MidiNote(0.0, 0.5, 60, 100, 0)])
+    levels = torch.cat([params.harmonics[0], params.noise[0]], 1)[round(0.5 * performer.rate) :]
+    assert (levels.diff(dim=0) <= 0).all() and levels[-1].max() < 1e-9 < levels[0].max()
 
 
 def test_blocks_join_exactly(model, monkeypatch: pytest.MonkeyPatch) -> None:

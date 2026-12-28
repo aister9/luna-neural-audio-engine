@@ -761,3 +761,15 @@ simply have a known physical model, and words would need moving shapes and conso
 - 12 different singers cost more time than 12 copies of two: 32 s of hymn took 35 s against 27 s on the CPU,
   before harmonics were cut from 192 to 128 and the release from 1 to 0.5 s, which saves 20 to 40% of the processor time. The cut changed no
   band of the hymn by more than 1.2 dB.
+
+## E13: Released notes that came back (2026-12-29)
+
+Drawing the overview figure showed that the network's levels often grow again after a release. The training loss leaves out what is
+unreliable or silent, so nothing holds the network there. `Performer` copied that release into every note, whatever its length.
+
+- Counted at every second pitch and 4 velocities: notes whose level rises by more than 10 dB during the release and ends up above -30 dB of the
+  held note. **884 of 1,520** before, 0 after. Trumpet, bassoon and clarinet: all. Pizzicato, violin and accordion: 8 to 13%.
+- In audio, a flute B4 at velocity 50 fell from -42 to -90 dB, then returned to -42 dB 0.8 s after its end.
+- Fix, without training: a release never rises, and its second half goes to zero (some oboe, clarinet and viola notes had stopped short of silence
+  at -11 to -30 dB). Releases are therefore no longer the network's own beyond their first half.
+- E1 to E12 did not notice this. Earlier renders, and the listening tests made with them, contain the fault. Choirs, drums and timpani do not use this path.
