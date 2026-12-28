@@ -1,0 +1,86 @@
+# Original piece written by Claude Opus 5.6 to let the computed choirs lead: snow falls on a valley at night, and one window after another lights up.
+title: First Snow Vigil
+tempo: 72
+beats_per_bar: 4
+key: D major
+humanize: 0.5
+room: 3.6
+purpose: commercial
+loop: [snow, still]
+parts:
+  s_oo: {instrument: women_oo, volume: 1.75, length: 1.0, players: 6, pan: -0.25, reverb: 0.55}
+  a_oo: {instrument: women_oo, volume: 1.40, length: 1.0, players: 6, pan: 0.25, reverb: 0.55}
+  t_oo: {instrument: men_oo, volume: 1.40, length: 1.0, players: 6, pan: 0.35, reverb: 0.55}
+  b_oo: {instrument: men_oo, volume: 1.49, length: 1.0, players: 6, pan: -0.1, reverb: 0.55}
+  s_oh: {instrument: women_oh, volume: 1.20, length: 1.0, players: 6, pan: -0.25, reverb: 0.55}
+  a_oh: {instrument: women_oh, volume: 0.96, length: 1.0, players: 6, pan: 0.25, reverb: 0.55}
+  t_oh: {instrument: men_oh, volume: 0.96, length: 1.0, players: 6, pan: 0.35, reverb: 0.55}
+  b_oh: {instrument: men_oh, volume: 1.02, length: 1.0, players: 6, pan: -0.1, reverb: 0.55}
+  s_ah: {instrument: women_ah, volume: 0.85, length: 1.0, players: 6, pan: -0.25, reverb: 0.55}
+  a_ah: {instrument: women_ah, volume: 0.68, length: 1.0, players: 6, pan: 0.25, reverb: 0.55}
+  t_ah: {instrument: men_ah, volume: 0.68, length: 1.0, players: 6, pan: 0.35, reverb: 0.55}
+  b_ah: {instrument: men_ah, volume: 0.72, length: 1.0, players: 6, pan: -0.1, reverb: 0.55}
+  fl: {instrument: flute44, volume: 1.0, length: 0.98, pan: 0.3, reverb: 0.5}
+  ob: {instrument: oboe44, volume: 1.25, length: 0.97, pan: -0.1, reverb: 0.4}
+  solo: {instrument: cello44, volume: 1.25, length: 0.98, pan: 0.05, reverb: 0.35, vibrato: 12}
+  vn: {instrument: violin44, volume: 0.5, length: 0.98, players: 8, pan: -0.35, reverb: 0.4}
+  va: {instrument: viola44, volume: 0.55, length: 0.98, players: 4, pan: 0.2, reverb: 0.4}
+  vc: {instrument: cello44, volume: 0.65, length: 0.98, players: 5, pan: 0.15, reverb: 0.35}
+  cb: {instrument: contrabass44, volume: 0.6, length: 0.98, players: 3, pan: 0.0, reverb: 0.3}
+  hn: {instrument: horn44, volume: 0.55, length: 0.97, players: 3, pan: -0.25, reverb: 0.45}
+  pz: {instrument: pizzicato44, volume: 1.2, players: 2, pan: 0.3, reverb: 0.5}
+  ti: {instrument: timpani, volume: 1.4, reverb: 0.45}
+  roll: {instrument: timpani, volume: 1.1, reverb: 0.45, tremolo: 14}
+  dr: {instrument: drums, volume: 1.1, reverb: 0.5}
+sections:
+  hush:
+    bars: 4
+    s_oo: "r:4 | G4:4@52 | B4:2@60 A4:2 | E4:3@52 r:1"
+    a_oo: "r:2 F#4:2@46 | D4:4@52 | E4:4@58 | D4:2@50 C#4:1 r:1"
+    t_oo: "A3:4@50 | B3:4@54 | G3:4@58 | A3:3@50 r:1"
+    b_oo: "D3:4@52 | D3:4@54 | D3:4@58 | A2:3@52 r:1"
+    pz: "r:3 F#5:1@38 | r:4 | r:2.5 E5:0.5@36 B5:1@40 | r:1 A5:1@38 E5:1@36 A4:1@40"
+  snow:
+    bars: 8
+    ob: "F#4:1.5@72 G4:0.5 A4:2 | D5:1.5@78 C#5:0.5 A4:2 | B4:1@74 A4:1 G4:1 F#4:1 | E4:3@62 r:1 | F#4:1.5@74 G4:0.5 A4:2 | D5:1.5@86 E5:0.5 F#5:2 | G5:1@84 F#5:1 E5:1 C#5:1 | D5:3@66 r:1"
+    a_oo: "D4:4@50 | F#4:4@54 | D4:4@54 | D4:2@48 C#4:2 | D4:4@54 | F#4:2@60 A4:2 | B4:2@62 G4:2 | F#4:3@50 r:1"
+    t_oo: "A3:2@50 F#3:2 | B3:2@54 D4:2 | B3:4@54 | A3:3@48 r:1 | A3:4@54 | D4:4@60 | E4:4@62 | A3:3@50 r:1"
+    b_oo: "D3:4@54 | B2:4@58 | G2:4@58 | A2:3@52 r:1 | F#2:4@58 | B2:4@62 | E3:2@64 A2:2 | D3:3@54 r:1"
+    pz: "D4:0.5@52 A4:0.5 D5:0.5 F#5:0.5 A5:0.5 F#5:0.5 D5:0.5 A4:0.5 | B3:0.5@54 F#4:0.5 B4:0.5 D5:0.5 F#5:0.5 D5:0.5 B4:0.5 F#4:0.5 | G3:0.5@52 D4:0.5 G4:0.5 B4:0.5 D5:0.5 B4:0.5 G4:0.5 D4:0.5 | A3:0.5@48 E4:0.5 A4:0.5 C#5:0.5 E5:0.5 C#5:0.5 A4:0.5 E4:0.5 | F#3:0.5@54 D4:0.5 A4:0.5 D5:0.5 F#5:0.5 D5:0.5 A4:0.5 D4:0.5 | B3:0.5@60 F#4:0.5 B4:0.5 D5:0.5 F#5:0.5 D5:0.5 B4:0.5 F#4:0.5 | E4:0.5@60 G4:0.5 B4:0.5 D5:0.5 A3:0.5 E4:0.5 G4:0.5 C#5:0.5 | D4:0.5@50 A4:0.5 D5:0.5 F#5:0.5 A5:0.5 F#5:0.5 D5:0.5 A4:0.5"
+    fl: "r:4 | r:4 | r:4 | r:2 A5:1@52 C#6:1 | D6:3@58 A5:1 | B5:4@62 | r:4 | r:1 D6:1@54 A5:2"
+    vc: "r:4 | r:4 | r:4 | r:4 | F#3:2@56 A3:2 | D4:2@64 B3:2 | G3:2@66 A3:2 | F#3:3@54 r:1"
+    cb: "r:4 | r:4 | r:4 | r:4 | F#2:4@56 | B1:4@60 | E2:2@62 A1:2 | D2:3@54 r:1"
+  window:
+    bars: 6
+    s_oh: "D5:4@62 | C#5:4@62 | B4:2@68 D5:2 | A4:3@64 r:1 | Bb4:2@80 D5:2 | C5:2@94 E5:2"
+    a_oh: "F#4:4@60 | A4:2@60 F#4:2 | G4:4@66 | F#4:3@62 r:1 | F4:4@78 | G4:4@92"
+    t_oh: "B3:4@60 | A3:4@60 | D4:4@66 | D4:3@62 r:1 | D4:4@78 | Bb3:4@92"
+    b_oh: "B2:4@64 | F#2:4@64 | G2:4@68 | F#2:3@64 r:1 | Bb2:4@80 | C3:4@94"
+    solo: "B3:1.5@82 C#4:0.5 D4:2 | C#4:1.5@80 B3:0.5 A3:2 | B3:1@86 D4:1 G4:2 | F#4:3@82 E4:1 | D4:1.5@94 F4:0.5 Bb4:2 | C5:2@102 Bb4:1 G4:1"
+    cb: "B1:4@60 | F#1:4@60 | G1:4@64 | F#1:3@60 r:1 | Bb1:4@76 | C2:4@90"
+    hn: "r:4 | r:4 | r:4 | r:4 | F4:4@66 | E4:2@84 G4:2"
+    pz: "r:3 F#5:1@44 | r:3 A5:1@42 | r:3 D5:1@46 | r:2 A4:1@46 D5:1 | Bb3:0.5@56 D4:0.5 F4:0.5 Bb4:0.5 D5:0.5 Bb4:0.5 F4:0.5 D4:0.5 | C4:0.5@66 E4:0.5 G4:0.5 Bb4:0.5 C5:0.5 E5:0.5 G5:0.5 Bb5:0.5"
+    roll: "r:4 | r:4 | r:4 | r:4 | r:4 | r:1 C3:1.5@48 C3:1.5@78"
+  light:
+    bars: 8
+    s_ah: "A4:1.5@100 Bb4:0.5 C5:2 | F5:1.5@104 E5:0.5 C5:2 | D5:1@102 C5:1 Bb4:1 A4:1 | G4:3@94 r:1 | A4:1.5@106 Bb4:0.5 C5:2 | F5:1.5@114 G5:0.5 A5:2 | Bb5:1@116 A5:1 G5:1 E5:1 | F5:3@104 r:1"
+    a_ah: "F4:4@96 | A4:4@98 | F4:4@98 | F4:2@90 E4:2 | F4:4@100 | A4:2@108 C5:2 | D5:2@110 Bb4:2 | A4:3@98 r:1"
+    t_ah: "C4:2@96 A3:2 | D4:2@98 F4:2 | D4:4@98 | C4:3@90 r:1 | C4:4@100 | F4:4@108 | G4:4@110 | C4:3@98 r:1"
+    b_ah: "F3:4@100 | D3:4@102 | Bb2:4@102 | C3:3@94 r:1 | A2:4@104 | D3:4@110 | G3:2@112 C3:2 | F3:3@102 r:1"
+    vn: "A4:1.5@92 Bb4:0.5 C5:2 | F5:1.5@96 E5:0.5 C5:2 | D5:1@94 C5:1 Bb4:1 A4:1 | G4:3@86 r:1 | A4:1.5@98 Bb4:0.5 C5:2 | F5:1.5@108 G5:0.5 A5:2 | Bb5:1@108 A5:1 G5:1 E5:1 | F5:3@92 r:1"
+    va: "[F4 A4]:4@84 | [D4 A4]:4@86 | [D4 F4]:4@86 | [C4 F4]:2@80 [C4 E4]:2 | [C4 F4]:4@88 | [D4 A4]:4@96 | [D4 Bb4]:2@96 [E4 Bb4]:2 | [C4 A4]:3@84 r:1"
+    hn: "C4:3@92 A3:1 | A3:2@92 F3:2 | Bb3:3@92 F3:1 | G3:3@84 r:1 | F3:1@98 A3:1 C4:2 | D4:2@104 A3:2 | G3:2@104 Bb3:2 | A3:3@90 r:1"
+    vc: "F3:4@92 | D3:4@94 | Bb2:4@94 | C3:3@86 r:1 | A2:4@96 | D3:4@102 | G3:2@104 C3:2 | F3:3@92 r:1"
+    cb: "F2:4@90 | D2:4@92 | Bb1:4@92 | C2:3@84 r:1 | A1:4@94 | D2:4@100 | G2:2@102 C2:2 | F2:3@90 r:1"
+    pz: "F4:0.5@78 C5:0.5 F5:0.5 A5:0.5 C6:0.5 A5:0.5 F5:0.5 C5:0.5 | D4:0.5@80 A4:0.5 D5:0.5 F5:0.5 A5:0.5 F5:0.5 D5:0.5 A4:0.5 | Bb3:0.5@80 F4:0.5 Bb4:0.5 D5:0.5 F5:0.5 D5:0.5 Bb4:0.5 F4:0.5 | C4:0.5@74 G4:0.5 C5:0.5 E5:0.5 G5:0.5 E5:0.5 C5:0.5 G4:0.5 | A3:0.5@82 F4:0.5 C5:0.5 F5:0.5 A5:0.5 F5:0.5 C5:0.5 F4:0.5 | D4:0.5@88 A4:0.5 D5:0.5 F5:0.5 A5:0.5 F5:0.5 D5:0.5 A4:0.5 | G4:0.5@88 Bb4:0.5 D5:0.5 F5:0.5 C4:0.5 G4:0.5 Bb4:0.5 E5:0.5 | F4:0.5@76 C5:0.5 F5:0.5 A5:0.5 C6:0.5 A5:0.5 F5:0.5 C5:0.5"
+    ti: "F2:2@92 r:2 | r:4 | Bb2:2@84 r:2 | C3:2@78 r:2 | A2:2@92 r:2 | D3:2@94 r:2 | G2:2@96 C3:2 | F2:4@92"
+    dr: "[crash bassdrum]:4@86 | r:4 | bassdrum:4@66 | r:4 | bassdrum:4@74 | crash:4@72 | bassdrum:2@74 bassdrum:2@80 | bassdrum:4@66"
+  still:
+    bars: 4
+    s_oo: "A4:4@72 | F4:4@64 | G4:2@58 F4:2 | E4:3@52 r:1"
+    a_oo: "F4:4@70 | D4:4@62 | D4:4@56 | D4:2@50 C#4:1 r:1"
+    t_oo: "A3:4@70 | A3:4@62 | Bb3:4@56 | A3:3@50 r:1"
+    b_oo: "D3:4@72 | Bb2:4@64 | G2:4@60 | A2:3@54 r:1"
+    fl: "r:4 | r:1 F5:1@62 E5:0.5 D5:1.5 | r:4 | r:2 E5:1@50 C#5:1"
+    pz: "r:4 | r:4 | r:3 D5:1@40 | r:1 A4:1@42 E5:1@40 G5:1@38"
+form: [hush, snow, window, light, still]
