@@ -13,6 +13,7 @@ from lnae.dsp import DRUMS, SynthParams, SynthState, drum_hit, synthesize, white
 from lnae.dsp.mixing import pan
 from lnae.dsp.oscillator import wrapped_cumsum
 from lnae.models.instrument import HarmonicNoiseInstrument
+from lnae.models.vocal_tract import VocalTract
 from lnae.dsp.measured import timpani_hit
 from lnae.performance.midi import MidiNote
 
@@ -335,6 +336,27 @@ class Performer:
             sides = pan(torch.ones(1), place)[:, 0] / players**0.5
             self._add(mix, moved, first_seed + 1000 * (i + 1), own, sides)
         return mix.result()
+
+
+class Singer(Performer):
+    """A singer of `lnae.models.vocal_tract`. A choir is made of different people, each with a `place` from -1 to 1."""
+
+    def __init__(self, model: VocalTract, place: float = 0.0, **settings: float) -> None:
+        super().__init__(model, **settings)
+        self.place = place
+
+    def _resonate(self, written: Tensor, cents: Tensor) -> Tensor:
+        """Vibrato moves the partials along the true resonances of this throat."""
+        number = torch.arange(1, self.synth.n_harmonics + 1, device=self.device)
+        note, moved = (midi_to_hz(c[:, None] / 100) for c in (written, cents))
+        return self.model.at(moved * number, note) - self.model.at(note * number, note)
+
+    def ensemble(self, notes: list[MidiNote], players: int = 1, first_seed: int = 0, style: Style = Style(),
+                 width: float = 0.8) -> Tensor:
+        """This one person in a choir, as [2, T]; `players` is ignored."""
+        if style.breath:
+            notes = breathe(notes, style.breath, torch.Generator().manual_seed(first_seed + 7))
+        return pan(super().ensemble(notes, 1, first_seed, style)[0], width * self.place)
 
 
 def breathe(notes: list[MidiNote], lasts: float, chance: torch.Generator, pause: float = 0.3) -> list[MidiNote]:

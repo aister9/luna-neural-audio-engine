@@ -262,15 +262,16 @@ pizzicato44:
   dynamics: 2.0
   stroke: 2.5
   about: Plucked strings from basses to violins, 44.1 kHz (VSCO 2 CE, CC0). Every note rings out by itself; light patterns and basses.
-# Choirs. `extra` picks the vowel (a, e, i, o, u); `balance` is one gain per checkpoint.
-women_ah:
-  checkpoint: [weights/soprano1.pt, weights/soprano2.pt]
-  extra: [1.0, 0.0, 0.0, 0.0, 0.0]
+# Choirs, computed from the shapes of twelve throats (`lnae.models.vocal_tract`), without weights. `voice` is the vowel;
+# `players` is the number of singers, at most 12.
+women_ah: &choir
+  voice: a
+  women: true
+  level: 2.26
+  low_cut: 150
   players: 12
-  level: 3.72
   held: 2.5
   reverb: 0.55
-  low_cut: 150
   legato: true
   vibrato: 14
   drift_cents: 6
@@ -280,115 +281,42 @@ women_ah:
   dynamics: 2.0
   jitter: 3
   alive: 1.0
-  body: 0.1
+  body: 1.0
   scoop: 20
   stroke: 1.0
-  about: Women's choir on 'ah', open and bright, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
+  about: Women's choir on 'ah', open and bright, 44.1 kHz. 12 singers computed from MRI scans (CC0), no recordings. Slow, connected lines; no words.
 men_ah:
-  checkpoint: [weights/tenor.pt, weights/baritone.pt]
-  balance: [1.0, 1.75]
-  extra: [1.0, 0.0, 0.0, 0.0, 0.0]
-  players: 12
-  level: 3.16
-  held: 2.5
-  reverb: 0.55
+  <<: *choir
+  voice: a
+  women: false
+  level: 2.51
   low_cut: 80
-  legato: true
-  vibrato: 14
-  drift_cents: 6
-  drift_db: 1.3
-  swell: 2.5
-  breath: 5.0
-  dynamics: 2.0
-  jitter: 3
-  alive: 1.0
-  body: 0.1
-  scoop: 20
-  stroke: 1.0
-  about: Men's choir on 'ah', open and bright, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.
+  about: Men's choir on 'ah', open and bright, 44.1 kHz. 12 singers computed from MRI scans (CC0), no recordings. Slow, connected lines; no words.
 women_oh:
-  checkpoint: [weights/soprano1.pt, weights/soprano2.pt]
-  extra: [0.0, 0.0, 0.0, 1.0, 0.0]
-  players: 12
-  level: 3.72
-  held: 2.5
-  reverb: 0.55
+  <<: *choir
+  voice: o
+  women: true
+  level: 1.2
   low_cut: 150
-  legato: true
-  vibrato: 14
-  drift_cents: 6
-  drift_db: 1.3
-  swell: 2.5
-  breath: 5.0
-  dynamics: 2.0
-  jitter: 3
-  alive: 1.0
-  body: 0.1
-  scoop: 20
-  stroke: 1.0
-  about: Women's choir on 'oh', round and solemn, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
+  about: Women's choir on 'oh', round and solemn, 44.1 kHz. 12 singers computed from MRI scans (CC0), no recordings. Slow, connected lines; no words.
 men_oh:
-  checkpoint: [weights/tenor.pt, weights/baritone.pt]
-  balance: [1.0, 1.75]
-  extra: [0.0, 0.0, 0.0, 1.0, 0.0]
-  players: 12
-  level: 3.16
-  held: 2.5
-  reverb: 0.55
+  <<: *choir
+  voice: o
+  women: false
+  level: 3.55
   low_cut: 80
-  legato: true
-  vibrato: 14
-  drift_cents: 6
-  drift_db: 1.3
-  swell: 2.5
-  breath: 5.0
-  dynamics: 2.0
-  jitter: 3
-  alive: 1.0
-  body: 0.1
-  scoop: 20
-  stroke: 1.0
-  about: Men's choir on 'oh', round and solemn, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.
+  about: Men's choir on 'oh', round and solemn, 44.1 kHz. 12 singers computed from MRI scans (CC0), no recordings. Slow, connected lines; no words.
 women_oo:
-  checkpoint: [weights/soprano1.pt, weights/soprano2.pt]
-  extra: [0.0, 0.0, 0.0, 0.0, 1.0]
-  players: 12
-  level: 3.72
-  held: 2.5
-  reverb: 0.55
+  <<: *choir
+  voice: u
+  women: true
+  level: 1.86
   low_cut: 150
-  legato: true
-  vibrato: 14
-  drift_cents: 6
-  drift_db: 1.3
-  swell: 2.5
-  breath: 5.0
-  dynamics: 2.0
-  jitter: 3
-  alive: 1.0
-  body: 0.1
-  scoop: 20
-  stroke: 1.0
-  about: Women's choir on 'oo', soft and dark, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words.
+  about: Women's choir on 'oo', soft and dark, 44.1 kHz. 12 singers computed from MRI scans (CC0), no recordings. Slow, connected lines; no words.
 men_oo:
-  checkpoint: [weights/tenor.pt, weights/baritone.pt]
-  balance: [1.0, 1.75]
-  extra: [0.0, 0.0, 0.0, 0.0, 1.0]
-  players: 12
-  level: 3.16
-  held: 2.5
-  reverb: 0.55
+  <<: *choir
+  voice: u
+  women: false
+  level: 5.01
   low_cut: 80
-  legato: true
-  vibrato: 14
-  drift_cents: 6
-  drift_db: 1.3
-  swell: 2.5
-  breath: 5.0
-  dynamics: 2.0
-  jitter: 3
-  alive: 1.0
-  body: 0.1
-  scoop: 20
-  stroke: 1.0
-  about: Men's choir on 'oo', soft and dark, 44.1 kHz (VocalSet, CC BY 4.0). 12 singers grown from two people. Slow, connected lines; no words, no bass below B2.
+  about: Men's choir on 'oo', soft and dark, 44.1 kHz. 12 singers computed from MRI scans (CC0), no recordings. Slow, connected lines; no words.

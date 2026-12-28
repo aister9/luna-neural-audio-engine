@@ -212,7 +212,8 @@ def test_listed_weights_exist_and_are_in_the_right_list(folder: str) -> None:
     listed = yaml.safe_load((root / folder / "instruments.yaml").read_text(encoding="utf-8"))
     used = set()
     for name, entry in listed.items():
-        paths = entry["checkpoint"]
+        paths = entry.get("checkpoint", [])
+        assert paths or "voice" in entry, name
         for path in [paths] if isinstance(paths, str) else paths:
             if folder and not (root / path).is_file():
                 continue  # not distributed

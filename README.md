@@ -5,7 +5,7 @@
 
 - **가볍습니다.** 악기 하나가 약 2 MB이고, 70초대 곡을 CPU만으로 최대 RAM 약 750 MB에 만듭니다.
   녹음을 재생하지 않고 매번 새로 합성합니다. [측정값](#얼마나-가벼운가)
-- **악기 22종**과 드럼, 팀파니: 현, 목관, 금관, 아코디언, 모음으로 노래하는 합창. 모두 합쳐 41 MB이고, 배운 녹음이
+- **악기 22종**과 드럼, 팀파니: 현, 목관, 금관, 아코디언, 모음으로 노래하는 합창. 모두 합쳐 33 MB이고, 배운 녹음이
   상업적 사용을 허용합니다.
 - **무료입니다.** 코드는 MIT 라이선스이고, 악기는 출처를 밝히면 됩니다. [자세히](#라이선스)
 - **게임용 출력.** 이음매 없는 반복, 층별 파일, 마디 위치(`cues.json`), 출처 표기(`CREDITS.txt`).
@@ -23,7 +23,7 @@
 |---|---|---|
 | **Velvet Gloves at Midnight** · 한밤의 박물관, 재즈 누아르 · [악보](examples/velvet_gloves.yaml) | **Blackwater Gambit** · 폭풍 속 해적선 추격 · [악보](examples/blackwater_gambit.yaml) | **Honeybell Quay** · 종이 울리는 항구 마을 · [악보](examples/honeybell_quay.yaml) |
 
-작곡: 앞의 두 곡 Gemini, 마지막 곡 Claude. 그림: Codex. 악기가 배운 녹음: TinySOL(CC BY 4.0), VocalSet(CC BY 4.0), VSCO 2 CE(CC0).
+작곡: 앞의 두 곡 Gemini, 마지막 곡 Claude. 그림: Codex. 악기가 배운 녹음: TinySOL(CC BY 4.0), VSCO 2 CE(CC0). 합창은 녹음 없이 성악가의 MRI(CC0)로 계산했습니다.
 
 ## 설치
 
@@ -130,6 +130,7 @@ DSP 엔진이 만듭니다. 타악기는 신경망 없이, 규칙이나 녹음�
 | 72초, 12명 합창 포함 | GPU | 1,263 MB | 435 MB |
 
 - 이 RAM 중 약 490 MB는 PyTorch(CUDA판)를 불러오기만 해도 쓰는 양입니다. GPU를 쓰면 CUDA 라이브러리가 더해집니다.
+- 합창이 든 곡의 값은 2026-12-28, 가중치를 쓰던 이전 합창으로 잰 것입니다.
 - VRAM 값은 텐서만 센 것입니다. PyTorch가 미리 잡아 두는 양은 합창 곡에서 562 MB였고, 드라이버 몫이 더 붙습니다.
 - 직접 재기: `uv run python scripts/measure_memory.py examples/ashen_king.yaml --device cpu`
 
@@ -161,8 +162,8 @@ DSP 엔진이 만듭니다. 타악기는 신경망 없이, 규칙이나 녹음�
 ## 라이선스
 
 - **코드:** [MIT](LICENSE). 상업적으로도 자유롭게 쓰고 고치고 배포할 수 있습니다.
-- **가중치:** 코드와 달리 배운 녹음의 조건을 따릅니다. `weights/`는 TinySOL, VocalSet(CC BY 4.0), VSCO 2 CE(CC0)로 배워
-  출처를 밝히면 상업적으로 쓸 수 있습니다. 합창은 실제 성악가의 목소리를 닮았으므로 판매 전에 따로 검토해야 합니다.
+- **가중치:** 코드와 달리 배운 녹음의 조건을 따릅니다. `weights/`는 TinySOL(CC BY 4.0)과 VSCO 2 CE(CC0)로 배워
+  출처를 밝히면 상업적으로 쓸 수 있습니다. 합창은 가중치도 녹음도 없이 목 안 모양(MRI, CC0)으로 계산합니다.
   표기할 내용은 [weights/README.md](weights/README.md)에 있습니다.
 - **`research/`:** NSynth로 배우는 21종의 설정입니다. 직접 학습하더라도 연구용으로만 쓰세요.
 - 녹음 데이터셋은 이 저장소에 없습니다.

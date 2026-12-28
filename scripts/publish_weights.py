@@ -26,9 +26,9 @@ They inherit the terms of the recordings they learned from ([details](../docs/DA
 the weights or music made with them must keep these credits:
 
 - **TinySOL 6.0**, CC BY 4.0: Cella et al., Ircam, https://zenodo.org/records/3685367
-- **VocalSet 1.0**, CC BY 4.0: Wilkins et al., https://zenodo.org/records/1193957. These models imitate the voices of
-  real singers; selling music with them needs its own review.
 - **VSCO 2 Community Edition**, CC0 1.0: Versilian Studios / Sam Gossner, Simon Dalzell.
+
+The choirs have no weights: `lnae.models.vocal_tract` computes them.
 
 """
 RESEARCH_HEAD = """# Trained instruments, research use only

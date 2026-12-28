@@ -735,3 +735,28 @@ standard deviation in dB, mean of 14 notes at velocities 75 and 115:
 - Loudness differs from note to note about as much in the recordings as in LNAE, so that is not the cause.
 - Not fixed: notes start slowly. In this song the first 60 ms lie 3.9 dB below the level at 150 to 300 ms for the violin (recordings
   1.1) and 6.3 dB for the accordion (1.8).
+
+## E12: a choir computed from throats (2026-12-29)
+
+The choirs used to be networks trained on four singers of VocalSet. They now come from MRI scans of men singing (CC0): cross-sections
+along the airway, plane-wave resonances, a glottal source by rule. No training. This says nothing about FourierKAN: held vowels
+simply have a known physical model, and words would need moving shapes and consonants.
+
+| Vowel | F1, F2 (median of 12, computed) |
+|---|---|
+| a | 633, 1020 Hz |
+| o | 423, 760 Hz |
+| u | 325, 663 Hz |
+
+- Size: 11 KB instead of 8.3 MB of weights. The six choirs were set to the loudness of the old ones on one 8-bar hymn.
+- Third-party data per vowel do not exist here, so formants were only compared with what is usual for these vowels.
+- **Set by hand:** lip length and opening (the scans end at the teeth; decisive for o and u), the broad spectral balance, women (the
+  men's throats at 0.86 and 0.83 of the size), and a cap of 1.3 cm2 on the larynx tube. For a, the balance leans on the median spectrum
+  published with the scans: plane waves alone left 2.3 to 3.4 kHz 15 dB too weak. For o and u it was
+  adjusted while comparing broad bands with the old VocalSet choirs.
+- Against the old choir in 16 bands, men on a differ by up to 6 dB; women on o and u are 5 to 17 dB weaker from 1 to 2 kHz.
+- Noise between partials of men on a: -40 dB, old choir -19 dB. Computed voices may sound too clean.
+- The user listened to a and found it better than expected, then had it replace the old choir after o and u were sent.
+- 12 different singers cost more time than 12 copies of two: 32 s of hymn took 35 s against 27 s on the CPU,
+  before harmonics were cut from 192 to 128 and the release from 1 to 0.5 s, which saves 20 to 40% of the processor time. The cut changed no
+  band of the hymn by more than 1.2 dB.

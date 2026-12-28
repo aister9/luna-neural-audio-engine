@@ -2,6 +2,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 import torch
 
@@ -9,9 +10,10 @@ from lnae.audio.wav import read_wav
 from lnae.datasets.synthetic import NoteSegment, note_segment
 from lnae.dsp import DRUMS, SynthConfig, drum_hit
 from lnae.models.instrument import HarmonicNoiseInstrument, ModelConfig
+from lnae.models.vocal_tract import VocalTract, formants, resonance, throats
 from lnae.dsp.measured import measured_hit, timpani_hit
 from lnae.performance.midi import MidiNote, read_midi
-from lnae.performance.performer import DrumKit, Performer, Style, breathe, slurs
+from lnae.performance.performer import DrumKit, Performer, Singer, Style, breathe, slurs
 from lnae.training.repair import noise_repair
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "play_midi.py"
@@ -361,3 +363,24 @@ def test_long_notes_need_little_memory() -> None:
     before = torch.cuda.memory_allocated()
     Performer(instrument).ensemble([MidiNote(0.0, 20.0, 40, 100, 0)], 3)
     assert torch.cuda.max_memory_allocated() - before < 420 * 2**20  # 366 in blocks of 4 s; the whole note would take five times that
+
+
+def test_computed_throats_sing_the_vowels() -> None:
+    limits = {"a": ((500, 800), (850, 1250)), "o": ((340, 520), (580, 950)), "u": ((250, 400), (450, 900))}
+    for vowel, (first, second) in limits.items():
+        found = np.median([formants(resonance(t["area"], t["length"], vowel))[:2] for t in throats()[vowel]], axis=0)
+        assert first[0] < found[0] < first[1] and second[0] < found[1] < second[1], vowel
+
+
+def test_a_computed_singer_plays_any_note() -> None:
+    for women, pitch in ((False, 40), (True, 84)):
+        singer = Singer(VocalTract("u", women, 3), place=-1.0, held=2.5, dynamics=2.0)
+        notes = [MidiNote(0.0, 1.0, pitch, 100, 0)]
+        loud = singer.perform(notes)
+        assert loud.isfinite().all() and 0.001 < float(loud.abs().max()) < 1
+        spectrum = torch.fft.rfft(loud[11025:33075] * torch.hann_window(22050)).abs()
+        f0 = 440 * 2 ** ((pitch - 69) / 12)
+        partial = float(spectrum[100:].argmax() + 100) * 2 / f0 if women else 1.0
+        assert abs(partial - round(partial)) < 0.03
+        left, right = singer.ensemble(notes, 1, 5, Style(vibrato=20, body=1.0, breath=5.0))
+        assert float(left.abs().max()) > 5 * float(right.abs().max())

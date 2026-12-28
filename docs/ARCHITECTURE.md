@@ -96,7 +96,10 @@ resampling, loudness and WAV writing work in stretches. An export still holds on
   correction in the checkpoint as `noise_repair`. The network's weights are untouched.
 - **Chord names.** `lnae.composition.chords` picks the inversion that moves least from the chord before.
 - **Sections and choirs.** `players` renders every part several times with other tuning, timing, vibrato depth
-  and speed, brightness and body size, spread in stereo. A choir lists several checkpoints, and the players are shared among those singers.
+  and speed, brightness and body size, spread in stereo. Several checkpoints share the players.
+- **Computed choirs.** `lnae.models.vocal_tract` has no weights. It turns measured throat shapes into resonances, adds a glottal source by
+  rule and predicts the same control-rate parameters as a network. Each of the 12 singers is another throat, vibrato moves the partials along its
+  true resonances, and only one singer is in memory at a time. `scripts/measure_throats.py` made the shapes.
 - **Sample rates.** Songs are 44.1 kHz; `resample` lifts instruments that run at 16 kHz.
 - **Game export.** `lnae.composition.game` renders the intro and one pass of the loop apart and lays passes over
   each other's ringing end. The loop point lies where everything older has died away (60 dB), so one pass equals the

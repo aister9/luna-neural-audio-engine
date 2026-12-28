@@ -23,7 +23,9 @@ from lnae.datasets.provenance import Provenance
 from lnae.dsp.measured import source as measured_source
 from lnae.dsp.mixing import limit, lufs, master_gain, resample
 from lnae.performance.midi import MidiNote
-from lnae.performance.performer import DrumKit, Performer, Style, Timpani
+from lnae.models.vocal_tract import PROVENANCE as THROATS
+from lnae.models.vocal_tract import VocalTract, throats
+from lnae.performance.performer import DrumKit, Performer, Singer, Style, Timpani
 from lnae.training.trainer import load_instrument
 
 DEFAULT_REVERB = {KIT: 0.12, TIMPANI: 0.35}  # other instruments: `reverb` in instruments.yaml, else 0.2
@@ -44,6 +46,9 @@ class Studio:
         """The performers of an instrument: one, or several people when `checkpoint` is a list, as in a choir."""
         if name not in self._loaded:
             entry = self.entries[name]
+            if "voice" in entry:
+                self._loaded[name] = self._choir(entry)
+                return self._loaded[name]
             paths = entry["checkpoint"]
             self._loaded[name] = [
                 self._performer(self.root / path, dynamics=entry.get("dynamics", 0.0),
@@ -51,6 +56,17 @@ class Studio:
                           held=entry.get("held", 3.0))
                 for path in ([paths] if isinstance(paths, str) else paths)]
         return self._loaded[name]
+
+    def _choir(self, entry: dict) -> list[Performer]:
+        """Twelve singers computed from the shapes of their throats; neighbours in the list stand apart."""
+        singers = []
+        count = len(throats()[entry["voice"]])
+        for i in range(count):
+            model = VocalTract(entry["voice"], entry.get("women", False), i).to(self.device)
+            singer = Singer(model, 2 * (5 * i % count) / (count - 1) - 1, held=entry.get("held", 3.0), dynamics=entry.get("dynamics", 0.0))
+            singer.provenance = THROATS
+            singers.append(singer)
+        return singers
 
     def _performer(self, path: Path, **settings: Any) -> Performer:
         model, checkpoint = load_instrument(path, self.device)
@@ -68,11 +84,14 @@ class Studio:
         people = self.instrument(name)
         if len(people) == 1 and players == 1:
             return people[0].perform(notes, seed, style)
+        if isinstance(people[0], Singer):
+            people = people[:players]  # everyone is another person, so there are no more than these
         each = [max(1, (players + i) // len(people)) for i in range(len(people))]
         balance = self.entries[name].get("balance", [1.0] * len(people))  # one gain per person
         audio = torch.zeros(2, 0)
         for i, (person, n, gain) in enumerate(zip(people, each, balance, strict=True)):
             take = person.ensemble(notes, n, seed + 50_000 * i, style).mul_(gain * (n / sum(each)) ** 0.5)
+            person.forget()  # so that a choir does not hold the notes of all its singers
             if take.shape[1] > audio.shape[1]:
                 audio, take = take, audio
             audio[:, : take.shape[1]] += take
@@ -108,7 +127,7 @@ class Studio:
         return (Path(__file__).parent / "styles.md").read_text(encoding="utf-8")
 
     def _has_weights(self, name: str) -> bool:
-        paths = self.entries[name]["checkpoint"] if name in self.entries else []  # drums and timpani need none
+        paths = self.entries.get(name, {}).get("checkpoint", [])  # drums and timpani need none
         return all((self.root / path).is_file() for path in ([paths] if isinstance(paths, str) else paths))
 
     def _review(self, text: str) -> tuple[Score, str]:
@@ -202,7 +221,7 @@ class Studio:
                     blocked.append(name)
                 if origin is not None:
                     sources.setdefault((origin.source, origin.license), []).append(origin.dataset)
-        lines = ["Instruments of this music were modelled with LNAE from these recordings:"]
+        lines = ["Instruments of this music were modelled with LNAE from this data:"]
         lines += [f"- {source}, {license}: {', '.join(dict.fromkeys(sets))}"
                   for (source, license), sets in sources.items()]
         if blocked:
