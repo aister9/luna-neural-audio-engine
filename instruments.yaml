@@ -15,8 +15,8 @@ reed:
   low_cut: 45
   dynamics: 2.0  # its recordings change tone but not loudness with velocity
   jitter: 0.5
-  alive: 0.4
-  body: 0.08
+  alive: 0.15
+  body: 0.02
   scoop: 8
   stroke: 0.8
   about: Acoustic reed (NSynth, research use only). Warm and buzzy, sustained, slow attack of about 50 ms. Works for melody, inner voices and bass.
@@ -78,8 +78,8 @@ highreed:
   drift_db: 0.24
   dynamics: 2.0
   jitter: 0.5
-  alive: 0.4
-  body: 0.08
+  alive: 0.15
+  body: 0.02
   scoop: 8
   stroke: 0.8
   about: Clear high reed (NSynth, research use only). Lead melodies; joins notes and has a light vibrato.
@@ -94,8 +94,8 @@ flute:
   drift_db: 0.81
   dynamics: 2.0
   jitter: 0.5
-  alive: 0.4
-  body: 0.08
+  alive: 0.15
+  body: 0.02
   scoop: 8
   stroke: 0.8
   about: Flute (NSynth, research use only). Airy and high; melodies and long counter-lines.
@@ -110,8 +110,8 @@ lowstrings:
   drift_db: 1.14
   dynamics: 2.0
   jitter: 0.9
-  alive: 0.8
-  body: 0.15
+  alive: 0.4
+  body: 0.07
   scoop: 10
   stroke: 1.2
   about: Bowed low strings (NSynth, research use only). Long bass notes and warm low lines.
@@ -134,8 +134,8 @@ lowbrass:
   drift_db: 0.4
   dynamics: 2.0
   jitter: 0.5
-  alive: 0.4
-  body: 0.08
+  alive: 0.15
+  body: 0.02
   scoop: 8
   stroke: 0.8
   about: Low brass (NSynth, research use only). Round and solemn; sustained chords and strong bass lines.
@@ -160,8 +160,8 @@ trumpet:
   drift_db: 0.53
   dynamics: 2.0
   jitter: 0.5
-  alive: 0.4
-  body: 0.08
+  alive: 0.15
+  body: 0.02
   scoop: 8
   stroke: 0.8
   about: Bright brass in trumpet range (NSynth, research use only). Fanfares, sustained leads and high chords.
@@ -219,8 +219,8 @@ lowreed:
   drift_db: 1.94
   dynamics: 2.0
   jitter: 0.5
-  alive: 0.4
-  body: 0.08
+  alive: 0.15
+  body: 0.02
   scoop: 8
   stroke: 0.8
   about: Full low reed (NSynth, research use only). Warm melodies, inner voices and bass lines.
@@ -235,8 +235,8 @@ brass:
   drift_db: 1.87
   dynamics: 2.0
   jitter: 0.5
-  alive: 0.4
-  body: 0.08
+  alive: 0.15
+  body: 0.02
   scoop: 8
   stroke: 0.8
   about: Broad brass (NSynth, research use only). Chords, swells and strong melodies in the middle range.
@@ -251,15 +251,15 @@ trumpet44:
   checkpoint: weights/trumpet44.pt
   level: 5.31
   legato: true
-  vibrato: 8
+  vibrato: 5
   drift_cents: 1.4
   drift_db: 0.25
   reverb: 0.25
   low_cut: 120
   dynamics: 2.0
   jitter: 0.9
-  alive: 0.3
-  body: 0.06
+  alive: 0.1
+  body: 0.015
   scoop: 12
   stroke: 0.8
   about: Trumpet at the full 44.1 kHz (TinySOL, CC BY 4.0). Round when soft and brassy when loud, so use velocity to shape phrases.
@@ -272,13 +272,13 @@ violin44:
   reverb: 0.3
   low_cut: 150
   legato: true
-  vibrato: 14
+  vibrato: 11
   drift_cents: 2
   drift_db: 0.35
   dynamics: 2.0
   jitter: 0.9
-  alive: 0.8
-  body: 0.17
+  alive: 0.4
+  body: 0.04
   scoop: 12
   stroke: 1.2
   about: Violin, 44.1 kHz (TinySOL, CC BY 4.0). Bright solo lines; set players 6 to 12 for a section.
@@ -288,13 +288,13 @@ flute44:
   reverb: 0.3
   low_cut: 200
   legato: true
-  vibrato: 10
+  vibrato: 7
   drift_cents: 1.5
   drift_db: 0.25
   dynamics: 2.0
   jitter: 0.5
-  alive: 0.4
-  body: 0.1
+  alive: 0.15
+  body: 0.01
   scoop: 6
   stroke: 0.8
   about: Flute, 44.1 kHz (TinySOL, CC BY 4.0). Soft and airy melodies.
@@ -304,13 +304,13 @@ oboe44:
   reverb: 0.28
   low_cut: 180
   legato: true
-  vibrato: 9
+  vibrato: 6
   drift_cents: 1.2
   drift_db: 0.25
   dynamics: 2.0
   jitter: 0.3
-  alive: 0.3
-  body: 0.08
+  alive: 0.15
+  body: 0.02
   scoop: 5
   stroke: 0.8
   about: Oboe, 44.1 kHz (TinySOL, CC BY 4.0). Penetrating, lyrical melodies.
@@ -320,13 +320,13 @@ bassoon44:
   reverb: 0.26
   low_cut: 50
   legato: true
-  vibrato: 6
+  vibrato: 4
   drift_cents: 1.2
   drift_db: 0.25
   dynamics: 2.0
   jitter: 0.35
-  alive: 0.25
-  body: 0.08
+  alive: 0.1
+  body: 0.02
   scoop: 5
   stroke: 0.8
   about: Bassoon, 44.1 kHz (TinySOL, CC BY 4.0). Low woodwind lines and basses.
@@ -341,8 +341,8 @@ horn44:
   drift_db: 0.25
   dynamics: 2.0
   jitter: 1.0
-  alive: 0.3
-  body: 0.08
+  alive: 0.1
+  body: 0.02
   scoop: 12
   stroke: 0.8
   about: French horn, 44.1 kHz (TinySOL, CC BY 4.0). Round when soft, brassy when loud; calls, chords and slow melodies. players 3 or 4 for a section.
@@ -357,8 +357,8 @@ tuba44:
   drift_db: 0.25
   dynamics: 2.0
   jitter: 0.5
-  alive: 0.3
-  body: 0.06
+  alive: 0.15
+  body: 0.03
   scoop: 10
   stroke: 0.8
   about: Bass tuba, 44.1 kHz (TinySOL, CC BY 4.0). Deep brass bass.
@@ -368,13 +368,13 @@ altosax44:
   reverb: 0.25
   low_cut: 120
   legato: true
-  vibrato: 10
+  vibrato: 6
   drift_cents: 1.2
   drift_db: 0.25
   dynamics: 2.0
   jitter: 0.6
-  alive: 0.4
-  body: 0.08
+  alive: 0.15
+  body: 0.02
   scoop: 12
   stroke: 0.8
   about: Alto saxophone, 44.1 kHz (TinySOL, CC BY 4.0). Expressive melodies.
@@ -392,8 +392,8 @@ cello44:
   drift_db: 0.35
   dynamics: 2.0
   jitter: 0.9
-  alive: 0.8
-  body: 0.17
+  alive: 0.6
+  body: 0.08
   scoop: 12
   stroke: 1.2
   about: Cello, 44.1 kHz (TinySOL, CC BY 4.0). Warm low and tenor lines; set players 6 to 10 for a section.
@@ -411,8 +411,8 @@ contrabass44:
   drift_db: 0.35
   dynamics: 2.0
   jitter: 0.9
-  alive: 0.8
-  body: 0.17
+  alive: 0.4
+  body: 0.08
   scoop: 12
   stroke: 1.2
   about: Double bass, bowed, 44.1 kHz (TinySOL, CC BY 4.0). Foundation of the strings; set players 3 to 6 for a section.
@@ -427,8 +427,8 @@ trombone44:
   low_cut: 45
   dynamics: 2.0
   jitter: 0.4
-  alive: 0.3
-  body: 0.06
+  alive: 0.1
+  body: 0.02
   scoop: 10
   stroke: 0.8
   about: Trombone, 44.1 kHz (TinySOL, CC BY 4.0). Solemn chords when soft, brassy menace when loud. players 3 for a section.
@@ -443,8 +443,8 @@ clarinet44:
   low_cut: 100
   dynamics: 2.0
   jitter: 0.5
-  alive: 0.5
-  body: 0.08
+  alive: 0.15
+  body: 0.02
   scoop: 8
   stroke: 0.8
   about: Clarinet, 44.1 kHz (TinySOL, CC BY 4.0). Hollow and dark when low, clear when high; quiet melodies and inner voices.
@@ -462,8 +462,8 @@ viola44:  # misses the energy limit of E8 (2.01 times, limit 2); the user listen
   drift_db: 0.35
   dynamics: 2.0
   jitter: 0.9
-  alive: 0.8
-  body: 0.17
+  alive: 0.4
+  body: 0.07
   scoop: 12
   stroke: 1.2
   about: Viola, 44.1 kHz (TinySOL, CC BY 4.0). Dark middle voice of the strings; set players 6 to 10 for a section.
@@ -478,7 +478,7 @@ accordion44:  # misses the energy limit of E8 (2.21 times, limit 2); the user li
   low_cut: 60
   dynamics: 2.0
   jitter: 0.12
-  alive: 0.3
+  alive: 0.08
   stroke: 0.8
   about: Accordion, 44.1 kHz (TinySOL, CC BY 4.0). Reedy and steady; town and folk melodies, sustained chords.
 spiccato44:

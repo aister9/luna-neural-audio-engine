@@ -703,3 +703,35 @@ uv run python scripts/diagnose.py             # E4 error analysis; also --checkp
 ```
 
 SIREN at 3e-6 was a single extra `train.py` run outside the sweep.
+
+## E11: the same score on recordings (2026-12-28)
+
+`scripts/compare_samples.py` plays a score with the instruments and with the recordings they were trained on, through a plain
+sampler. Notes, places, reverb, drums and the loudness of every part are the same. Song: Honeybell Quay. The user, not
+blind, heard sudden peaks and unnatural places in LNAE.
+
+**E10 had overdone the unsteadiness.** Level within held notes (30 ms windows, 0.4 to 1.6 s, slow changes of 0.3 s removed),
+standard deviation in dB, mean of 14 notes at velocities 75 and 115:
+
+| | Recording | E10 | Now |
+|---|---|---|---|
+| violin | 0.66 | 1.35 | 0.57 |
+| viola | 0.91 | 1.11 | 0.67 |
+| cello | 0.86 | 0.78 | 0.56 |
+| contrabass | 0.61 | 0.77 | 0.50 |
+| flute | 0.21 | 0.76 | 0.24 |
+| oboe | 0.25 | 0.35 | 0.23 |
+| clarinet | 0.16 | 0.32 | 0.22 |
+| bassoon | 0.26 | 0.51 | 0.36 |
+| alto saxophone | 0.10 | 0.51 | 0.26 |
+| trumpet | 0.20 | 0.35 | 0.25 |
+| trombone | 0.40 | 0.48 | 0.43 |
+| horn | 0.30 | 0.49 | 0.35 |
+| tuba | 0.37 | 0.44 | 0.40 |
+| accordion | 0.13 | 0.27 | 0.22 |
+
+- The cause was mostly `body` together with vibrato. `body`, `alive` and some vibrato depths are now lower in `instruments.yaml`. The
+  cello was near its recording before and is now steadier than it. NSynth instruments were lowered by analogy, not measured; choirs are unchanged.
+- Loudness differs from note to note about as much in the recordings as in LNAE, so that is not the cause.
+- Not fixed: notes start slowly. In this song the first 60 ms lie 3.9 dB below the level at 150 to 300 ms for the violin (recordings
+  1.1) and 6.3 dB for the accordion (1.8).
