@@ -59,3 +59,4 @@ best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E
 - Baselines must match FourierKAN's parameter count, data, splits and learning-rate search.
 - Time GPU work alone, and record `gpu_load()` with it. Other programs often use this GPU.
 - Report numbers that were measured, with their conditions, including the unfavourable ones.
+- `README.md` (Korean) is the original; make every change in `README.en.md`, `README.ja.md` and `README.zh.md` too.

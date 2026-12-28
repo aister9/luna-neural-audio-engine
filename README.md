@@ -1,5 +1,7 @@
 # Luna Neural Audio Engine (LNAE)
 
+**한국어** | [English](README.en.md) | [日本語](README.ja.md) | [简体中文](README.zh.md)
+
 악보를 받아 **직접 학습한 신경망 악기**로 연주하는 로컬 음악 엔진입니다. 최종 목표는 LLM에게 장면을 설명하면
 게임에 바로 넣을 수 있는 인스트 음악이 내 컴퓨터에서 나오는 것입니다.
 
