@@ -19,11 +19,21 @@
 
 ## 들어 보기
 
-그림을 누르고, 열린 페이지에서 재생하세요. 악기 소리는 모두 LNAE가 합성했고, 녹음을 재생한 곳은 없습니다. 악보도 저장소에 있습니다.
+이 페이지에서 재생 버튼을 누르면 바로 들을 수 있습니다. 영상은 그림 한 장에 곡을 붙인 것입니다. 악기 소리는 모두 LNAE가 합성했고, 녹음을 재생한 곳은 없습니다. 악보도 저장소에 있습니다.
 
-| [![괴도](demos/velvet_gloves.jpg)](demos/velvet_gloves.mp4) | [![해적선](demos/blackwater_gambit.jpg)](demos/blackwater_gambit.mp4) | [![항구](demos/honeybell_quay.jpg)](demos/honeybell_quay.mp4) |
-|---|---|---|
-| **Velvet Gloves at Midnight** · 한밤의 박물관, 재즈 누아르 · [악보](examples/velvet_gloves.yaml) | **Blackwater Gambit** · 폭풍 속 해적선 추격 · [악보](examples/blackwater_gambit.yaml) | **Honeybell Quay** · 종이 울리는 항구 마을 · [악보](examples/honeybell_quay.yaml) |
+소리가 안 나면 플레이어의 음소거를 해제하고, 재생이 안 되면 페이지를 새로고침하세요. 플레이어가 보이지 않으면 곡마다 있는 원본 MP4를 내려받아 들을 수 있습니다.
+
+**Velvet Gloves at Midnight** · 한밤의 박물관, 재즈 누아르 · [악보](examples/velvet_gloves.yaml) · [원본 MP4](demos/velvet_gloves.mp4)
+
+https://github.com/user-attachments/assets/97c2d9a4-edc4-4422-82c2-38b182115027
+
+**Blackwater Gambit** · 폭풍 속 해적선 추격 · [악보](examples/blackwater_gambit.yaml) · [원본 MP4](demos/blackwater_gambit.mp4)
+
+https://github.com/user-attachments/assets/1b850f1e-892b-4935-b7f9-83941ff0fefa
+
+**Honeybell Quay** · 종이 울리는 항구 마을 · [악보](examples/honeybell_quay.yaml) · [원본 MP4](demos/honeybell_quay.mp4)
+
+https://github.com/user-attachments/assets/7df5a899-46db-4343-95ba-276e1988a9da
 
 작곡: 앞의 두 곡 Gemini, 마지막 곡 Claude. 그림: Codex. 악기가 배운 녹음: TinySOL(CC BY 4.0), VSCO 2 CE(CC0). 합창은 녹음 없이 성악가의 MRI(CC0)로 계산했습니다.
 

@@ -19,12 +19,23 @@ This is still research. Solo strings and choirs sometimes sound like a synthesiz
 
 ## Listen
 
-Click a picture and play the video on the page that opens. LNAE synthesised every instrument you hear; no recording is
-played back. The scores are in this repository too.
+Press play to listen right on this page. Each video is one picture with the song. LNAE synthesised every instrument
+you hear; no recording is played back. The scores are in this repository too.
 
-| [![Phantom thief](demos/velvet_gloves.jpg)](demos/velvet_gloves.mp4) | [![Pirate ship](demos/blackwater_gambit.jpg)](demos/blackwater_gambit.mp4) | [![Harbour](demos/honeybell_quay.jpg)](demos/honeybell_quay.mp4) |
-|---|---|---|
-| **Velvet Gloves at Midnight** · a museum at midnight, jazz noir · [score](examples/velvet_gloves.yaml) | **Blackwater Gambit** · a pirate chase in a storm · [score](examples/blackwater_gambit.yaml) | **Honeybell Quay** · a harbour town of bells · [score](examples/honeybell_quay.yaml) |
+If there is no sound, unmute the player; if a video does not play, reload the page. If you see no player, download the
+original MP4 linked next to each song.
+
+**Velvet Gloves at Midnight** · a museum at midnight, jazz noir · [score](examples/velvet_gloves.yaml) · [original MP4](demos/velvet_gloves.mp4)
+
+https://github.com/user-attachments/assets/97c2d9a4-edc4-4422-82c2-38b182115027
+
+**Blackwater Gambit** · a pirate chase in a storm · [score](examples/blackwater_gambit.yaml) · [original MP4](demos/blackwater_gambit.mp4)
+
+https://github.com/user-attachments/assets/1b850f1e-892b-4935-b7f9-83941ff0fefa
+
+**Honeybell Quay** · a harbour town of bells · [score](examples/honeybell_quay.yaml) · [original MP4](demos/honeybell_quay.mp4)
+
+https://github.com/user-attachments/assets/7df5a899-46db-4343-95ba-276e1988a9da
 
 Composed by Gemini (the first two) and Claude (the last). Pictures by Codex. Recordings the instruments learned from: TinySOL (CC BY 4.0), VSCO 2 CE (CC0). The choirs are computed from MRI scans of singers (CC0), without recordings.
 

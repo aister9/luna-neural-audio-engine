@@ -19,11 +19,21 @@
 
 ## 聴いてみる
 
-画像をクリックし、開いたページで再生してください。楽器の音はすべてLNAEが合成したもので、録音を再生している箇所はありません。楽譜もリポジトリにあります。
+再生ボタンを押すと、このページでそのまま聴けます。動画は1枚の画像に曲を付けたものです。楽器の音はすべてLNAEが合成したもので、録音を再生している箇所はありません。楽譜もリポジトリにあります。
 
-| [![怪盗](demos/velvet_gloves.jpg)](demos/velvet_gloves.mp4) | [![海賊船](demos/blackwater_gambit.jpg)](demos/blackwater_gambit.mp4) | [![港](demos/honeybell_quay.jpg)](demos/honeybell_quay.mp4) |
-|---|---|---|
-| **Velvet Gloves at Midnight** · 真夜中の博物館、ジャズ・ノワール · [楽譜](examples/velvet_gloves.yaml) | **Blackwater Gambit** · 嵐の中の海賊船の追跡 · [楽譜](examples/blackwater_gambit.yaml) | **Honeybell Quay** · 鐘が鳴る港町 · [楽譜](examples/honeybell_quay.yaml) |
+音が出ないときはプレーヤーのミュートを解除し、再生できないときはページを再読み込みしてください。プレーヤーが表示されない場合は、各曲の元のMP4をダウンロードして聴けます。
+
+**Velvet Gloves at Midnight** · 真夜中の博物館、ジャズ・ノワール · [楽譜](examples/velvet_gloves.yaml) · [元のMP4](demos/velvet_gloves.mp4)
+
+https://github.com/user-attachments/assets/97c2d9a4-edc4-4422-82c2-38b182115027
+
+**Blackwater Gambit** · 嵐の中の海賊船の追跡 · [楽譜](examples/blackwater_gambit.yaml) · [元のMP4](demos/blackwater_gambit.mp4)
+
+https://github.com/user-attachments/assets/1b850f1e-892b-4935-b7f9-83941ff0fefa
+
+**Honeybell Quay** · 鐘が鳴る港町 · [楽譜](examples/honeybell_quay.yaml) · [元のMP4](demos/honeybell_quay.mp4)
+
+https://github.com/user-attachments/assets/7df5a899-46db-4343-95ba-276e1988a9da
 
 作曲：最初の2曲はGemini、最後の曲はClaude。画像：Codex。楽器が学習した録音：TinySOL（CC BY 4.0）、VSCO 2 CE（CC0）。合唱は録音を使わず、声楽家のMRI（CC0）から計算しました。
 

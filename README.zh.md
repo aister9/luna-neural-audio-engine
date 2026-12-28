@@ -19,11 +19,21 @@
 
 ## 试听
 
-点击图片，在打开的页面中播放。所有乐器声音都由 LNAE 合成，没有播放任何录音。乐谱也在仓库中。
+按下播放按钮，即可直接在本页收听。每个视频都是一张图片配上曲子。所有乐器声音都由 LNAE 合成，没有播放任何录音。乐谱也在仓库中。
 
-| [![怪盗](demos/velvet_gloves.jpg)](demos/velvet_gloves.mp4) | [![海盗船](demos/blackwater_gambit.jpg)](demos/blackwater_gambit.mp4) | [![港口](demos/honeybell_quay.jpg)](demos/honeybell_quay.mp4) |
-|---|---|---|
-| **Velvet Gloves at Midnight** · 午夜博物馆，黑色爵士 · [乐谱](examples/velvet_gloves.yaml) | **Blackwater Gambit** · 暴风雨中的海盗船追逐 · [乐谱](examples/blackwater_gambit.yaml) | **Honeybell Quay** · 钟声回荡的港口小镇 · [乐谱](examples/honeybell_quay.yaml) |
+如果没有声音，请取消播放器的静音；如果无法播放，请刷新页面。如果看不到播放器，可以下载每首曲子旁的原始 MP4 收听。
+
+**Velvet Gloves at Midnight** · 午夜博物馆，黑色爵士 · [乐谱](examples/velvet_gloves.yaml) · [原始 MP4](demos/velvet_gloves.mp4)
+
+https://github.com/user-attachments/assets/97c2d9a4-edc4-4422-82c2-38b182115027
+
+**Blackwater Gambit** · 暴风雨中的海盗船追逐 · [乐谱](examples/blackwater_gambit.yaml) · [原始 MP4](demos/blackwater_gambit.mp4)
+
+https://github.com/user-attachments/assets/1b850f1e-892b-4935-b7f9-83941ff0fefa
+
+**Honeybell Quay** · 钟声回荡的港口小镇 · [乐谱](examples/honeybell_quay.yaml) · [原始 MP4](demos/honeybell_quay.mp4)
+
+https://github.com/user-attachments/assets/7df5a899-46db-4343-95ba-276e1988a9da
 
 作曲：前两首 Gemini，最后一首 Claude。图片：Codex。乐器训练所用的录音：TinySOL（CC BY 4.0）、VSCO 2 CE（CC0）。合唱没有使用录音，而是根据歌唱者的 MRI（CC0）计算得出。
 
