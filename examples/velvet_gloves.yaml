@@ -1,0 +1,363 @@
+# Original piece written by Gemini for LNAE from a one-paragraph brief: a gentleman thief robs a moonlit museum.
+# Volume and length of the accordion and the volume of the bowed bass were adjusted afterwards.
+title: Velvet Gloves at Midnight
+tempo: 112
+beats_per_bar: 4
+key: G minor
+humanize: 0.45
+room: 1.1
+purpose: commercial
+loop: [A, E]
+
+parts:
+  clarinet:  {instrument: clarinet44,   volume: 1.05, length: 0.68, pan: -0.15, vibrato: 8}
+  sax:       {instrument: altosax44,    volume: 1.00, length: 0.78, pan: 0.18,  vibrato: 14}
+  trumpet:   {instrument: trumpet44,    volume: 0.78, length: 0.62, pan: 0.35,  vibrato: 10}
+  bassoon:   {instrument: bassoon44,    volume: 0.90, length: 0.48, pan: -0.35}
+  accordion: {instrument: accordion44,  volume: 1.40, length: 0.95, pan: -0.45}
+  pizz:      {instrument: pizzicato44,  volume: 0.72, length: 0.55, pan: 0.42}
+  pizzbass:  {instrument: pizzicato44,  volume: 1.15, length: 0.58, pan: 0.0}
+  bowbass:   {instrument: contrabass44, volume: 0.42, length: 0.94, pan: 0.0}
+  viola:     {instrument: viola44,      volume: 0.52, length: 0.94, pan: -0.22, tremolo: 12}
+  drums:     {instrument: drums,        volume: 1.75, pan: 0.05}
+
+sections:
+  Intro:
+    bars: 4
+    bassoon: >-
+      r:4 |
+      r:2 G3:2/3@72 A3:1/3 Bb3:1/3 r:2/3 |
+      r:1 G3:2/3@74 Bb3:1/3 D4:1/3 r:2/3 C4:1/3 r:2/3 |
+      C4:2/3@78 A3:1/3 F#3:1/3 r:2/3 r:1 D3:2/3@72 F#3:1/3
+    pizz: >-
+      r:1 [Bb3 D4]:1/3@62 r:2/3 r:1 [Bb3 E4]:1/3 r:2/3 |
+      r:1 [Bb3 D4]:1/3@64 r:2/3 r:1 [C4 F#4]:1/3 r:2/3 |
+      r:1 [Bb3 D4]:1/3@66 r:2/3 r:1 [Bb3 G4]:1/3 r:2/3 |
+      [C4 G4]:1/3@70 r:2/3 [C4 F#4]:1/3 r:2/3 r:2
+    pizzbass: >-
+      G1:1@78 r:1 D2:1@72 r:1 |
+      G1:1@78 Bb1:1 D2:1 E2:1 |
+      G1:1@80 Bb1:1 B1:1 C2:1 |
+      Eb2:1@82 D2:1/3 r:2/3 r:1 D2:2/3@76 F#2:1/3
+    drums: >-
+      hat:1@56 rim:2/3@60 hat:1/3@52 hat:1@56 rim:2/3@60 hat:1/3@52 |
+      [kick hat]:1@60 [rim hat]:2/3 hat:1/3@52 hat:1@56 [rim hat]:2/3@62 hat:1/3@52 |
+      [kick hat]:1@64 [rim hat]:2/3 hat:1/3@54 hat:1@58 [rim hat]:2/3@64 hat:1/3@54 |
+      [kick hat]:1@66 [rim hat]:1/3@70 r:2/3 r:1 rim:1/3@66 r:1/3 rim:1/3@72
+
+  A:
+    bars: 8
+    clarinet: >-
+      G4:2/3@88 Bb4:1/3 D5:2/3@92 C#5:1/3 D5:1/3@94 r:2/3 Bb4:2/3@84 r:1/3 |
+      A4:2/3@86 C5:1/3 Bb4:2/3@88 A4:1/3 G4:1/3@84 r:5/3 |
+      C5:2/3@88 Eb5:1/3 D5:2/3@90 C5:1/3 A4:1/3@86 r:2/3 A4:2/3@82 r:1/3 |
+      F#4:2/3@84 A4:1/3 C5:2/3@90 Eb5:1/3 D5:1/3@94 r:5/3 |
+      G4:2/3@88 Bb4:1/3 D5:2/3@94 C#5:1/3 D5:1/3@96 r:2/3 Bb4:2/3@86 r:1/3 |
+      E5:2/3@92 D5:1/3 Bb4:2/3@88 G4:1/3 Db5:1/3@92 r:2/3 Bb4:2/3@86 r:1/3 |
+      A4:2/3@88 C5:1/3 Eb5:2/3@92 C5:1/3 A4:2/3@86 F#4:1/3 A4:1/3@90 r:2/3 |
+      G4:1/3@92 r:2/3 r:1 r:2/3 Bb4:1/3@84 G4:1/3@92 r:2/3
+    bassoon: >-
+      r:2 r:1 G3:2/3@74 r:1/3 |
+      r:2 r:2/3 D3:1/3@80 E3:2/3 F#3:1/3 |
+      G3:1/3@82 r:2/3 r:1 r:2/3 C3:1/3@76 Eb3:2/3 G3:1/3 |
+      r:2 r:2/3 A3:1/3@80 G3:2/3 F#3:1/3 |
+      G3:1/3@82 r:2/3 r:2 G3:2/3@76 r:1/3 |
+      r:1 G3:2/3@78 E3:1/3 r:1 G3:2/3 Db4:1/3 |
+      C4:1/3@82 r:2/3 r:1 C4:2/3@80 A3:1/3 F#3:1/3 r:2/3 |
+      G3:1/3@84 r:2/3 r:1 r:2/3 D3:1/3@78 G3:1/3@86 r:2/3
+    accordion: >-
+      r:1 [Bb3 D4 E4]:1/3@64 r:2/3 r:1 [Bb3 D4 E4]:1/3 r:2/3 |
+      [C4 Eb4 F#4]:1/3@66 r:2/3 r:1 [Bb3 D4 E4]:1/3@64 r:2/3 r:1 |
+      [C4 Eb4 A4]:1/3@66 r:2/3 r:1 [C4 Eb4 G4]:1/3@64 r:2/3 r:1 |
+      [C4 Eb4 F#4]:1/3@68 r:2/3 r:1 [C4 Eb4 F#4]:1/3@70 r:2/3 r:1 |
+      r:1 [Bb3 D4 E4]:1/3@66 r:2/3 r:1 [Bb3 D4 F#4]:1/3@68 r:2/3 |
+      [Bb3 D4 G4]:1/3@68 r:2/3 r:1 [Db4 G4 Bb4]:1/3@70 r:2/3 r:1 |
+      [C4 Eb4 G4]:1/3@68 r:2/3 r:1 [C4 Eb4 F#4]:1/3@72 r:2/3 r:1 |
+      [Bb3 D4 E4]:1/3@72 r:2/3 r:2 [Bb3 D4 E4]:1/3@76 r:2/3
+    pizz: >-
+      r:2/3 G4:1/3@64 r:2 r:2/3 E4:1/3 |
+      r:2/3 F#4:1/3@66 r:1 G4:1/3@68 r:5/3 |
+      r:2/3 A4:1/3@66 r:1 G4:1/3 r:5/3 |
+      r:2/3 F#4:1/3@68 r:2 [C4 A4]:1/3@72 r:2/3 |
+      r:2/3 G4:1/3@66 r:2 r:2/3 F#4:1/3 |
+      r:2/3 G4:1/3@68 r:1 r:2/3 G4:1/3 r:1 |
+      r:2/3 Eb4:1/3@68 r:1 r:2/3 F#4:1/3 r:1 |
+      [Bb3 G4]:1/3@72 r:2/3 r:2 [Bb3 G4]:1/3@78 r:2/3
+    pizzbass: >-
+      G1:1@84 Bb1:1 D2:1 E2:1 |
+      D2:1@82 F#2:1 G2:1/3@84 r:2/3 D2:1@78 |
+      C2:1@84 Eb2:1 G2:1 A2:1 |
+      D2:1@84 C2:1 A1:1/3@86 r:2/3 F#1:1@80 |
+      G1:1@84 Bb1:1 D2:1 F#2:1 |
+      E2:1@86 G2:1 Eb2:1 G2:1 |
+      A1:1@84 C2:1 D2:1 F#2:1 |
+      G2:1/3@86 r:2/3 r:2 G1:1/3@88 r:2/3
+    drums: >-
+      [kick hat]:1@74 [rim hat]:2/3@78 hat:1/3@64 hat:1@70 [rim hat]:2/3@78 hat:1/3@64 |
+      [kick hat]:1@74 [rim hat]:2/3@78 hat:1/3@64 [kick hat]:1/3@76 r:2/3 rim:2/3@68 hat:1/3@62 |
+      [kick hat]:1@74 [rim hat]:2/3@78 hat:1/3@64 hat:1@70 [rim hat]:2/3@78 hat:1/3@64 |
+      [kick hat]:1@76 [rim hat]:2/3@78 hat:1/3@64 [rim hat]:1/3@80 r:2/3 r:1/3 rim:1/3@70 rim:1/3@76 |
+      [kick hat]:1@76 [rim hat]:2/3@80 hat:1/3@66 hat:1@72 [rim hat]:2/3@80 hat:1/3@66 |
+      [kick hat]:1@78 [rim hat]:2/3@80 hat:1/3@66 [kick hat]:1@76 [rim hat]:2/3@82 hat:1/3@66 |
+      [kick hat]:1@78 [rim hat]:2/3@82 hat:1/3@66 [kick hat]:1@78 [rim openhat]:2/3@80 hat:1/3@66 |
+      [kick hat]:1/3@82 r:2/3 r:1 rim:1/3@70 r:2/3 [kick rim openhat]:1/3@84 r:2/3
+
+  B:
+    bars: 8
+    clarinet: >-
+      C5:2/3@86 Bb4:1/3 G4:2/3@88 Eb4:1/3 G4:1/3@90 r:5/3 |
+      r:4 |
+      D5:2/3@88 C5:1/3 Bb4:2/3@90 A4:1/3 F4:2/3@84 A4:1/3 r:1 |
+      r:4 |
+      G4:2/3@90 Bb4:1/3 D5:1/3@92 r:2/3 r:2 |
+      C5:2/3@90 Eb5:1/3 A4:1/3@92 r:2/3 r:2 |
+      A4:2/3@88 C5:1/3 Eb5:1/3@94 r:2/3 r:1 D5:2/3@90 C5:1/3 |
+      Bb4:2/3@88 G4:1/3 E4:1/3@86 r:2/3 r:1 G4:2/3@82 Bb4:1/3
+    sax: >-
+      r:4 |
+      r:2/3 A4:1/3@84 C5:2/3@90 Eb5:1/3 D5:2/3@88 C5:1/3 A4:1/3@84 r:2/3 |
+      r:4 |
+      r:2/3 Db5:1/3@86 Bb4:2/3@90 G4:1/3 F#4:2/3@88 A4:1/3 C5:1/3@92 r:2/3 |
+      r:2 E4:2/3@86 G4:1/3 Bb4:1/3@90 r:2/3 |
+      r:2 A4:2/3@88 C5:1/3 Eb5:1/3@92 r:2/3 |
+      r:2 F#4:2/3@90 A4:1/3 C5:1/3@94 r:2/3 |
+      G4:1/3@90 r:2/3 r:1 D4:2/3@82 E4:1/3 G4:1/3@84 r:2/3
+    trumpet: >-
+      r:4 |
+      r:3 G4:1/3@68 r:2/3 |
+      r:4 |
+      r:2 r:2/3 C5:1/3@72 A4:1/3@70 r:2/3 |
+      r:4 |
+      r:4 |
+      r:1 G4:1/3@74 r:2/3 r:1 F#4:1/3@76 r:2/3 |
+      G4:1/3@74 r:2/3 r:3
+    bassoon: >-
+      r:2 G3:2/3@74 C4:1/3 r:1 |
+      r:3 F3:2/3@72 A3:1/3 |
+      r:2 Bb3:2/3@74 D4:1/3 r:1 |
+      Eb3:1/3@76 r:2/3 r:1 D3:1/3@78 r:2/3 r:1 |
+      r:1 G3:1/3@76 r:2/3 r:1 E3:1/3 r:2/3 |
+      r:1 C3:1/3@76 r:2/3 r:1 A3:1/3 r:2/3 |
+      C3:1/3@78 r:2/3 r:1 D3:1/3@80 r:2/3 r:1 |
+      G3:1/3@80 r:2/3 r:3
+    accordion: >-
+      r:1 [Bb3 Eb4 G4]:1/3@64 r:2/3 r:1 [Bb3 Eb4 G4]:1/3 r:2/3 |
+      r:1 [A3 Eb4 G4]:1/3@64 r:2/3 r:1 [A3 C4 Eb4]:1/3 r:2/3 |
+      r:1 [A3 D4 F4]:1/3@64 r:2/3 r:1 [A3 D4 G4]:1/3 r:2/3 |
+      [G3 Db4 F4]:1/3@66 r:2/3 r:1 [C4 Eb4 F#4]:1/3@68 r:2/3 r:1 |
+      r:1 [Bb3 D4 E4]:1/3@66 r:2/3 r:1 [Bb3 D4 E4]:1/3 r:2/3 |
+      r:1 [C4 Eb4 A4]:1/3@66 r:2/3 r:1 [C4 Eb4 A4]:1/3 r:2/3 |
+      [C4 Eb4 G4]:1/3@68 r:2/3 r:1 [C4 Eb4 F#4]:1/3@70 r:2/3 r:1 |
+      [Bb3 D4 E4]:1/3@70 r:2/3 r:3
+    pizz: >-
+      r:2/3 G4:1/3@62 r:2/3 Eb4:1/3 r:2 |
+      r:2 r:2/3 F4:1/3@62 r:1 |
+      r:2/3 F4:1/3@64 r:2/3 D4:1/3 r:2 |
+      r:2 r:2/3 F#4:1/3@66 r:1 |
+      r:1 [Bb3 G4]:1/3@64 r:2/3 r:1 [D4 G4]:1/3 r:2/3 |
+      r:1 [C4 A4]:1/3@66 r:2/3 r:1 [Eb4 A4]:1/3 r:2/3 |
+      [C4 G4]:1/3@68 r:2/3 r:1 [C4 F#4]:1/3@70 r:2/3 r:1 |
+      [Bb3 G4]:1/3@70 r:2/3 r:3
+    pizzbass: >-
+      C2:1@84 Eb2:1 G2:1 Bb2:1 |
+      F2:1@84 A2:1 C3:1 A2:1 |
+      Bb1:1@84 D2:1 F2:1 A2:1 |
+      Eb2:1@84 Db2:1 D2:1 F#2:1 |
+      G1:1@86 Bb1:1 D2:1 E2:1 |
+      C2:1@86 Eb2:1 G2:1 A2:1 |
+      A1:1@86 C2:1 D2:1 F#2:1 |
+      G2:1/3@86 r:2/3 r:1 D2:1@78 G1:1/3@74 r:2/3
+    drums: >-
+      [kick ride]:1@78 [hat rim ride]:2/3@80 ride:1/3@68 ride:1@74 [hat ride]:2/3@78 ride:1/3@68 |
+      ride:1@74 [hat rim ride]:2/3@80 ride:1/3@68 [kick ride]:1@76 [hat ride]:2/3@78 ride:1/3@68 |
+      [kick ride]:1@78 [hat rim ride]:2/3@80 ride:1/3@68 ride:1@74 [hat ride]:2/3@78 ride:1/3@68 |
+      [kick ride]:1@78 [hat rim ride]:2/3@80 ride:1/3@68 [kick ride]:1@80 [hat rim openhat]:2/3@82 ride:1/3@68 |
+      [kick ride]:1@80 [hat rim ride]:2/3@82 ride:1/3@70 ride:1@76 [hat ride]:2/3@80 ride:1/3@70 |
+      [kick ride]:1@80 [hat rim ride]:2/3@82 ride:1/3@70 ride:1@76 [hat ride]:2/3@80 ride:1/3@70 |
+      [kick ride]:1@82 [hat rim ride]:2/3@84 ride:1/3@72 [kick ride]:1@82 [hat snare ride]:2/3@84 ride:1/3@72 |
+      [kick ride]:1/3@82 r:2/3 r:2 rim:1/3@72 r:2/3
+
+  C:
+    bars: 8
+    bowbass: >-
+      G1:4~ |
+      G1:4@82 |
+      Ab1:4~ |
+      Ab1:4@86 |
+      A1:4@88 |
+      D2:2@90 C#2:2@76 |
+      r:4 |
+      r:4
+    viola: >-
+      D4:4 |
+      C#4:4@82 |
+      D4:4@85 |
+      Eb4:4~ |
+      Eb4:4@90 |
+      F#4:2@92 F4:1@72 r:1 |
+      r:4 |
+      r:4
+    clarinet: >-
+      r:4 |
+      r:4 |
+      r:1 D5:1/3@58 Eb5:1/3 D5:1/3 r:2 |
+      r:4 |
+      r:2 Eb5:1/3@62 E5:1/3 Eb5:1/3 r:1 |
+      r:4 |
+      r:4 |
+      r:3 D4:2/3@84 F#4:1/3
+    sax: >-
+      r:4 |
+      r:4 |
+      r:4 |
+      r:4 |
+      r:4 |
+      r:4 |
+      r:4 |
+      r:2 D4:2/3@86 E4:1/3 F#4:2/3@92 A4:1/3
+    trumpet: >-
+      r:4 |
+      r:4 |
+      r:4 |
+      r:4 |
+      A4:3@54 Bb4:1@58 |
+      A4:2@52 r:2 |
+      r:4 |
+      r:3 F#4:2/3@84 A4:1/3
+    bassoon: >-
+      r:4 |
+      G3:1/3@62 r:2/3 Ab3:1/3 r:2/3 G3:1/3 r:5/3 |
+      r:2 Ab3:1/3@66 r:2/3 B3:1/3 r:2/3 |
+      C4:1/3@68 r:2/3 B3:1/3 r:2/3 Ab3:1/3 r:5/3 |
+      r:4 |
+      r:2 D3:1/3@64 r:2/3 C#3:1/3 r:2/3 |
+      r:4 |
+      r:1 D3:2/3@78 F#3:1/3 A3:2/3@84 C4:1/3 D4:2/3@90 F#4:1/3
+    pizz: >-
+      r:4 |
+      r:4 |
+      r:4 |
+      r:4 |
+      r:4 |
+      r:4 |
+      r:2 G4:1/3@56 r:2/3 Bb4:1/3@62 r:2/3 |
+      D5:1/3@70 r:2/3 r:3
+    drums: >-
+      bassdrum:1@52 r:1 rim:1@58 r:1 |
+      bassdrum:1@54 r:1 rim:1@62 shaker:1@50 |
+      bassdrum:1@58 r:1 rim:1@66 r:1 |
+      bassdrum:1@60 rim:1@68 bassdrum:1@62 rim:1@72 |
+      bassdrum:1@66 rim:1@76 [bassdrum shaker]:1@68 rim:1@80 |
+      bassdrum:1@62 r:1 rim:1@60 r:1 |
+      r:4 |
+      r:2 snare:2/3@72 snare:1/3@78 [snare lowtom]:2/3@84 [snare kick]:1/3@90
+
+  D:
+    bars: 8
+    sax: >-
+      G4:2/3@96 Bb4:1/3 D5:2/3@100 C#5:1/3 D5:2/3@102 E5:1/3 D5:1/3@96 r:2/3 |
+      C5:2/3@96 A4:1/3 Bb4:2/3@98 A4:1/3 G4:1/3@94 r:5/3 |
+      C5:2/3@98 Eb5:1/3 G5:2/3@104 F#5:1/3 G5:1/3@102 r:2/3 Eb5:2/3@96 r:1/3 |
+      D5:2/3@98 C5:1/3 A4:2/3@96 F#4:1/3 A4:1/3@100 r:5/3 |
+      G4:2/3@98 Bb4:1/3 D5:2/3@102 F5:1/3 E5:2/3@104 D5:1/3 B4:1/3@98 r:2/3 |
+      C5:2/3@102 Eb5:1/3 G5:2/3@108 F5:1/3 Eb5:2/3@104 Db5:1/3 Bb4:1/3@100 r:2/3 |
+      A4:2/3@100 C5:1/3 Eb5:2/3@104 F#5:1/3 G5:2/3@108 Eb5:1/3 D5:1/3@104 r:2/3 |
+      G4:1/3@102 r:2/3 r:1 Bb4:2/3@98 D5:1/3 G5:1/3@106 r:2/3
+    clarinet: >-
+      r:2/3 G4:1/3@88 Bb4:2/3@92 A4:1/3 Bb4:2/3@94 C5:1/3 Bb4:1/3@88 r:2/3 |
+      A4:2/3@90 F#4:1/3 G4:2/3@92 F#4:1/3 D4:1/3@86 r:5/3 |
+      r:2/3 C5:1/3@90 Eb5:2/3@96 D5:1/3 Eb5:1/3@96 r:2/3 C5:2/3@90 r:1/3 |
+      r:2 F#4:2/3@92 A4:1/3 C5:2/3@96 Eb5:1/3 |
+      D5:1/3@96 r:2/3 r:1 G4:2/3@92 B4:1/3 D5:2/3@96 F5:1/3 |
+      Eb5:1/3@98 r:2/3 C5:2/3@94 Eb5:1/3 G5:1/3@100 r:2/3 Db5:2/3@94 r:1/3 |
+      C5:2/3@94 Eb5:1/3 G5:2/3@98 C5:1/3 Eb5:2/3@100 C5:1/3 A4:1/3@96 r:2/3 |
+      Bb4:1/3@96 r:2/3 r:1 G4:2/3@92 Bb4:1/3 D5:1/3@100 r:2/3
+    trumpet: >-
+      r:3 E4:1/3@88 r:2/3 |
+      r:2 r:2/3 D5:1/3@94 C#5:2/3 D5:1/3 |
+      Eb5:1/3@96 r:2/3 r:3 |
+      r:1 r:2/3 C5:1/3@94 Eb5:1/3@98 r:2/3 D5:1/3@96 r:2/3 |
+      r:1 Bb4:1/3@92 r:2/3 r:1 F5:1/3@98 r:2/3 |
+      r:1 Eb5:1/3@98 r:2/3 r:1 G5:1/3@102 r:2/3 |
+      r:1 G5:1/3@100 r:2/3 F#5:2/3@102 Eb5:1/3 D5:1/3@100 r:2/3 |
+      D5:1/3@98 r:2/3 r:1 r:2/3 D5:1/3@96 Bb4:1/3@100 r:2/3
+    bassoon: >-
+      G3:1/3@86 r:2/3 Bb3:1/3 r:2/3 D4:1/3 r:2/3 E4:1/3 r:2/3 |
+      F#3:1/3@86 r:2/3 A3:1/3 r:2/3 G3:1/3 r:2/3 D3:1/3 r:2/3 |
+      C3:1/3@86 r:2/3 Eb3:1/3 r:2/3 G3:1/3 r:2/3 A3:1/3 r:2/3 |
+      F#3:1/3@88 r:2/3 A3:1/3 r:2/3 C4:1/3 r:2/3 D4:1/3 r:2/3 |
+      G3:1/3@88 r:2/3 Bb3:1/3 r:2/3 D4:1/3 r:2/3 F4:1/3 r:2/3 |
+      Eb4:1/3@90 r:2/3 C4:1/3 r:2/3 Db4:1/3 r:2/3 Bb3:1/3 r:2/3 |
+      C4:1/3@90 r:2/3 Eb4:1/3 r:2/3 D4:1/3 r:2/3 C4:1/3 r:2/3 |
+      Bb3:1/3@90 r:2/3 r:2 G3:1/3@92 r:2/3
+    accordion: >-
+      [Bb3 D4 E4]:1/3@74 r:2/3 r:1 [Bb3 D4 E4]:1/3 r:2/3 r:1 |
+      [C4 Eb4 F#4]:1/3@76 r:2/3 r:1 [Bb3 D4 E4]:1/3@76 r:2/3 r:1 |
+      [C4 Eb4 A4]:1/3@76 r:2/3 r:1 [C4 Eb4 G4]:1/3@76 r:2/3 r:1 |
+      [C4 Eb4 F#4]:1/3@78 r:2/3 r:1 [C4 Eb4 F#4]:1/3@80 r:2/3 r:1 |
+      [Bb3 D4 E4]:1/3@78 r:2/3 r:1 [B3 F4 Ab4]:1/3@82 r:2/3 r:1 |
+      [C4 Eb4 A4]:1/3@82 r:2/3 r:1 [Db4 G4 Bb4]:1/3@84 r:2/3 r:1 |
+      [C4 Eb4 G4]:1/3@82 r:2/3 r:1 [C4 Eb4 F#4]:1/3@86 r:2/3 r:1 |
+      [Bb3 D4 E4]:1/3@84 r:2/3 r:2 [Bb3 D4 E4]:1/3@88 r:2/3
+    pizz: >-
+      r:1 [Bb3 G4]:1/3@76 r:2/3 r:1 [E4 G4]:1/3 r:2/3 |
+      r:1 [C4 F#4]:1/3@76 r:2/3 [Bb3 G4]:1/3 r:2/3 r:1 |
+      r:1 [Eb4 C5]:1/3@78 r:2/3 r:1 [Eb4 A4]:1/3 r:2/3 |
+      r:1 [Eb4 A4]:1/3@80 r:2/3 r:1 [C4 F#4]:1/3 r:2/3 |
+      r:1 [D4 Bb4]:1/3@80 r:2/3 r:1 [F4 B4]:1/3@82 r:2/3 |
+      r:1 [Eb4 C5]:1/3@84 r:2/3 r:1 [G4 Db5]:1/3@86 r:2/3 |
+      [Eb4 C5]:1/3@84 r:2/3 r:1 [Eb4 A4]:1/3@86 r:2/3 r:1 |
+      [D4 Bb4]:1/3@84 r:2/3 r:2 [D4 G4]:1/3@88 r:2/3
+    pizzbass: >-
+      G1:1@92 Bb1:1 D2:1 E2:1 |
+      D2:1@92 F#2:1 G2:1 D2:1 |
+      C2:1@92 Eb2:1 G2:1 A2:1 |
+      D2:1@94 C2:1 A1:1 F#1:1 |
+      G1:1@94 Bb1:1 B1:1 D2:1 |
+      C2:1@96 Eb2:1 G2:1 Db2:1 |
+      A1:1@96 C2:1 D2:1 F#2:1 |
+      G2:1/3@96 r:2/3 r:1 D2:1@90 G1:1/3@96 r:2/3
+    drums: >-
+      [kick crash]:1@92 [hat snare ride]:2/3@90 ride:1/3@78 [kick ride]:1@88 [hat ride]:2/3@88 ride:1/3@78 |
+      [kick ride]:1@88 [hat snare ride]:2/3@90 ride:1/3@78 [kick openhat]:1/3@92 r:2/3 snare:2/3@86 ride:1/3@78 |
+      [kick ride]:1@90 [hat snare ride]:2/3@92 ride:1/3@80 [kick ride]:1@88 [hat ride]:2/3@90 ride:1/3@80 |
+      [kick ride]:1@90 [hat snare ride]:2/3@92 ride:1/3@80 [kick ride]:2/3@92 snare:1/3@88 [hat openhat]:2/3@92 ride:1/3@80 |
+      [kick ride]:1@92 [hat snare ride]:2/3@94 ride:1/3@82 [kick ride]:1@90 [hat snare ride]:2/3@94 ride:1/3@82 |
+      [kick crash]:1@96 [hat snare ride]:2/3@96 ride:1/3@84 [kick ride]:2/3@94 snare:1/3@90 [hat openhat]:2/3@96 ride:1/3@84 |
+      [kick ride]:1@94 [hat snare ride]:2/3@96 ride:1/3@84 [kick snare]:2/3@96 midtom:1/3@92 [hat lowtom]:2/3@94 snare:1/3@96 |
+      [kick crash]:1/3@98 r:2/3 r:1 snare:2/3@88 ride:1/3@80 [kick snare openhat]:1/3@98 r:2/3
+
+  E:
+    bars: 4
+    clarinet: >-
+      D5:2/3@80 Bb4:1/3 G4:1/3@78 r:2/3 F#4:2/3@78 A4:1/3 D5:1/3@82 r:2/3 |
+      r:1 F4:2/3@76 A4:1/3 E4:2/3@78 G4:1/3 Bb4:1/3@80 r:2/3 |
+      Db5:2/3@82 Bb4:1/3 G4:1/3@78 r:2/3 F#4:2/3@80 A4:1/3 C5:1/3@84 r:2/3 |
+      D5:1/3@84 r:2/3 r:3
+    bassoon: >-
+      r:2 D4:1/3@74 r:2/3 r:1 |
+      r:2 G3:1/3@74 r:2/3 r:1 |
+      r:2 A3:1/3@76 r:2/3 r:1 |
+      r:2 D3:2/3@74 E3:1/3 F#3:2/3@78 A3:1/3
+    accordion: >-
+      r:1 [Bb3 D4 G4]:1/3@62 r:2/3 r:1 [Bb3 D4 F#4]:1/3@62 r:2/3 |
+      r:1 [Bb3 D4 F4]:1/3@62 r:2/3 r:1 [Bb3 D4 E4]:1/3@62 r:2/3 |
+      [G3 Db4 F4]:1/3@64 r:2/3 r:1 [C4 Eb4 F#4]:1/3@66 r:2/3 r:1 |
+      r:4
+    pizz: >-
+      r:2/3 G4:1/3@62 r:1 r:2/3 F#4:1/3 r:1 |
+      r:2/3 F4:1/3@60 r:1 r:2/3 E4:1/3 r:1 |
+      r:2/3 Db4:1/3@62 r:1 r:2/3 C4:1/3 r:1 |
+      [C4 F#4]:1/3@66 r:2/3 r:3
+    pizzbass: >-
+      G2:1@82 D2:1 F#2:1 D2:1 |
+      F2:1@80 D2:1 E2:1 Bb1:1 |
+      Eb2:1@82 Bb1:1 D2:1 A1:1 |
+      D2:1/3@82 r:2/3 r:2 D2:2/3@78 F#2:1/3
+    drums: >-
+      [kick hat]:1@70 [rim hat]:2/3@72 hat:1/3@60 hat:1@66 [rim hat]:2/3@72 hat:1/3@60 |
+      [kick hat]:1@68 [rim hat]:2/3@70 hat:1/3@58 hat:1@64 [rim hat]:2/3@70 hat:1/3@58 |
+      [kick hat]:1@68 [rim hat]:2/3@70 hat:1/3@58 [kick hat]:1@68 [rim hat]:2/3@72 hat:1/3@58 |
+      [kick hat]:1/3@72 r:2/3 r:2 rim:1/3@66 r:1/3 rim:1/3@72
+
+form: [Intro, A, B, C, D, E]

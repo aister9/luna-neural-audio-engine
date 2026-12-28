@@ -107,6 +107,10 @@ class Studio:
         """How to write common kinds of game music."""
         return (Path(__file__).parent / "styles.md").read_text(encoding="utf-8")
 
+    def _has_weights(self, name: str) -> bool:
+        paths = self.entries[name]["checkpoint"] if name in self.entries else []  # drums and timpani need none
+        return all((self.root / path).is_file() for path in ([paths] if isinstance(paths, str) else paths))
+
     def _review(self, text: str) -> tuple[Score, str]:
         score = parse_score(text)
         allowed = self.entries if score.purpose == "research" else self.listed
@@ -116,6 +120,10 @@ class Studio:
                              f"write `purpose: research`. Other instruments: {', '.join(self.listed)}, {KIT}, {TIMPANI}")
         if unknown:
             raise ScoreError(f"unknown instruments {sorted(unknown)}; available: {sorted([*allowed, KIT, TIMPANI])}")
+        missing = [name for name in dict.fromkeys(p.instrument for p in score.parts.values()) if not self._has_weights(name)]
+        if missing:
+            raise ScoreError(f"no weights for {missing}. LNAE does not distribute the research instruments; "
+                             "research/weights/README.md says how to train them")
         if score.purpose == "commercial" and not self.credits(score)[1]:
             free = [n for n in self.listed if all(p.provenance and p.provenance.commercial_use
                                                   for p in self.instrument(n))]

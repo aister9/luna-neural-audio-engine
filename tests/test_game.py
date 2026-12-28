@@ -139,6 +139,12 @@ def test_research_instruments_must_be_asked_for(studio: Studio) -> None:
     assert "lab" not in studio.guide()
 
 
+def test_missing_weights_are_explained(studio: Studio, tmp_path: Path) -> None:
+    (tmp_path / "instruments.yaml").write_text((studio.root / "instruments.yaml").read_text())
+    with pytest.raises(ScoreError, match="no weights for .'free'.*README"):
+        Studio(tmp_path, device="cpu").check(SONG)
+
+
 def test_studio_works_without_the_research_folder(studio: Studio, tmp_path: Path) -> None:
     for name in ("instruments.yaml", "free.pt", "shut.pt"):
         (tmp_path / name).write_bytes((studio.root / name).read_bytes())
@@ -208,6 +214,8 @@ def test_listed_weights_exist_and_are_in_the_right_list(folder: str) -> None:
     for name, entry in listed.items():
         paths = entry["checkpoint"]
         for path in [paths] if isinstance(paths, str) else paths:
+            if folder and not (root / path).is_file():
+                continue  # not distributed
             state = torch.load(root / path, map_location="cpu", weights_only=True)
             assert state["provenance"]["source"] and "optimizer" not in state
             assert state["provenance"]["commercial_use"] == (folder == ""), name
@@ -219,5 +227,6 @@ def test_listed_weights_exist_and_are_in_the_right_list(folder: str) -> None:
 def test_every_example_can_be_played() -> None:
     root = Path(__file__).parents[1]
     studio = Studio(root, device="cpu")
-    for path in [*(root / "examples").glob("*.yaml"), *(root / "research" / "examples").glob("*.yaml")]:
+    trained = any((root / "research" / "weights").glob("*.pt"))
+    for path in [*(root / "examples").glob("*.yaml"), *(((root / "research" / "examples").glob("*.yaml")) if trained else ())]:
         studio.check(path.read_text(encoding="utf-8"))

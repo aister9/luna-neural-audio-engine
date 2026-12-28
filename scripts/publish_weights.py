@@ -1,4 +1,4 @@
-"""Copy what playing needs from trained runs into weights/, or research/weights/ if the data forbids selling. Git keeps both.
+"""Copy what playing needs from trained runs into weights/, or research/weights/ if the data forbids selling. Git keeps only the first.
 The weights stay bit for bit the same.
 Noise bands that ran away in training get a correction beside them (`lnae.training.repair`).
 
@@ -35,8 +35,10 @@ RESEARCH_HEAD = """# Trained instruments, research use only
 
 Learned from **NSynth**, CC BY 4.0: Engel et al., "Neural Audio Synthesis of Musical Notes with WaveNet Autoencoders", 2017,
 arXiv:1704.01279. The notes come from commercial sample libraries whose terms are not known, so do not sell music made with
-these weights ([details](../../docs/DATA_LICENSES.md)). `research/instruments.yaml` says how each is played; scores need
-`purpose: research`. The rest of LNAE works without the folder `research/`. Written by `scripts/publish_weights.py`.
+these weights ([details](../../docs/DATA_LICENSES.md)). **The weights are not distributed.** To make them, download NSynth
+validation and test, unpack them into `data/`, then run `scripts/train_instruments.py` and
+`scripts/publish_weights.py NAME`. `research/instruments.yaml` says how each is played; scores need `purpose: research`.
+The rest of LNAE works without the folder `research/`. Written by `scripts/publish_weights.py`.
 
 """
 TABLE = "| File | Learned from | License | Steps |\n|---|---|---|---|\n"
