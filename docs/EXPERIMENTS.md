@@ -757,6 +757,7 @@ simply have a known physical model, and words would need moving shapes and conso
 - Against the old choir in 16 bands, men on a differ by up to 6 dB; women on o and u are 5 to 17 dB weaker from 1 to 2 kHz.
 - Noise between partials of men on a: -40 dB, old choir -19 dB. Computed voices may sound too clean.
 - The user listened to a and found it better than expected, then had it replace the old choir after o and u were sent.
+- Peak RAM of ashen_king on the CPU: 750 MB (old choirs 747 MB), 262 s with other programs running. Not measured on the GPU.
 - 12 different singers cost more time than 12 copies of two: 32 s of hymn took 35 s against 27 s on the CPU,
   before harmonics were cut from 192 to 128 and the release from 1 to 0.5 s, which saves 20 to 40% of the processor time. The cut changed no
   band of the hymn by more than 1.2 dB.
