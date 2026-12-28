@@ -7,6 +7,7 @@ key: D minor
 humanize: 0.2
 room: 2.2
 sync: {0: 0, 5: 1.588, 17/3: 1.82, 19/3: 2.065, 8: 2.66, 17: 6.138, 53/3: 6.37, 55/3: 6.615, 20: 7.21, 25: 9.138, 77/3: 9.37, 79/3: 9.615, 28: 10.21, 33: 12.138, 101/3: 12.37, 103/3: 12.615, 36: 13.21, 44: 16.59}
+purpose: research
 parts:
   lead: {instrument: trumpet, volume: 1.0, length: 0.98, pan: 0.05, vibrato: 16, reverb: 0.4}
   flute: {instrument: flute, volume: 0.55, length: 0.98, pan: 0.35, reverb: 0.5}

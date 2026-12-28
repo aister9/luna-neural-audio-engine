@@ -37,10 +37,10 @@ sync: {0: 0, 16: 7.21} # optional, for film: beat of the song -> second. The tem
 loop: [B, C]           # optional, for games: from the first B to the last C of `form` repeats for ever;
                        # what comes before is a one-time intro, what comes after a separate ending
 themes: {hero: "D4:1 F4:1 A4:1 | G4:3"}  # optional: named melodies; {hero} or {hero+5} (semitones) in a part
-purpose: commercial    # optional: refuse instruments whose recordings are not cleared for selling
+purpose: commercial    # optional: stop if any instrument is not cleared for selling
 parts:                 # one entry per voice
-  melody: {instrument: reed, volume: 1.0, length: 0.95, pan: 0.1, reverb: 0.3}
-  bass: {instrument: reed, volume: 0.8}
+  melody: {instrument: clarinet44, volume: 1.0, length: 0.95, pan: 0.1, reverb: 0.3}
+  bass: {instrument: contrabass44, volume: 0.8}
 sections:
   A:
     bars: 2
@@ -117,7 +117,7 @@ class Score:
     bars_text: dict[str, list[str]] = field(default_factory=dict)  # part -> text of every bar
     sync: list[tuple[Fraction, float]] = field(default_factory=list)  # (beat, second), rising
     loop: tuple[Fraction, Fraction] | None = None  # (first beat, beat after the last)
-    commercial: bool = False
+    purpose: str | None = None  # "commercial", "research" (allows the instruments in research/) or not said
 
     @property
     def beats(self) -> Fraction:
@@ -346,14 +346,14 @@ def parse_score(text: str) -> Score:
         problems.append("form must list the sections in playing order")
         form = []
     form = [str(name) for name in form]
-    loop, purpose = data.get("loop"), data.get("purpose", "research")
+    loop, purpose = data.get("loop"), data.get("purpose")
     if loop is not None:
         loop = [str(name) for name in loop] if isinstance(loop, list) else []
         if len(loop) != 2 or not set(loop) <= set(form):
             problems.append("loop must be [first section, last section], both listed in form")
         elif form.index(loop[0]) > len(form) - 1 - form[::-1].index(loop[1]):
             problems.append("loop: the last section comes before the first")
-    if purpose not in ("research", "commercial"):
+    if purpose not in (None, "research", "commercial"):
         problems.append("purpose must be research or commercial")
     problems += [f"form: there is no section {n!r}" for n in dict.fromkeys(form) if n not in raw_sections]
     if problems:
@@ -398,7 +398,7 @@ def parse_score(text: str) -> Score:
     if not notes:
         raise ScoreError("the score holds no notes")
     return Score(str(data.get("title") or "Untitled"), tempo, per_bar, parts, sections, notes, key,
-                 humanize, room, bars_text, sync, span, purpose == "commercial")
+                 humanize, room, bars_text, sync, span, purpose)
 
 
 def _longest_repeat(bars: list[str]) -> int:

@@ -102,8 +102,9 @@ resampling, loudness and WAV writing work in stretches. An export still holds on
   each other's ringing end. The loop point lies where everything older has died away (60 dB), so one pass equals the
   next. One gain curve, taken from the full mix, serves all layers, so they add up to it.
 - **Film sync.** `sync` in a score pins beats to seconds; the tempo is linear between them. In
-  `examples/astral_bloom.yaml` all 16 hits land within 5 ms of the picture.
-- **Several instruments.** Scores choose one per part from `instruments.yaml`; `drums` is built in.
+  `research/examples/astral_bloom.yaml` all 16 hits land within 5 ms of the picture.
+- **Several instruments.** Scores choose one per part from `instruments.yaml`, whose recordings allow
+  commercial use; `purpose: research` adds those of `research/instruments.yaml`. `drums` is built in.
   `play_midi.py` plays every channel except drums on one instrument.
 - **Not supported.** Pitch bend, volume and expression controllers, legato.
 

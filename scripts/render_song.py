@@ -12,7 +12,7 @@ from lnae.composition.studio import Studio
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("score", type=Path, help="a .yaml score, such as examples/lantern_waltz.yaml")
+    parser.add_argument("score", type=Path, help="a .yaml score, such as examples/string_drive.yaml")
     parser.add_argument("--device", help="cuda or cpu; default: cuda if there is one")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")

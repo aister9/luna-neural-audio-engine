@@ -2,7 +2,8 @@
 
 A checkpoint inherits the restrictions of everything it was trained on, including through
 fine-tuning. `lnae.datasets.provenance.check_purpose` refuses to train a `commercial`
-checkpoint on data not marked for commercial use.
+checkpoint on data not marked for commercial use. `scripts/publish_weights.py` puts weights from such data in
+`research/weights/`; scores can use them only with `purpose: research`. The MIT license of the code does not cover weights.
 
 ## In use
 

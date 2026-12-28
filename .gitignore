@@ -7,4 +7,5 @@ __pycache__/
 /runs/
 *.pt
 !/weights/*.pt
+!/research/weights/*.pt
 /.mcp.json

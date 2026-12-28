@@ -1,4 +1,4 @@
-"""Check and play scores with the instruments listed in instruments.yaml."""
+"""Check and play scores with the instruments listed in instruments.yaml, and in research/ if the score asks for it."""
 
 from __future__ import annotations
 
@@ -35,12 +35,15 @@ class Studio:
         self.root, self.songs = root, songs or root / "runs" / "songs"
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.listed: dict[str, dict] = yaml.safe_load((root / "instruments.yaml").read_text(encoding="utf-8"))
+        extra = root / "research" / "instruments.yaml"  # may be deleted; nothing else depends on it
+        research = yaml.safe_load(extra.read_text(encoding="utf-8")) if extra.is_file() else {}
+        self.entries: dict[str, dict] = {**research, **self.listed}
         self._loaded: dict[str, list[Performer]] = {}
 
     def instrument(self, name: str) -> list[Performer]:
         """The performers of an instrument: one, or several people when `checkpoint` is a list, as in a choir."""
         if name not in self._loaded:
-            entry = self.listed[name]
+            entry = self.entries[name]
             paths = entry["checkpoint"]
             self._loaded[name] = [
                 self._performer(self.root / path, dynamics=entry.get("dynamics", 0.0),
@@ -66,7 +69,7 @@ class Studio:
         if len(people) == 1 and players == 1:
             return people[0].perform(notes, seed, style)
         each = [max(1, (players + i) // len(people)) for i in range(len(people))]
-        balance = self.listed[name].get("balance", [1.0] * len(people))  # one gain per person
+        balance = self.entries[name].get("balance", [1.0] * len(people))  # one gain per person
         audio = torch.zeros(2, 0)
         for i, (person, n, gain) in enumerate(zip(people, each, balance, strict=True)):
             take = person.ensemble(notes, n, seed + 50_000 * i, style).mul_(gain * (n / sum(each)) ** 0.5)
@@ -96,7 +99,7 @@ class Studio:
         lines.append(f"  {KIT}: {', '.join(DRUMS)}. Synthesised kit; every hit rings out by itself. bassdrum and the taikos are large orchestral drums, clang is a struck iron plate for rare, menacing accents; kick and toms suit bands. bassdrum, crash, gong, anvil and orchsnare are modelled on an orchestra.")
         lines.append(f"  {TIMPANI}: {pitch_name(TIMPANI_RANGE[0])} to {pitch_name(TIMPANI_RANGE[1])}. Kettledrums; every stroke rings. "
                      "`tremolo: 14` makes rolls. Root and fifth of the harmony, strong beats, climbs.")
-        lines.append("There are no other instruments yet. The song is stereo at 44.1 kHz. Instruments marked NSynth have nothing above 8 kHz.")
+        lines.append("There are no other instruments yet. The song is stereo at 44.1 kHz.")
         return "\n".join(lines)
 
     @staticmethod
@@ -106,10 +109,14 @@ class Studio:
 
     def _review(self, text: str) -> tuple[Score, str]:
         score = parse_score(text)
-        unknown = {p.instrument for p in score.parts.values()} - {*self.listed, KIT, TIMPANI}
+        allowed = self.entries if score.purpose == "research" else self.listed
+        unknown = {p.instrument for p in score.parts.values()} - {*allowed, KIT, TIMPANI}
+        if locked := sorted(unknown & set(self.entries)):
+            raise ScoreError(f"{locked} are for research only, not for music that is sold; to use them anyway "
+                             f"write `purpose: research`. Other instruments: {', '.join(self.listed)}, {KIT}, {TIMPANI}")
         if unknown:
-            raise ScoreError(f"unknown instruments {sorted(unknown)}; available: {sorted([*self.listed, KIT, TIMPANI])}")
-        if score.commercial and not self.credits(score)[1]:
+            raise ScoreError(f"unknown instruments {sorted(unknown)}; available: {sorted([*allowed, KIT, TIMPANI])}")
+        if score.purpose == "commercial" and not self.credits(score)[1]:
             free = [n for n in self.listed if all(p.provenance and p.provenance.commercial_use
                                                   for p in self.instrument(n))]
             raise ScoreError(f"purpose is commercial, but {self.credits(score)[0].splitlines()[-2]}. "
@@ -127,13 +134,13 @@ class Studio:
     def _channels(self, score: Score, span: tuple[Fraction, Fraction] | None = None,
                   origin: float = 0.0) -> Iterator[tuple[str, Channel]]:
         """The parts one after another, played, so that only one is in memory. With `span` only those beats; `origin` is the second of the song at sample 0."""
-        strums = {name: entry.get("strum", 0.0) for name, entry in self.listed.items()}
+        strums = {name: entry.get("strum", 0.0) for name, entry in self.entries.items()}
         for seed, (name, notes) in enumerate(score_notes(score, strums=strums, span=span).items()):
             if not notes:
                 continue
             notes = [replace(n, start=max(0.0, n.start - origin)) for n in notes]
             part = score.parts[name]
-            entry = self.listed.get(part.instrument, {})
+            entry = self.entries.get(part.instrument, {})
             if part.instrument == KIT:
                 audio = DrumKit(SAMPLE_RATE).perform(notes, first_seed=seed * 100_000)
             elif part.instrument == TIMPANI:

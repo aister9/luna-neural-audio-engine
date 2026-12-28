@@ -6,6 +6,7 @@ key: D minor
 humanize: 0.2
 room: 1.0
 loop: [run, hook2]
+purpose: research
 parts:
   lead: {instrument: eguitar, volume: 1.05, length: 0.96, legato: true, vibrato: 16, pan: 0.05, reverb: 0.3}
   sax: {instrument: altosax44, volume: 0.8, length: 0.95, pan: 0.12, reverb: 0.3}

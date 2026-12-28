@@ -43,4 +43,4 @@ connected yet.
 > Use lnae to write a melancholic waltz of about one minute with a clear climax.
 
 For apps without MCP, paste the output of `score_guide` and render the answer with
-`scripts/render_song.py`. `examples/lantern_waltz.yaml` is a complete score.
+`scripts/render_song.py`. `examples/string_drive.yaml` is a complete score.

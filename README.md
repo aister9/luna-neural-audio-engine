@@ -5,7 +5,9 @@
 
 - **가볍습니다.** 악기 하나가 약 2 MB이고, 70초대 곡을 CPU만으로 최대 RAM 약 750 MB에 만듭니다.
   녹음을 재생하지 않고 매번 새로 합성합니다. [측정값](#얼마나-가벼운가)
-- **악기 43종**과 드럼, 팀파니: 현, 관, 금관, 건반, 기타, 모음으로 노래하는 합창.
+- **악기 22종**과 드럼, 팀파니: 현, 목관, 금관, 아코디언, 모음으로 노래하는 합창. 모두 합쳐 41 MB이고, 배운 녹음이
+  상업적 사용을 허용합니다. 건반, 기타 등 21종은 [연구용](research/weights/README.md)으로 따로 두었습니다.
+- **무료입니다.** 코드는 MIT 라이선스이고, 악기는 출처를 밝히면 됩니다. [자세히](#라이선스)
 - **게임용 출력.** 이음매 없는 반복, 층별 파일, 마디 위치(`cues.json`), 출처 표기(`CREDITS.txt`).
 - **LLM이 작곡.** 구독 중인 LLM 앱을 MCP로 연결합니다. 유료 API가 필요 없습니다.
 
@@ -63,7 +65,13 @@ uv run python scripts/export_game.py examples/ashen_king.yaml
 ```
 
 반복 지점이 든 WAV, 층별 파일, 마디 위치, 출처 표기를 한 폴더에 씁니다. OGG도 받으려면 환경 변수 `LNAE_FFMPEG`에
-ffmpeg의 경로를 넣습니다. 악보에 `purpose: commercial`을 쓰면 상업용으로 허용되지 않은 악기를 거부합니다.
+ffmpeg의 경로를 넣습니다. 게임을 배포할 때는 `CREDITS.txt`의 출처를 함께 표기하세요.
+
+### 연구용 악기
+
+피아노, 기타, 오르간, 신시사이저 등 21종은 원본 음원의 권리가 분명하지 않아 `research/`에 따로 두었습니다. 악보에
+`purpose: research`를 써야 쓸 수 있고, 그 곡은 판매하지 마세요. 필요 없으면 `research/` 폴더를 지워도 나머지는 그대로
+작동합니다. 예제는 [research/examples/](research/examples)에 있습니다.
 
 ### MIDI 연주
 
@@ -71,7 +79,7 @@ ffmpeg의 경로를 넣습니다. 악보에 `purpose: commercial`을 쓰면 상�
 uv run python scripts/play_midi.py examples/ode_to_joy.mid
 ```
 
-기본 악기는 리드입니다. `--instrument weights/horn44.pt`처럼 바꿀 수 있고, 음역을 벗어나는 음이 있으면 알려 줍니다.
+기본 악기는 아코디언입니다. `--instrument weights/horn44.pt`처럼 바꿀 수 있고, 음역을 벗어나는 음이 있으면 알려 줍니다.
 
 ### 새 악기 학습
 
@@ -86,7 +94,7 @@ uv run python scripts/publish_weights.py cello44
 ```
 
 첫 명령은 `runs/`에서 학습하고(기본값은 GPU 시간의 60%, VRAM 1.2 GB까지), 둘째 명령은 연주에 필요한 가중치만
-`weights/`로 옮깁니다. 그다음 [instruments.yaml](instruments.yaml)에 등록합니다.
+`weights/`로 옮깁니다. 상업용으로 허용되지 않은 데이터로 배웠으면 `research/weights/`로 갑니다. 그다음 [instruments.yaml](instruments.yaml)에 등록합니다.
 
 ## 원리
 
@@ -129,6 +137,7 @@ DSP 엔진이 만듭니다. 타악기는 신경망 없이, 규칙이나 녹음�
 |---|---|
 | `src/lnae` | 엔진: `dsp`, `models`, `performance`, `composition`, `datasets`, `training` |
 | `weights/` | 학습된 악기 (연주 전용) |
+| `research/` | 연구용으로만 쓰는 악기와 예제 |
 | `instruments.yaml` | 악기마다 음량, 잔향, 연주 습관 |
 | `scripts/`, `configs/`, `examples/` | 실행 파일, 학습 설정, 예제 악보 |
 | `docs/` | 구조, 실험, 데이터 출처, [게임 음악까지 남은 일](docs/GAME_MUSIC.md) |
@@ -138,8 +147,9 @@ DSP 엔진이 만듭니다. 타악기는 신경망 없이, 규칙이나 녹음�
 
 ## 라이선스
 
-- **코드:** 라이선스를 아직 정하지 않았습니다. 정할 때까지 모든 권리는 저작자에게 있습니다.
-- **가중치:** 배운 녹음의 조건을 따릅니다. 21종은 NSynth에서 배워 **연구용으로만** 분류했고, 나머지 22종은 데이터가
-  상업적 사용을 허용합니다. 합창은 실제 성악가의 목소리를 닮았으므로 판매 전에 따로 검토해야 합니다. 출처와
+- **코드:** [MIT](LICENSE). 상업적으로도 자유롭게 쓰고 고치고 배포할 수 있습니다.
+- **가중치:** 코드와 달리 배운 녹음의 조건을 따릅니다. `weights/`는 TinySOL, VocalSet(CC BY 4.0), VSCO 2 CE(CC0)로 배워
+  출처를 밝히면 상업적으로 쓸 수 있습니다. 합창은 실제 성악가의 목소리를 닮았으므로 판매 전에 따로 검토해야 합니다.
   표기할 내용은 [weights/README.md](weights/README.md)에 있습니다.
+- **`research/`:** NSynth로 배운 21종은 연구용으로만 쓰세요.
 - 녹음 데이터셋은 이 저장소에 없습니다.

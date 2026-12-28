@@ -91,7 +91,7 @@ RANGES = {"reed": (35, 77), "bass": (22, 63), "keys": (24, 96), "highreed": (52,
 
 @pytest.mark.parametrize("name", ["lantern_waltz", "night_bus", "four_chord_morning", "astral_bloom"])
 def test_example_songs_are_valid_and_raise_no_warnings(name: str) -> None:
-    score = parse_score((ROOT / "examples" / f"{name}.yaml").read_text(encoding="utf-8"))
+    score = parse_score((ROOT / "research" / "examples" / f"{name}.yaml").read_text(encoding="utf-8"))
     assert review(score, RANGES)[0] == []
 
 
@@ -247,11 +247,11 @@ form: [A]
 
 
 def test_a_list_of_checkpoints_sings_together(studio: Studio) -> None:
-    path = studio.listed["tiny"]["checkpoint"]
-    studio.listed["choir"] = {**studio.listed["tiny"], "checkpoint": [path, path]}
+    path = studio.entries["tiny"]["checkpoint"]
+    studio.entries["choir"] = {**studio.entries["tiny"], "checkpoint": [path, path]}
     note = [MidiNote(0.0, 1.0, 60, 90, 0)]
     one, many = studio._play("tiny", note, 1, 0, Style()), studio._play("choir", note, 5, 0, Style())
     assert len(studio.instrument("choir")) == 2 and one.ndim == 1 and many.shape[0] == 2
     assert 0.3 < float(many.square().sum() / one.square().sum()) < 3  # about as loud as one
     assert studio._range("choir") == studio._range("tiny")
-    del studio.listed["choir"]
+    del studio.entries["choir"]

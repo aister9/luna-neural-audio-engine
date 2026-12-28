@@ -52,6 +52,8 @@ def studio(tmp_path_factory: pytest.TempPathFactory) -> Studio:
                     "synth": asdict(model.synth), "provenance": asdict(origin)}, root / f"{name}.pt")
         listing += f"{name}: {{checkpoint: {name}.pt, about: A test tone.}}\n"
     (root / "instruments.yaml").write_text(listing)
+    (root / "research").mkdir()
+    (root / "research" / "instruments.yaml").write_text("lab: {checkpoint: shut.pt, about: A test tone.}")
     return Studio(root, device="cpu")
 
 
@@ -128,6 +130,24 @@ def test_commercial_scores_refuse_uncleared_instruments(studio: Studio) -> None:
     assert not studio.credits(parse_score(SONG.replace("instrument: free, layer", "instrument: shut, layer")))[1]
 
 
+def test_research_instruments_must_be_asked_for(studio: Studio) -> None:
+    song = SONG.replace("instrument: free, layer", "instrument: lab, layer")
+    for text in (song, song + "purpose: commercial\n"):
+        with pytest.raises(ScoreError, match="'lab'.*research only.*purpose: research"):
+            studio.check(text)
+    studio.check(song + "purpose: research\n")
+    assert "lab" not in studio.guide()
+
+
+def test_studio_works_without_the_research_folder(studio: Studio, tmp_path: Path) -> None:
+    for name in ("instruments.yaml", "free.pt", "shut.pt"):
+        (tmp_path / name).write_bytes((studio.root / name).read_bytes())
+    alone = Studio(tmp_path, device="cpu")
+    alone.check(SONG)
+    with pytest.raises(ScoreError, match="unknown instruments"):
+        alone.check(SONG.replace("instrument: free, layer", "instrument: lab, layer") + "purpose: research\n")
+
+
 @pytest.mark.parametrize("loop", ["[B, A]", "[A]", "[A, X]", "A"])
 def test_impossible_loops_are_explained(loop: str) -> None:
     with pytest.raises(ScoreError, match="loop"):
@@ -180,12 +200,24 @@ def test_a_version_wins_only_in_both_orders() -> None:
     assert "Undecided" in module.verdict((5.9, 6.9), (5.9, 6.9))
 
 
-def test_listed_weights_exist_play_and_carry_their_origin() -> None:
+@pytest.mark.parametrize("folder", ["", "research"])
+def test_listed_weights_exist_and_are_in_the_right_list(folder: str) -> None:
     root = Path(__file__).parents[1]
-    listed = yaml.safe_load((root / "instruments.yaml").read_text(encoding="utf-8"))
+    listed = yaml.safe_load((root / folder / "instruments.yaml").read_text(encoding="utf-8"))
+    used = set()
     for name, entry in listed.items():
         paths = entry["checkpoint"]
         for path in [paths] if isinstance(paths, str) else paths:
             state = torch.load(root / path, map_location="cpu", weights_only=True)
             assert state["provenance"]["source"] and "optimizer" not in state
-            assert ("research use only" in entry["about"]) != state["provenance"]["commercial_use"], name
+            assert state["provenance"]["commercial_use"] == (folder == ""), name
+            used.add(root / path)
+        assert ("research use only" in entry["about"]) == (folder == "research"), name
+    assert used == set((root / folder / "weights").glob("*.pt"))
+
+
+def test_every_example_can_be_played() -> None:
+    root = Path(__file__).parents[1]
+    studio = Studio(root, device="cpu")
+    for path in [*(root / "examples").glob("*.yaml"), *(root / "research" / "examples").glob("*.yaml")]:
+        studio.check(path.read_text(encoding="utf-8"))

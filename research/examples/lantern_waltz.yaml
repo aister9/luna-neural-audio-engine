@@ -5,6 +5,7 @@ beats_per_bar: 3
 key: D minor
 humanize: 0.6
 room: 2.2
+purpose: research
 parts:
   melody: {instrument: reed, volume: 1.0, length: 0.96, pan: 0.12}
   inner: {instrument: reed, volume: 0.6, length: 0.8, pan: -0.45}

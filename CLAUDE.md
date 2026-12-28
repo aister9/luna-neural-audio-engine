@@ -14,7 +14,7 @@ uv sync                                            # environment (Python 3.11, t
 
 Test files are independent; run them in parallel processes when time matters.
 Other scripts: `dsp_demo`, `benchmark_functions`, `generate_dataset`, `train`,
-`benchmark_instruments` (E2), `compare_v2` (E3), `compare_v3` (E4, current
+`benchmark_instruments` (E2), `compare_samples` (E11), `compare_v2` (E3), `compare_v3` (E4, current
 best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E5), `train_instruments` (E8), `train_wideband` (E9), `render`, `export_game`, `listen_review`, `render_song`, `publish_weights`, `measure_memory`, `play_midi`, `mcp_server` (docs/LLM.md). Each has `--help`.
 
 ## Constraints
@@ -48,8 +48,10 @@ best settings), `diagnose`, `survey_nsynth`, `prepare_nsynth`, `compare_reed` (E
 - `listen_review.py` sends recordings to OpenAI. Ask the user before sending a song they have not approved.
 - NSynth notes are all held 3 s: other lengths are outside the training data. Play notes through
   `Performer`, never `model.predict` with another note-off.
-- Songs play `weights/`, not `runs/`. After training, `publish_weights.py NAME` copies the weights there. Never commit recordings.
-- An instrument enters `instruments.yaml` only within the limits of E8, or if the user approves it by ear. Set its `level` there.
+- Songs play `weights/`, not `runs/`. After training, `publish_weights.py NAME` copies the weights there, or to `research/weights/` if the data forbids selling. Never commit recordings.
+- `instruments.yaml` holds only instruments cleared for commercial use; the others go to `research/instruments.yaml` and need
+  `purpose: research` in the score. Nothing outside `research/` may depend on it. Code is MIT; weights follow their recordings.
+- An instrument enters either list only within the limits of E8, or if the user approves it by ear. Set its `level` there.
 - `lnae.datasets.wideband` data is evened out: play it with `dynamics: 2.0`, and singers with `extra` vowels.
 - `all_notes: true` leaves nothing held out. Never report its scores as generalisation.
 - Targets of recorded notes are estimates. Respect `Batch.reliable`, use `fft_sizes` of 512 and

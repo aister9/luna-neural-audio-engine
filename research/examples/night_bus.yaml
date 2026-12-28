@@ -5,6 +5,7 @@ beats_per_bar: 4
 key: A minor
 humanize: 0.5
 room: 1.5
+purpose: research
 parts:
   melody: {instrument: reed, volume: 0.9, length: 0.96, pan: 0.08}
   keys: {instrument: keys, volume: 0.6, length: 0.9, pan: -0.35}

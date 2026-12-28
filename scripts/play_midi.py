@@ -18,7 +18,7 @@ from lnae.training.trainer import load_instrument
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("midi", type=Path)
-    parser.add_argument("--instrument", type=Path, default=Path("weights/reed.pt"))
+    parser.add_argument("--instrument", type=Path, default=Path("weights/accordion44.pt"))
     parser.add_argument("--out", type=Path, help="default: runs/songs/<name of the MIDI file>.wav")
     parser.add_argument("--loudness", type=float, default=-14.0, help="of the loudest 3 s, dB RMS")
     parser.add_argument("--reverb", type=float, default=0.2, help="0 to 1")
