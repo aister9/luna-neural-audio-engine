@@ -55,7 +55,7 @@ subscriptions (MCP), not to paid APIs or a fine-tuned model. Order:
 
 1. Text score, checker, MCP server ([docs](LLM.md)). Done.
 2. Bass, electric piano (E7) and a synthesised drum kit. Done; listening open.
-   E8 adds 18 more. The piano still needs inharmonic partials; high strings fit the engine poorly.
+   E8 adds 18 more. The piano is measured partial by partial (E14); high strings fit the engine poorly.
 3. Stereo, reverb and mastering: done, listening open. Songs and drums are 44.1 kHz. E9 trains
    44.1 kHz instruments; the other NSynth instruments should be replaced step by step.
 4. Performance by rules: legato, vibrato, drift, strums, chord names. Done, listening open.
@@ -68,4 +68,4 @@ Fine-tune for composition only if a blind comparison shows that prompting is not
 
 - Methods A and B, for comparison with C.
 - A Fourier-feature MLP baseline.
-- Inharmonic partials for the piano.
+- Slides, bends and hammer-ons for guitars and basses; nylon guitar.

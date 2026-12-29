@@ -15,8 +15,14 @@ checkpoint on data not marked for commercial use. `scripts/publish_weights.py` p
 | [VocalSet 1.0](https://zenodo.org/records/1193957) | Zenodo, downloaded 2026-12-24, MD5 checked | CC BY 4.0 (record field) | With attribution; a singer's likeness may need separate review | `data/vocalset` (not in Git); no published weights since 2026-12-29 |
 | [Vocal tract MRI, Mainka et al. 2015](https://zenodo.org/records/4954817) (Dryad r22h4) | Zenodo, downloaded 2026-12-29, MD5 checked | CC0 1.0 (record field) | Yes | `data/vocal_tract` (not in Git) |
 | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), commit 52ceb82 | GitHub, downloaded 2026-12-27, all 3,177 files match their git hashes | CC0 1.0; the readme asks for credit to Versilian Studios / Sam Gossner and Simon Dalzell | Yes | `data/vsco2` (not in Git) |
+| [FreePats FSBS direct](https://github.com/freepats/electric-guitar-FSBS-direct), release 2022-09-11 | GitHub, downloaded 2026-12-29, SHA-256 and all 126 checksums match | CC0 1.0 (LICENSE.txt) | Yes | `data/fsbs` (not in Git) |
+| [Meta Open Sound](https://github.com/facebookincubator/Meta-open-sound): Steel Guitar 1.0.1, Electric Bass 1.0.0 | GitHub, downloaded 2026-12-29, SHA-256 match | CC0 1.0 (LICENSE of each instrument) | Yes | `data/meta_steel`, `data/meta_bass` (not in Git) |
+| [VCSL](https://github.com/sgossner/VCSL), commit 7f9e4b5, vibraphone only | GitHub, downloaded 2026-12-29, 44 files match their git hashes | CC0 1.0 (LICENSE) | Yes | `data/vcsl` (not in Git) |
 
 `src/lnae/dsp/drum_models.json` holds parameters measured from VSCO 2 CE by `scripts/model_drums.py`, no recordings.
+`weights/piano.pt`, `harp.pt`, `marimba.pt`, `xylophone.pt` and `glockenspiel.pt` hold partials and noise levels measured from the same set, and
+`vibraphone.pt`, `steelguitar.pt`, `cleanguitar.pt`, `fingerbass.pt` and `pickbass.pt` from the three sets above, by
+`scripts/model_struck.py`, no recordings either.
 `src/lnae/models/throats.json` holds lengths and cross-sections of 12 airways, measured by `scripts/measure_throats.py`, no images.
 
 ## Candidates, not downloaded

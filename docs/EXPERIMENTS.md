@@ -773,3 +773,129 @@ unreliable or silent, so nothing holds the network there. `Performer` copied tha
 - Fix, without training: a release never rises, and its second half goes to zero (some oboe, clarinet and viola notes had stopped short of silence
   at -11 to -30 dB). Releases are therefore no longer the network's own beyond their first half.
 - E1 to E12 did not notice this. Earlier renders, and the listening tests made with them, contain the fault. Choirs, drums and timpani do not use this path.
+
+## Synthesisers and mixing effects (2026-12-29)
+
+- 14 computed synthesisers and a dance kit, without data or training. Measured on a saw from C4 to A7: what lies between the harmonics is 53 to
+  73 dB below them. Their `level` makes a line at velocity 80 as loud (LUFS) as the middle of six orchestral instruments.
+- `examples/glass_meridian.yaml`, 86 s, 19 parts, 4,006 notes: 242 s on the CPU with 6 threads and other
+  programs running, of which choir, violins and solo violin 198 s. Peak RAM 830 MB, 500 MB of them PyTorch before any work.
+- The time varies with the state of the computer: the same chord part took 181 s in one render and 18 s in the next. The cause was not found;
+  thread count and order of the parts were ruled out.
+- The first mix had too much below 120 Hz and too little above 2 kHz; the second has 1 to 1.5 dB less and 1 to 3 dB more there. Judged by measurement only.
+- The user heard the second mix as clumped and dull. Per part, in the drop: between 250 and 1000 Hz the hard kick, violins an octave below the
+  lead and the reverb covered the lead (violins 5 dB above it from 500 to 1000 Hz). The limiter was not the cause (0.6 dB on average). The third mix takes these
+  parts out of that range, has 9 dB less reverb between 250 and 1000 Hz, a shorter and shallower side chain on the chords and wider synthesisers.
+- True peaks reached +0.9 dBFS between samples at `loudness: -9.5`, because the limiter looked at samples only. It now looks at four times
+  the rate: -1.0 dBFS in the drop, -0.7 over the song (ffmpeg). As AAC at 192 kbit/s the song still reaches +0.8, so turn it down 2 dB before encoding.
+- Five crackling sounds (`lnae.dsp.textures`: radio, vinyl, spark, zap, glitch) are computed too: random clicks, torn noise and stepped data. 4 s take
+  0.03 s or less. They imitate no particular recording and were not compared with one. `examples/noise_lab.yaml` plays each alone and then together.
+- Not solved: echo times follow the song's `tempo`, not that of a section. A compressor starts anew at the edge of a loop.
+
+## E14. Piano, harp and mallets measured partial by partial (2026-12-29)
+
+No network and no training: struck and plucked notes are sums of partials that each decay on their own. `lnae.datasets.modes` finds them with
+ESPRIT in bands of 120 Hz (up to 14 per band, so strings that beat come out separately); what is left becomes noise per half octave. FourierKAN has no
+part in this, so it says nothing about the research question. Data: VSCO 2 CE unless named, all CC0.
+
+| | Notes, strengths | Partials | File | What the partials miss, 0.05 to 1 s: median (worst note) |
+|---|---|---|---|---|
+| piano | 23 pitches x 3 | 6,129 | 292 kB | -20.0 dB (-3.0) |
+| harp | 22 x 1 | 2,670 | 113 kB | -21.2 dB (-12.6) |
+| marimba | 10 x 1 | 600 | 39 kB | -24.7 dB (-13.0) |
+| xylophone | 8 x 1 | 480 | 32 kB | -16.0 dB (-9.9) |
+| glockenspiel | 6 x 1 | 360 | 25 kB | -11.8 dB (-8.6) |
+| vibraphone (VCSL) | 11 x 3 | 1,568 | 109 kB | -23.6 dB (-11.2) |
+| steelguitar (Meta Open Sound) | 45 x 3 | 16,073 | 665 kB | -29.4 dB (-10.7) |
+| cleanguitar (FreePats) | 20 x 1 to 2, up to 4 takes each | 9,990 | 493 kB | -35.9 dB (-11.3) |
+| fingerbass (Meta Open Sound) | 28 x 1 | 1,545 | 98 kB | -34.9 dB (-20.4) |
+| pickbass (Meta Open Sound) | 28 x 1 | 3,012 | 134 kB | -32.1 dB (-17.1) |
+
+- The error compares waveforms sample by sample, on the notes that were measured. It says nothing about pitches in between, which are retuned by up to 2
+  semitones (piano) or 3.5 (mallets).
+- Level per half octave of seven played piano notes against their recordings: within 0.4 to 2.8 dB on average from 50 ms on, 2 to 6 dB in the first 3 ms.
+- A first version was up to 24 dB too loud in the first 8 ms, because fast partials grow without limit when followed back to the stroke. Each band now
+  rises as recorded.
+- The five highest piano pitches are the weakest: their fit misses up to -3 dB, and the instrument itself is 30 to 60 cents sharp there. The player
+  corrects all but 10 cents.
+- Speed: about 10 ms per short note on the CPU (4 threads). `examples/window_seat.yaml`, 54 s with 7 parts: 31 s, 25 of them violins; peak RAM 721 MB.
+- Guitars, basses and vibraphone (`even: true`): their sets say that levels do not tell strength, so neighbours were made alike and softness follows
+  (velocity)^1.5. The basses have one strength; velocity changes only their level and brightness. Played pitch within 20 cents, checked every 4 semitones.
+- The distorted guitar is the clean one through a computed amplifier (`drive`, `amp`); palm mute is extra decay, not recorded. Slides, bends and
+  hammer-ons are missing. `examples/paper_comet.yaml`, 57 s with 12 parts and 2,312 notes: 40 s, peak RAM 751 MB.
+- Not modelled: strings that resonate with others, the noise of pedal and dampers, half pedal. Listening open.
+
+## E15. The violin trained longer, and how its notes start (2026-12-29)
+
+The violin of E9 went on from step 15,000 to 30,000 (43.6 minutes with another program on the GPU). The learning rate restarted at half its first value and fell
+to zero, so this is not the same as the 30,000 steps in one run of the other instruments. One seed; 17 notes, all seen in training.
+
+| | Harmonics | Energy distance (estimates) | Error of the first 100 ms |
+|---|---|---|---|
+| 15,000 steps | 2.55 dB | 0.352 (0.202) | 0.0180 |
+| 30,000 steps | 2.22 dB | 0.333 (0.202) | 0.0121 |
+
+It was worse than before until about step 25,000. The gain is small; whether it is heard is open.
+
+**Slow starts do not come from the network** (correcting E10). Median time until a note is within 3 dB of its level at 0.5 to 1 s, 46 notes:
+
+| Velocity | Recording | Network, 15,000 steps | Played with vibrato, swell and the rest | With `quick: 1`, 30,000 steps |
+|---|---|---|---|---|
+| 35 | 355 ms | 363 | 389 | 286 |
+| 75 | 321 | 310 | 365 | 278 |
+| 115 | 139 | 155 | 258 | 254 |
+
+Soft single notes were recorded swelling in, and melodies are mostly written at 70 to 100. `quick` runs through the start of a soft note faster, until it
+rises like the loudest: at velocity 75 the level after 60 ms goes from -13.8 to -7.0 dB. This leaves the recordings on purpose. It is off unless a score asks for it.
+`swell` still makes held notes grow towards their middle, which is most of what remains at 254 ms.
+
+## E16. Why held notes sounded electronic: partials that move as one (2026-12-29)
+
+The user still heard "a strong electronic feel" after E15. The same held notes (0.8 to 2.8 s) went through one analyser at every stage. Violin, 14 notes, medians:
+
+| | Recording | Its own analysis, resynthesised | Network | Played before | Played now |
+|---|---|---|---|---|---|
+| Partials, 4 to 9 Hz, dB | 1.02 | 1.00 | 0.19 | 0.46 | 0.98 |
+| of that all partials together | 0.09 | 0.09 | 0.11 | 0.56 | 0.21 |
+| Partials, 9 to 30 Hz, dB | 0.70 | 0.68 | 0.17 | 0.22 | 0.81 |
+| Whole level, 4 to 30 Hz, dB | 0.59 | 0.58 | 0.09 | 0.40 | 0.54 |
+
+- **Harmonics plus noise are enough**: resynthesis equals the recording in every number here. What is missing is lost in the network, which
+  averages over what it cannot know, and in `Performer`, which moved all partials together.
+- In the violin 57% and in the cello 72% of the motion at 4 to 9 Hz follows the vibrato, at 0.14 and 0.13 dB per cent (median partial). E11 had set 0.04 to stop
+  the whole level from swaying; the sway came from what the partials did together.
+- `lnae.training.motion` measures the missing motion for 14 instruments (standard deviation per partial in four bands, the common share, dB per cent). `publish_weights.py --motion`
+  stores it in the weights, `motion: 1.0` in `instruments.yaml` uses it. It is drawn anew for every note; no recording is kept.
+- At 4 to 9 Hz, recording and now: flute 0.89 / 0.76, oboe 0.50 / 0.58, clarinet 1.23 / 0.72, trumpet 0.30 / 0.38, trombone 0.35 / 0.35, horn 0.39 / 0.42, contrabass 0.83 / 0.55.
+  Still short: cello 1.88 / 1.07, viola 1.70 / 1.18. Slightly too much: bassoon 0.22 / 0.37, alto saxophone 0.19 / 0.33. The tuba's recordings could not be measured this way.
+- Whole level at 4 to 30 Hz over a third of all notes, recording and now: violin 0.60 / 0.69 dB, cello 0.77 / 0.75, viola 0.78 / 0.74, flute 0.18 / 0.22, oboe 0.15 / 0.23,
+  clarinet 0.17 / 0.24, trumpet 0.15 / 0.22, horn 0.10 / 0.18, contrabass 0.36 / 0.41. Winds are played with vibrato, their recordings have hardly any.
+- A first version smoothed the sizes over neighbouring partials, which made the strong fundamental of flute and clarinet sway. Clarinet and contrabass still
+  swayed twice as much as recorded and use `motion` 0.5 and 0.6.
+- The violin's vibrato went from 11 to 9 cents (4 to 9 Hz: 5.0 cents, recorded 5.2) and its swell from 2 to 1 dB.
+- Not measured: note joints, bow changes, choirs and NSynth instruments. The user then named the short strings as the most electronic: E17.
+
+## E17. Short bow strokes: one voice cannot be a section (2026-12-29)
+
+The user heard the short strokes (`spiccato44`) as electronic and asked whether the recordings were at fault. They are not. 22 strokes, medians:
+
+| | Recording | Its own analysis, resynthesised | Network | Played before | Measured partials |
+|---|---|---|---|---|---|
+| Energy between the harmonics, dB | -11.3 | -14.1 | -14.2 | -13.8 | -11.2 |
+
+- VSCO 2 recorded sections, several players in stereo (one player for the basses). Their pitches differ a little, so every harmonic is a bundle of lines.
+  One oscillator per harmonic makes a single thin line, already before any network learns it, and in mono. More training could not have helped;
+  neither can FourierKAN or any baseline, since all share this synthesis. This limits every ensemble recording, not only strokes.
+- Now the strokes are measured like the piano (E14), 300 partials each: 80 strokes, 865 kB, error -14.5 dB from 0.05 to 1 s (worst -7.3, two hardly in tune).
+  That is worse than for the guitars, because a bow pushes for about 0.1 s and is not a free decay. Finer time steps (`FINE`) follow the rise.
+- Level per half octave above 350 Hz against the recordings: mostly within 1 dB up to 0.2 s, up to 2.3 dB from 0.2 to 0.4 s and up to 4.3 dB too loud after 0.4 s. The first 10 ms are 1 to 3 dB too loud,
+  and between the partials there is up to 3.4 dB too much noise. Below 90 Hz violins have up to 10 dB too much rumble, far below the notes.
+- Four bars of a fast tutti: side against mid -4.3 dB before (four players spread by `players`), -0.7 now, -0.7 with the recordings themselves.
+- `near: 3` lets strokes up to three semitones away take turns, 4 to 6 instead of 2 for a repeated note.
+- `players` does nothing for these strokes any more, and all songs that use them change. Listening open.
+
+**Plucked sections** (`pizzicato44`) had the same fault and are measured the same way: 80 plucks, 15,183 partials, 705 kB, error -15.4 dB (worst -5.6, a soft contrabass E).
+Energy between the harmonics, 19 plucks: recording -9.1 dB, played before -11.6, now -9.7. From 0.05 s on, levels above 180 Hz are mostly within 1 dB of the recordings, at worst 2.5 dB off.
+Side against mid, before / now / recordings: chords with bass -6.6 / -6.1 / -7.8 dB, slow solo -6.5 / -3.8 / -4.5; the new one is a little too wide.
+All partials began in the same instant, which put 2 to 9 dB too much above 350 Hz into the first 5 ms. Both sections now fade in over 2 ms (`SOFT_START`);
+4 and 8 ms took too much away. Remaining: -4 to +3 dB per band in the first 5 ms.

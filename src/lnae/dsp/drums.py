@@ -9,13 +9,14 @@ from torch import Tensor
 
 from lnae.dsp.measured import measured_hit
 from lnae.dsp.noise import band_pass, white_noise
-from lnae.dsp.oscillator import sine_oscillator
+from lnae.dsp.oscillator import sine_oscillator, wrapped_cumsum
 
 # Names used in scores -> General MIDI drum notes.
 DRUMS = {"kick": 36, "rim": 37, "snare": 38, "clap": 39, "lowtom": 45, "midtom": 47, "hightom": 50,
          "hat": 42, "openhat": 46, "crash": 49, "ride": 51, "shaker": 70,
          "bassdrum": 20, "taiko": 21, "midtaiko": 22, "hightaiko": 23, "clang": 24,
-         "gong": 25, "anvil": 26, "orchsnare": 27}  # the last five are outside General MIDI
+         "gong": 25, "anvil": 26, "orchsnare": 27,
+         "hardkick": 28, "impact": 29}  # the last seven are outside General MIDI
 # Large drums: fundamental in Hz and seconds until it has fallen by 60 dB.
 _SKINS = {"bassdrum": (44.0, 2.4), "taiko": (64.0, 1.7), "midtaiko": (92.0, 1.2), "hightaiko": (124.0, 0.9)}
 # Modes of a circular membrane relative to the lowest, and the number of nodal diameters of each.
@@ -83,7 +84,48 @@ def _plate(time: Tensor, noise: Tensor, v: float, rate: int, chance: torch.Gener
     return ((0.045 * metal + 0.2 * hiss) if tonal else (0.012 * metal + 0.36 * hiss)) * bloom
 
 
-def drum_hit(note: int, velocity: float, rate: int, seed: int = 0) -> Tensor:
+def _dance_hit(name: str, time: Tensor, noise: Tensor, v: float, rate: int) -> Tensor:
+    """The dry, tight and bright hits of electronic music. Always alike except for their noise, so that the beat stays even."""
+    top = 0.48 * rate
+
+    def hiss(low: float, high: float, seconds: float) -> Tensor:
+        return band_pass(noise, low, min(high, top), rate) * _decay(time, seconds)
+
+    def swept(start: float, end: float, fast: float, slow: float) -> Tensor:
+        """A sine that falls quickly at first, which is the punch, and then slowly."""
+        path = end + (start - end) * (0.8 * torch.exp(-time / fast) + 0.2 * torch.exp(-time / slow))
+        return torch.sin(2 * math.pi * wrapped_cumsum(path / rate))
+
+    if name == "kick":
+        body = swept(420, 47, 0.009, 0.045) * _decay(time, 0.4)
+        return 0.95 * torch.tanh(1.8 * body) + 0.3 * hiss(2500, 9000, 0.012)
+    if name == "hardkick":  # the long distorted tail of hardcore and artcore
+        body = swept(700, 52, 0.010, 0.07) * _decay(time, 0.75)
+        rough = torch.tanh(7 * body + 1.2 * body.square())
+        return 0.8 * band_pass(rough, 38, 7000, rate) + 0.3 * hiss(2500, 10000, 0.012)
+    if name == "snare":
+        body = 0.7 * swept(420, 190, 0.012, 0.03) * _decay(time, 0.16)
+        return torch.tanh(1.5 * (body + 0.75 * hiss(1200, 16000, 0.2) + 0.5 * hiss(3000, 12000, 0.03)))
+    if name == "clap":
+        bursts = sum(_decay((time - at).clamp_min(0), length) * (time >= at)
+                     for at, length in ((0.0, 0.012), (0.009, 0.012), (0.019, 0.012), (0.029, 0.2)))
+        return 1.3 * torch.tanh(1.4 * band_pass(noise, 1000, 9000, rate) * bursts)
+    if name.endswith("tom"):
+        pitch = {"lowtom": 80, "midtom": 115, "hightom": 160}[name]
+        return torch.tanh(1.5 * swept(4 * pitch, pitch, 0.012, 0.08) * _decay(time, 0.4)) + 0.15 * hiss(1500, 8000, 0.03)
+    if name == "impact":  # a boom with a long cloud, for the first beat of a section
+        boom = torch.tanh(2 * swept(160, 34, 0.05, 0.25) * _decay(time, 2.0))
+        return 0.8 * boom + 0.45 * hiss(150, 1500, 1.8) + 0.3 * hiss(1500, 9000, 1.0)
+    metal = sum(torch.sign(torch.sin(2 * math.pi * f * time)) for f in (3205.0, 4530.0, 5665.0, 6470.0, 7990.0)) / 5
+    length, low = {"hat": (0.055, 7500), "openhat": (0.34, 6500), "ride": (1.1, 5000)}[name]
+    return band_pass(0.8 * noise + 0.35 * metal, low, top, rate) * _decay(time, length)
+
+
+# Hits that the dance kit has of its own; it shares the others with the band's kit.
+_DANCE = {"kick", "hardkick", "snare", "clap", "lowtom", "midtom", "hightom", "impact", "hat", "openhat", "ride"}
+
+
+def drum_hit(note: int, velocity: float, rate: int, seed: int = 0, dance: bool = False) -> Tensor:
     """One hit [T]. Harder hits are louder (velocity squared) and have more attack."""
     if note not in DRUMS.values():
         raise ValueError(f"no drum for MIDI note {note}")
@@ -92,13 +134,15 @@ def drum_hit(note: int, velocity: float, rate: int, seed: int = 0) -> Tensor:
     if name in _MEASURED:
         return _MEASURED[name] * v**2 * measured_hit(name, v, rate, seed)
     seconds = {"kick": 0.5, "rim": 0.12, "snare": 0.35, "clap": 0.35, "hat": 0.12, "openhat": 0.7,
-               "crash": 2.8, "clang": 2.8, "ride": 1.4, "shaker": 0.12,
+               "crash": 2.8, "clang": 2.8, "ride": 1.4, "shaker": 0.12, "hardkick": 0.8, "impact": 2.6,
                **{drum: length for drum, (_, length) in _SKINS.items()}}.get(name, 0.6)
     time = torch.arange(round(seconds * rate)) / rate
     noise = white_noise(1, len(time), torch.Generator().manual_seed(seed))[0]
     top = 0.48 * rate
     chance = torch.Generator().manual_seed(seed + 7919)
-    if name in _SKINS:
+    if name in ("hardkick", "impact") or (dance and name in _DANCE):
+        audio = _dance_hit(name, time, noise, v, rate)
+    elif name in _SKINS:
         audio = _skin(time, noise, name, v, rate, chance)
     elif name in ("crash", "clang"):
         audio = _plate(time, noise, v, rate, chance, tonal=name == "clang")

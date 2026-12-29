@@ -394,3 +394,22 @@ def test_a_computed_singer_plays_any_note() -> None:
         assert abs(partial - round(partial)) < 0.03
         left, right = singer.ensemble(notes, 1, 5, Style(vibrato=20, body=1.0, breath=5.0))
         assert float(left.abs().max()) > 5 * float(right.abs().max())
+
+
+def test_quick_soft_notes_rise_like_loud_ones_and_then_sound_as_learned(model) -> None:
+    performer = Performer(model)
+    frames = performer.held + performer.release + 1
+    count = performer.synth.n_harmonics
+    for velocity, seconds in ((50, 0.4), (115, 0.05)):  # a soft note that swells in slowly
+        rise = (torch.arange(frames) / (seconds * performer.rate)).clamp_max(1)[:, None]
+        performer._learned[60, velocity] = 0.1 * rise.expand(frames, count + performer.synth.n_noise_bands)
+
+    def level(quick: float, velocity: int = 50):
+        power = performer.parameters([one(60, velocity, 1.5)], Style(quick=quick)).harmonics[0].square().sum(1)
+        return power / power[performer.rate]
+
+    at = round(0.06 * performer.rate)
+    assert level(0.0)[at] < 0.05 and level(1.0)[at] > 0.5
+    assert level(0.0)[at] < level(0.5)[at] < level(1.0)[at]
+    assert torch.allclose(level(1.0)[performer.rate :][:50], level(0.0)[performer.rate :][:50], atol=1e-3)
+    assert torch.allclose(level(1.0, 115), level(0.0, 115), atol=1e-4)

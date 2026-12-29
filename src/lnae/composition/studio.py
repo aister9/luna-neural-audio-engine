@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Iterator
 from dataclasses import replace
@@ -17,18 +18,20 @@ from lnae.audio.export import find_ffmpeg
 from lnae.audio.wav import write_wav
 from lnae.composition import game
 from lnae.composition.balance import buried, section_powers
-from lnae.composition.score import FORMAT, KIT, TIMPANI, TIMPANI_RANGE, Part, Score, ScoreError, parse_score, pitch_name, review, score_notes
+from lnae.composition.score import AUTOMATIC, DANCE_KIT, FORMAT, KICKS, KIT, KITS, TIMPANI, TIMPANI_RANGE, Part, Score, ScoreError, parse_score, pitch_name, review, score_notes
 from lnae.dsp import DRUMS, Channel, Mixer, master
 from lnae.datasets.provenance import Provenance
+from lnae.dsp.effects import Curve, Effects, apply_effects, compressor_gain, ducking, gate
 from lnae.dsp.measured import source as measured_source
 from lnae.dsp.mixing import limit, lufs, master_gain, resample
 from lnae.performance.midi import MidiNote
+from lnae.dsp.synths import PATCHES
 from lnae.models.vocal_tract import PROVENANCE as THROATS
 from lnae.models.vocal_tract import VocalTract, throats
-from lnae.performance.performer import DrumKit, Performer, Singer, Style, Timpani
+from lnae.performance.performer import DrumKit, Performer, Singer, Style, StruckPlayer, SynthPlayer, Timpani
 from lnae.training.trainer import load_instrument
 
-DEFAULT_REVERB = {KIT: 0.12, TIMPANI: 0.35}  # other instruments: `reverb` in instruments.yaml, else 0.2
+DEFAULT_REVERB = {KIT: 0.12, DANCE_KIT: 0.04, TIMPANI: 0.35}  # other instruments: `reverb` in instruments.yaml, else 0.2
 SAMPLE_RATE = 44100  # of songs and drums; instruments may run at a lower rate and lack the top
 
 
@@ -40,9 +43,9 @@ class Studio:
         extra = root / "research" / "instruments.yaml"  # may be deleted; nothing else depends on it
         research = yaml.safe_load(extra.read_text(encoding="utf-8")) if extra.is_file() else {}
         self.entries: dict[str, dict] = {**research, **self.listed}
-        self._loaded: dict[str, list[Performer]] = {}
+        self._loaded: dict[str, list[Performer | StruckPlayer]] = {}
 
-    def instrument(self, name: str) -> list[Performer]:
+    def instrument(self, name: str) -> list[Performer | StruckPlayer]:
         """The performers of an instrument: one, or several people when `checkpoint` is a list, as in a choir."""
         if name not in self._loaded:
             entry = self.entries[name]
@@ -50,6 +53,9 @@ class Studio:
                 self._loaded[name] = self._choir(entry)
                 return self._loaded[name]
             paths = entry["checkpoint"]
+            if entry.get("struck"):
+                self._loaded[name] = [StruckPlayer(self.root / paths, SAMPLE_RATE, entry.get("damping", 0.0), entry.get("undamped", 128))]
+                return self._loaded[name]
             self._loaded[name] = [
                 self._performer(self.root / path, dynamics=entry.get("dynamics", 0.0),
                           decays=entry.get("decays", False), extra=tuple(entry.get("extra", ())),
@@ -76,6 +82,11 @@ class Studio:
 
     def _range(self, name: str) -> tuple[float, float]:
         """The pitches that every performer of the instrument has learned."""
+        if synth := self.entries[name].get("synth"):
+            return PATCHES[synth].low, PATCHES[synth].high
+        if self.entries[name].get("struck"):
+            model = self.instrument(name)[0].model
+            return model.low, model.high
         ranges = [p.model.config.pitch_range for p in self.instrument(name)]
         return max(low for low, _ in ranges), min(high for _, high in ranges)
 
@@ -106,8 +117,9 @@ class Studio:
             drift_cents=2 * humanize * entry.get("drift_cents", 0.0),
             drift_db=2 * humanize * entry.get("drift_db", 0.0), vary=2 * humanize,
             swell=entry.get("swell", 0.0), bow=entry.get("bow", 0.0), glide=entry.get("glide", 0.05),
+            quick=entry.get("quick", 0.0) if part.quick is None else part.quick,
             breath=entry.get("breath", 0.0), body=entry.get("body", 0.0),
-            **{key: 2 * humanize * entry.get(key, 0.0) for key in ("jitter", "alive", "scoop", "stroke")})
+            **{key: 2 * humanize * entry.get(key, 0.0) for key in ("jitter", "alive", "scoop", "stroke", "motion")})
 
     def guide(self) -> str:
         """The score format and the available instruments."""
@@ -116,6 +128,8 @@ class Studio:
             low, high = self._range(name)
             lines.append(f"  {name}: {pitch_name(int(low))} to {pitch_name(int(high))}. {entry['about']}")
         lines.append(f"  {KIT}: {', '.join(DRUMS)}. Synthesised kit; every hit rings out by itself. bassdrum and the taikos are large orchestral drums, clang is a struck iron plate for rare, menacing accents; kick and toms suit bands. bassdrum, crash, gong, anvil and orchsnare are modelled on an orchestra.")
+        lines.append(f"  {DANCE_KIT}: the same names, but tight, dry and bright, for electronic music and pop. hardkick is long and "
+                     "distorted (artcore, hardcore); impact is a boom with a cloud for the first beat of a drop.")
         lines.append(f"  {TIMPANI}: {pitch_name(TIMPANI_RANGE[0])} to {pitch_name(TIMPANI_RANGE[1])}. Kettledrums; every stroke rings. "
                      "`tremolo: 14` makes rolls. Root and fifth of the harmony, strong beats, climbs.")
         lines.append("There are no other instruments yet. The song is stereo at 44.1 kHz.")
@@ -133,23 +147,23 @@ class Studio:
     def _review(self, text: str) -> tuple[Score, str]:
         score = parse_score(text)
         allowed = self.entries if score.purpose == "research" else self.listed
-        unknown = {p.instrument for p in score.parts.values()} - {*allowed, KIT, TIMPANI}
+        unknown = {p.instrument for p in score.parts.values()} - {*allowed, *KITS, TIMPANI}
         if locked := sorted(unknown & set(self.entries)):
             raise ScoreError(f"{locked} are for research only, not for music that is sold; to use them anyway "
-                             f"write `purpose: research`. Other instruments: {', '.join(self.listed)}, {KIT}, {TIMPANI}")
+                             f"write `purpose: research`. Other instruments: {', '.join([*self.listed, *KITS, TIMPANI])}")
         if unknown:
-            raise ScoreError(f"unknown instruments {sorted(unknown)}; available: {sorted([*allowed, KIT, TIMPANI])}")
+            raise ScoreError(f"unknown instruments {sorted(unknown)}; available: {sorted([*allowed, *KITS, TIMPANI])}")
         missing = [name for name in dict.fromkeys(p.instrument for p in score.parts.values()) if not self._has_weights(name)]
         if missing:
             raise ScoreError(f"no weights for {missing}. LNAE does not distribute the research instruments; "
                              "research/weights/README.md says how to train them")
         if score.purpose == "commercial" and not self.credits(score)[1]:
-            free = [n for n in self.listed if all(p.provenance and p.provenance.commercial_use
+            free = [n for n in self.listed if "synth" in self.listed[n] or all(p.provenance and p.provenance.commercial_use
                                                   for p in self.instrument(n))]
             raise ScoreError(f"purpose is commercial, but {self.credits(score)[0].splitlines()[-2]}. "
-                             f"Cleared instruments: {', '.join(free)}, {KIT}, {TIMPANI}")
+                             f"Cleared instruments: {', '.join([*free, *KITS, TIMPANI])}")
         ranges = {p.instrument: TIMPANI_RANGE if p.instrument == TIMPANI else self._range(p.instrument)
-                  for p in score.parts.values() if p.instrument != KIT}
+                  for p in score.parts.values() if p.instrument not in KITS}
         warnings, facts = review(score, ranges)
         lines = [f"- {fact}" for fact in facts]
         lines += ["Warnings (check each; some may be intended):", *(f"- {w}" for w in warnings)] if warnings else []
@@ -162,16 +176,25 @@ class Studio:
                   origin: float = 0.0) -> Iterator[tuple[str, Channel]]:
         """The parts one after another, played, so that only one is in memory. With `span` only those beats; `origin` is the second of the song at sample 0."""
         strums = {name: entry.get("strum", 0.0) for name, entry in self.entries.items()}
-        for seed, (name, notes) in enumerate(score_notes(score, strums=strums, span=span).items()):
+        everyone = score_notes(score, strums=strums, span=span)
+        for seed, (name, notes) in enumerate(everyone.items()):
             if not notes:
                 continue
             notes = [replace(n, start=max(0.0, n.start - origin)) for n in notes]
             part = score.parts[name]
             entry = self.entries.get(part.instrument, {})
-            if part.instrument == KIT:
-                audio = DrumKit(SAMPLE_RATE).perform(notes, first_seed=seed * 100_000)
+            if part.instrument in KITS:
+                audio = DrumKit(SAMPLE_RATE, part.instrument == DANCE_KIT).perform(notes, first_seed=seed * 100_000)
             elif part.instrument == TIMPANI:
                 audio = Timpani(SAMPLE_RATE).perform(notes, first_seed=seed * 100_000)
+            elif "synth" in entry:
+                if PATCHES[entry["synth"]].wave in ("rise", "fall", "swell", "texture"):  # these fill their written length
+                    notes = [replace(n, duration=n.duration / part.length) for n in notes]
+                audio = SynthPlayer(entry["synth"], SAMPLE_RATE).perform(
+                    notes, seed * 100_000, entry.get("legato", False) if part.legato is None else part.legato,
+                    entry.get("vibrato", 0.0) if part.vibrato is None else part.vibrato, entry.get("glide", 0.05))
+            elif entry.get("struck"):
+                audio = self.instrument(part.instrument)[0].perform(notes, seed * 100_000, part.mute)
             else:
                 if entry.get("rings"):  # short strokes sound to their natural end, whatever the written length
                     notes = [replace(n, duration=entry["rings"]) for n in notes]
@@ -184,7 +207,46 @@ class Studio:
             if reverb is None:
                 reverb = entry.get("reverb", DEFAULT_REVERB.get(part.instrument, 0.2))
             audio *= part.volume * entry.get("level", 1.0)
-            yield name, Channel(audio, part.pan, reverb, entry.get("low_cut", 0.0))
+            kicks = [n.start - origin for n in everyone.get(part.duck, []) if n.pitch in KICKS]
+            audio = apply_effects(audio, self._effects(score, name, kicks, origin), SAMPLE_RATE)
+            yield name, Channel(audio, part.pan, reverb, entry.get("low_cut", 0.0) if part.low_cut is None else part.low_cut)
+
+    def _effects(self, score: Score, name: str, kicks: list[float], origin: float) -> Effects:
+        """The effects of a part, with everything that is written in beats turned into seconds."""
+        part = score.parts[name]
+        entry = self.entries.get(part.instrument, {})
+        effects = Effects(max(part.drive, entry.get("drive", 0.0)), part.amp or entry.get("amp", False), part.eq, 0.0, part.high_cut, part.comp, part.chorus, width=part.width)
+        starts = sorted(n.beat for n in score.notes if n.part == name)
+        off = {"volume": 1.0, "cutoff": math.log2(40000), "lowcut": math.log2(5)}
+        for what in AUTOMATIC:
+            curve: Curve = []
+            ended = None  # beat at which the last written move stopped; its value stays until the part plays again
+            for points in [points for kind, points in score.auto.get(name, []) if kind == what]:
+                begin = points[0][0]
+                back = next((b for b in starts if ended is not None and ended <= b < begin), None)
+                if back is not None:
+                    curve += [(score.time(back) - origin - 0.004, curve[-1][1]), (score.time(back) - origin, off[what])]
+                if not curve or back is not None:
+                    curve.append((score.time(begin) - origin - 0.004, off[what]))
+                for i, (beat, value) in enumerate(points):  # a last value belongs to the end of the section, not to the next one
+                    late = 0.005 if i == len(points) - 1 else 0.0
+                    curve.append((score.time(beat) - origin - late, value if what == "volume" else math.log2(value)))
+                ended = points[-1][0]
+            back = next((b for b in starts if ended is not None and b >= ended), None)
+            if back is not None:
+                curve += [(score.time(back) - origin - 0.004, curve[-1][1]), (score.time(back) - origin, off[what])]
+            if curve and what == "volume":
+                effects.volume.append(curve)
+            elif curve:
+                effects.filter.append(("low" if what == "cutoff" else "high", curve))
+        if part.gate:
+            effects.volume.append(gate(part.gate, [score.time(score.swung(Fraction(i, 4))) - origin for i in range(int(score.beats * 4) + 1)]))
+        if part.delay:
+            beats, level, again = part.delay
+            effects.delay = beats * 60 / score.tempo, level, again
+        if kicks:
+            effects.duck.append(ducking(kicks, part.duck_db, part.duck_time))
+        return effects
 
     def _layers(self, score: Score, span: tuple[Fraction, Fraction] | None, origin: float) -> dict[str, Tensor]:
         """[2, T] for each layer of the score, reverb included. The room adds up, so the layers do too."""
@@ -212,7 +274,9 @@ class Studio:
         sources: dict[tuple[str, str], list[str]] = {}
         blocked = []
         for name in dict.fromkeys(p.instrument for p in score.parts.values()):
-            if name in (KIT, TIMPANI):
+            if "synth" in self.entries.get(name, {}):  # computed, so nobody has to be named
+                continue
+            if name in (*KITS, TIMPANI):
                 sources[measured_source(), "CC0"] = ["drums"]
                 continue
             for performer in self.instrument(name):
@@ -241,9 +305,16 @@ class Studio:
         mixer = Mixer(rate, score.room, round(score.seconds * rate))
         powers = {}
         for name, channel in self._channels(score):
-            powers[name] = section_powers(channel.audio, places, rate)
+            starts = [score.time(n.beat) * rate for n in score.notes if n.part == name]
+            heard = section_powers(channel.audio, places, rate)
+            # A section with only the tail of a part, such as its echoes, says nothing about the balance.
+            plays = {place for place, begin, end in places if any(begin - 1 <= s < end - 1 for s in starts)}
+            powers[name] = {place: power if place in plays else torch.zeros_like(power) for place, power in heard.items()}
             mixer.add(channel)
-        audio, _, cut = master(mixer.result(), rate, overwrite=True)
+        audio = mixer.result()
+        if score.glue:
+            audio *= compressor_gain(audio, 0.5 * score.glue, rate)
+        audio, _, cut = master(audio, rate, score.loudness, overwrite=True)
         base = self._new(score.title, text)
         wav = base.with_name(base.name + ".wav")
         write_wav(wav, audio, rate)
@@ -254,7 +325,7 @@ class Studio:
         covered = buried(powers, {n: p.volume for n, p in score.parts.items()})
         if covered:
             lines += ["Balance (measured, not heard; background parts may stay buried):", *(f"- {c}" for c in covered)]
-        if cut > 6:
+        if cut > 6 + max(0, score.loudness + 14):
             lines.append(f"The limiter cut the highest peak by {cut:.0f} dB; one part or hit is much louder "
                          "than the rest.")
         return "\n".join(lines)
@@ -277,7 +348,10 @@ class Studio:
             layers = self._layers(score, None, 0.0)
         quiet = [name for name, audio in layers.items() if not audio.any()]
         layers = {name: audio for name, audio in layers.items() if name not in quiet}
-        gain = master_gain(sum(layers.values()), rate, loudness)
+        whole = sum(layers.values())
+        glue = compressor_gain(whole, 0.5 * score.glue, rate) if score.glue else 1.0
+        gain = glue * master_gain(whole * glue, rate, loudness)
+        del whole
         done = {name: audio * gain for name, audio in layers.items()}
         if loop:
             done = {name: game.seal(audio, *loop, rate) for name, audio in done.items()}

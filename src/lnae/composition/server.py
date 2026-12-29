@@ -38,7 +38,7 @@ TOOLS = [
      "ranges. Read it before writing a score.",
      "inputSchema": {"type": "object", "additionalProperties": False}},
     {"name": "style_guide", "description": "How to write common kinds of game music: boss, battle, town, dungeon, "
-     "stingers, loops and layers. Read it before writing music for a game.",
+     "stingers, loops and layers; also artcore, vocal synth rock and pop, and how to mix. Read it before writing any of these.",
      "inputSchema": {"type": "object", "additionalProperties": False}},
     {"name": "check_score", "description": "Check a score without playing it: errors with their place, "
      "range, clashes, repetition and length.", "inputSchema": SCORE_INPUT},

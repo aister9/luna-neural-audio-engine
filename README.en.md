@@ -7,8 +7,10 @@ scene to an LLM, and get instrumental music that can go straight into a game, ma
 
 - **Lightweight.** One instrument is about 2 MB, and a song of 70-odd seconds needs at most about 750 MB of RAM on the
   CPU alone. No recordings are played back; every note is synthesised anew. [Measurements](#how-light-is-it)
-- **22 instruments** plus drums and timpani: strings, woodwinds, brass, accordion, and choirs that sing vowels. All
-  together they take 33 MB, and the recordings they learned from allow commercial use.
+- **33 instruments** plus drums and timpani: piano, guitars, basses, harp, mallets, strings, woodwinds, brass, accordion, and choirs that sing vowels. All
+  together they take 32 MB, and the recordings they learned from allow commercial use.
+- **14 synthesizers**, **5 noises** (radio static, old record, sparks, electric shock, glitch), a dance drum kit and mixing effects: EQ, compressor, drive, delay, side chain and automation. The
+  synthesizers are computed, without recordings or networks, so they need no credit.
 - **Free.** The code is under the MIT license, and the instruments only ask for credit. [Details](#license)
 - **Game-ready output.** Seamless loops, one file per layer, bar positions (`cues.json`), and credits (`CREDITS.txt`).
 - **An LLM composes.** Connect an LLM app you already subscribe to [over MCP](#install-with-an-agent-and-connect-mcp). No paid API is needed.
@@ -179,7 +181,7 @@ Parts are made one at a time, added to the sum and discarded. Notes are synthesi
 | 78 s, 1,425 notes | CPU | 680 MB | – |
 | 72 s, with a choir of 12 | CPU | 750 MB | – |
 | 78 s, 1,425 notes | GPU | 1,174 MB | 152 MB |
-| 72 s, with a choir of 12 | GPU | 1,263 MB | 435 MB |
+| 72 s, with a choir of 12 | GPU | 1,263 MB | 432 MB |
 
 - About 490 MB of this RAM is used just by loading PyTorch (the CUDA build). Using the GPU adds the CUDA libraries.
 - The GPU value of the song with the choir was measured on 2026-12-28 with the previous choir, which used weights.

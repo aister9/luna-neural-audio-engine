@@ -23,7 +23,7 @@ The network never sees audio rate: one second of sound needs 251 evaluations, no
 
 | Module | Responsibility |
 |---|---|
-| `lnae.dsp` | Oscillators, ADSR, interpolation, noise, `synthesize`, drums, mixing. No learned parts. |
+| `lnae.dsp` | Oscillators, ADSR, interpolation, noise, `synthesize`, drums, synthesisers, effects, mixing. No learned parts. |
 | `lnae.models` | Control networks, parameter matching, `HarmonicNoiseInstrument`. |
 | `lnae.datasets` | Test signals, synthetic instrument, splits, license provenance. |
 | `lnae.training` | Losses, metrics, trainer, speed probes. |
@@ -88,6 +88,15 @@ resampling, loudness and WAV writing work in stretches. An export still holds on
   reverb and room time. Drums have fixed places in the stereo image.
 - **Master.** One gain for the whole song brings its loudest 3 s to -14 dB RMS, then a limiter turns
   down only peaks above -1 dB. Balance between notes, parts and sections stays as written.
+- **Struck and plucked instruments** (`lnae.dsp.struck`). Every recorded note is a table of partials with their own frequency, decay and
+  phase per side, plus noise per half octave. The nearest note is retuned and its colour moved between the recorded strengths. A partial is a
+  power of one complex number, so a block of 512 samples is one matrix product. Short strokes and plucks of string sections (`spiccato44`, `pizzicato44`) are played this way too: several
+  players are several lines per harmonic, which one oscillator per harmonic cannot be (E17).
+- **Synthesisers** (`lnae.dsp.synths`). A table of one period is drawn for every control frame with the filter already
+  applied to its harmonics, so sweeps are cheap and nothing folds back. Settings are `PATCHES`; `synth:` in `instruments.yaml` names one.
+- **Effects** (`lnae.dsp.effects`) work on one part before it is added to the sum: drive (at four times the rate), equaliser,
+  compressor, chorus, moving cut-offs, volume, width, echo, side chain. The side chain reads the kicks from the score, not
+  from audio, so no second part has to be in memory. `glue` and `loudness` are one gain curve for the whole song, so layers still add up.
 - **Drums.** `lnae.dsp.drums` synthesises 16 drums from tuned decays and shaped noise. They are
   neither learned nor recorded. `bassdrum` and three taikos have the modes of a round membrane, excited
   differently by every hit, and the crash excites other modes each time; the kick and toms repeat exactly. `DrumKit` maps General MIDI notes to them.

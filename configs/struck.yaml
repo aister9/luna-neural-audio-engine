@@ -1,0 +1,66 @@
+# Struck and plucked instruments measured by scripts/model_struck.py from VSCO 2 CE and the sources named here (all CC0 1.0).
+# files: MIDI velocity given to each strength. octave: what the publisher's octave numbers lack.
+# strings: the pitches taken from each string. even: levels say nothing about strength, so neighbours are made alike.
+piano:
+  folder: data/vsco2/audio/Keys/Upright Piano
+  files: {40: Player_dyn1_*.wav, 78: Player_dyn2_*.wav, 115: Player_dyn3_*.wav}
+  first: 21
+  step: 2
+  last: 108
+harp: {folder: data/vsco2/audio/Strings/Harp, files: {85: KSHarp_*.wav}, octave: 1, skip: [KSHarp_G1_mp.wav]}
+marimba: {folder: data/vsco2/audio/Percussion/Marimba, files: {100: Marimba_*.wav}, octave: 2, partials: 60, bars: true}
+xylophone: {folder: data/vsco2/audio/Percussion/Xylo, files: {110: Xylo_*.wav}, octave: 2, partials: 60, bars: true}
+glockenspiel: {folder: data/vsco2/audio/Percussion/Glock, files: {85: glock_*.wav}, octave: 2, partials: 60, bars: true}
+vibraphone:
+  folder: data/vcsl/audio/Vibraphone
+  files: {40: Soft Mallets/*_v1_*.wav, 80: Soft Mallets/*_v2_*.wav, 115: Hard Mallets/*_v3_*.wav}
+  octave: 2
+  partials: 60
+  bars: true
+  even: true
+  source: "Versilian Community Sample Library, Versilian Studios / Sam Gossner"
+steelguitar:
+  folder: data/meta_steel/audio
+  files: {45: "*_Vel01_*.wav", 80: "*_Vel02_*.wav", 115: "*_Vel03_*.wav"}
+  octave: 1
+  strings: {StringLowE: [40, 44], StringA: [45, 49], StringD: [50, 54], StringG: [55, 58], StringB: [59, 63], StringHighE: [64, 84]}
+  even: true
+  source: "Meta Open Sound, Meta Steel Guitar 1.0.1"
+cleanguitar:
+  folder: data/fsbs/samples
+  files: {60: "*_soft_*.wav", 105: "*_s[1-6]_0*.wav"}
+  octave: 1
+  partials: 100
+  even: true
+  source: "FreePats, Electric Guitar FSBS (direct) 2022-09-11"
+fingerbass: &bass
+  folder: data/meta_bass/audio
+  files: {100: "*_Finger_*.wav"}
+  octave: 1
+  strings: {StringE: [28, 32], StringA: [33, 37], StringD: [38, 42], StringG: [43, 55]}
+  even: true
+  source: "Meta Open Sound, Meta Electric Bass 1.0.0"
+pickbass: {<<: *bass, files: {100: "*_Pick_*.wav"}}
+# Short strokes of whole sections. fine: closer time steps, because they rise slowly. near: strokes of pitches this close take turns.
+spiccato44:
+  folder: data/vsco2/audio/Strings
+  fine: true
+  near: 3
+  octave: 2
+  partials: 300
+  sections:
+    - {folder: data/vsco2/audio/Strings/Solo Contrabass/Spic, pitches: [24, 35], files: {60: "*_v1_*.wav", 115: "*_v3_*.wav"}}
+    - {folder: data/vsco2/audio/Strings/Cello Section/spic, pitches: [36, 54], files: {60: "*_v1_*.wav", 115: "*_v2_*.wav"}}
+    - {folder: data/vsco2/audio/Strings/Viola Section/spic, pitches: [55, 63], files: {60: "*_v1_*.wav", 115: "*_v2_*.wav"}}
+    - {folder: data/vsco2/audio/Strings/Violin Section/Spic, pitches: [64, 96], files: {60: "*_v1_*.wav", 115: "*_v2_*.wav"}}
+pizzicato44:
+  folder: data/vsco2/audio/Strings
+  fine: true
+  near: 3
+  octave: 2
+  partials: 300
+  sections:
+    - {folder: data/vsco2/audio/Strings/Solo Contrabass/Pizz, pitches: [24, 35], files: {60: "*_v1_*.wav", 115: "*_v3_*.wav"}}
+    - {folder: data/vsco2/audio/Strings/Cello Section/pizzT, pitches: [36, 54], files: {60: "*_v1_*.wav", 115: "*_v2_*.wav"}}
+    - {folder: data/vsco2/audio/Strings/Viola Section/pizz, pitches: [55, 63], files: {60: "*_v1_*.wav", 115: "*_v2_*.wav"}}
+    - {folder: data/vsco2/audio/Strings/Violin Section/Pizz, pitches: [64, 96], files: {60: "*_v1_*.wav", 115: "*_v2_*.wav"}}

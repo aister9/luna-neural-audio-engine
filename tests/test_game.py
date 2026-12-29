@@ -213,7 +213,7 @@ def test_listed_weights_exist_and_are_in_the_right_list(folder: str) -> None:
     used = set()
     for name, entry in listed.items():
         paths = entry.get("checkpoint", [])
-        assert paths or "voice" in entry, name
+        assert paths or "voice" in entry or "synth" in entry, name
         for path in [paths] if isinstance(paths, str) else paths:
             if folder and not (root / path).is_file():
                 continue  # not distributed

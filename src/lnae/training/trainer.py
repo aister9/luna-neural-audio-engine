@@ -79,6 +79,8 @@ def load_instrument(path: str | Path, device: str = "cpu") -> tuple[HarmonicNois
     model.load_state_dict(state["model"])
     if "noise_repair" in state:
         model.noise_repair = state["noise_repair"].float()
+    if state.get("motion"):  # used on the CPU, where chance is drawn
+        model.motion = {key: value.cpu() for key, value in state["motion"].items()}
     return model.to(device).eval(), state
 
 

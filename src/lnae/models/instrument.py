@@ -65,6 +65,7 @@ class HarmonicNoiseInstrument(NeuralInstrument):
         )
         # Set after training by `lnae.training.repair`: gain [pitch, noise band] in dB.
         self.register_buffer("noise_repair", None, persistent=False)
+        self.motion: dict[str, Tensor] | None = None  # from `lnae.training.motion`, for `Performer`
 
     def predict(self, notes: NoteSegment) -> SynthParams:
         """Synthesis parameters. Pitch is known, so f0 is given rather than predicted."""

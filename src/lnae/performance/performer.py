@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 import torch
 from torch import Tensor
@@ -14,8 +15,12 @@ from lnae.dsp.mixing import pan
 from lnae.dsp.oscillator import wrapped_cumsum
 from lnae.models.instrument import HarmonicNoiseInstrument
 from lnae.models.vocal_tract import VocalTract
+from lnae.datasets.provenance import Provenance
 from lnae.dsp.measured import timpani_hit
+from lnae.dsp.struck import load_struck, struck_note
+from lnae.dsp.synths import synth_tone
 from lnae.performance.midi import MidiNote
+from lnae.training.motion import wander
 
 # Control frames synthesised at once. All harmonics of a block are held together, so this sets the peak memory of a note.
 # A GPU mostly waits for its next command when blocks are short. 4 s keep songs below 500 MB; 8 s are no faster.
@@ -59,9 +64,11 @@ class Style:
     breath: float = 0.0  # seconds a singer lasts; in a choir everyone then breathes at another moment
     jitter: float = 0.0  # cents, standard deviation of the fast unsteadiness (4 to 20 Hz) of breath and bow
     alive: float = 0.0  # dB by which every partial wanders on its own
+    motion: float = 0.0  # 1: partials wander, and follow the vibrato, as measured in the recordings; replaces alive and body
     body: float = 0.0  # dB per cent: how sharp the resonances are through which vibrato moves the partials
     scoop: float = 0.0  # cents by which the pitch typically misses when a phrase starts
     stroke: float = 0.0  # dB by which every partial differs from one note to the next, as between two real strokes
+    quick: float = 0.0  # 1: soft notes start as fast as loud ones; recordings of single soft notes swell in slowly
     size: float = 1.0  # moves the resonances: 0.95 sounds like a slightly larger body or throat
 
 
@@ -114,6 +121,7 @@ class Performer:
     """
 
     REMEMBERED = 48  # notes; each takes 0.6 to 0.8 MB on the device
+    HARD = 115.0  # velocity of the loudest recordings
     SKIP = 0.12  # seconds of attack that a slurred note leaves out
     EDGE = 300.0  # Hz below Nyquist in which harmonics fade; a bend would switch them on and off
 
@@ -134,6 +142,7 @@ class Performer:
         self.held = round(held * self.rate)
         self.release = round(model.config.max_release * self.rate)
         self._learned: dict[tuple[float, float], Tensor] = {}
+        self._rises: dict[tuple[float, float], int] = {}
 
     def _learned_note(self, pitch: float, velocity: float) -> Tensor:
         """Levels [F, K + M] of harmonics and noise of the note as trained, envelope included."""
@@ -153,6 +162,23 @@ class Performer:
                 del self._learned[next(iter(self._learned))]
             self._learned[key] = torch.cat([params.harmonics[0], params.noise[0]], 1) * params.envelope[0, :, None]
         return self._learned[key]
+
+    def _rise(self, pitch: float, velocity: float) -> int:
+        """Frames until the learned note comes within 3 dB of its level between 0.5 and 1 s."""
+        key = pitch, velocity
+        if key not in self._rises:
+            power = self._learned_note(pitch, velocity)[:, : self.synth.n_harmonics].square().sum(1)
+            steady = power[self.rate // 2 : self.rate].mean()
+            self._rises[key] = int((power[: self.rate] >= steady / 2).int().argmax())
+        return self._rises[key]
+
+    def _hurry(self, note: MidiNote, time: Tensor, quick: float) -> Tensor:
+        """Frames by which a note runs ahead of the learned one, so that it rises like the loudest."""
+        if not quick or note.velocity >= self.HARD:
+            return torch.zeros_like(time)
+        fast = self._rise(note.pitch, self.HARD)
+        late = quick * max(0, self._rise(note.pitch, note.velocity) - fast)
+        return (late * (1 - torch.exp(-time / max(fast / 3, 0.01 * self.rate)))).round().long()
 
     def _body(self, note: MidiNote, index: Tensor) -> Tensor:
         """Levels of a held note at frame numbers `index`, which may lie beyond the trained length."""
@@ -193,7 +219,8 @@ class Performer:
         for i, (note, start) in enumerate(zip(notes, starts)):
             end = starts[i + 1] if i + 1 < len(notes) else off
             different = torch.randn(3, generator=chance).to(self.device) * style.vary
-            index = (time - start).clamp_min(0) + (round(self.SKIP * self.rate) if i else 0)
+            index = (time - start).clamp_min(0)
+            index = index + self._hurry(note, index, style.quick) + (round(self.SKIP * self.rate) if i else 0)
             tone = self._body(note, index) * self._tilt(0.5 * different[:1], 0.7 * different[1:2])
             if style.stroke:
                 other = style.stroke * torch.randn(tone.shape[1] + 1, generator=chance).to(self.device)
@@ -236,15 +263,17 @@ class Performer:
 
         cents, shake = lengthen(cents), lengthen(shake)
         written = cents
+        measured = getattr(self.model, "motion", None) if style.motion else None
         if style.vibrato:
             speed = 5.3 * style.speed + 0.35 * _wander(frames, self.rate, chance).to(self.device)
             shake = shake * (1 + 0.3 * _wander(frames, self.rate, chance).to(self.device)).clamp(0.2, 1.8)
             swing = torch.sin(2 * math.pi * wrapped_cumsum(speed / self.rate))
             cents = cents + shake * swing
-            levels = levels * self._tilt(0.03 * shake * swing, 0.01 * shake * swing)
+            if not measured:  # else the resonances do it, for each partial differently
+                levels = levels * self._tilt(0.03 * shake * swing, 0.01 * shake * swing)
         if style.drift_cents:
             cents = cents + style.drift_cents * _wander(frames, self.rate, chance).to(self.device)
-        if style.drift_db:
+        if style.drift_db and not measured:  # the measured motion holds the slow changes too
             change = style.drift_db * _wander(frames, self.rate, chance).to(self.device)
             levels = levels * self._tilt(change, 0.25 * change)
         if style.jitter:
@@ -252,7 +281,13 @@ class Performer:
         if style.scoop:  # mostly from below
             miss = style.scoop * (0.9 * float(torch.randn(1, generator=chance).clamp(-2, 2)) - 0.7)
             cents = cents + miss * torch.exp(-torch.arange(frames, device=self.device) / (0.06 * self.rate))
-        if style.alive or style.body:
+        if measured:
+            count = self.synth.n_harmonics
+            own = style.motion * wander(measured, frames, count, self.rate, chance).to(self.device)
+            body = float(measured["body"]) or style.body
+            own = own + style.motion * body * self._resonate(written, cents)
+            levels = torch.cat([levels[:, :count] * 10 ** (own / 20), levels[:, count:]], 1)
+        elif style.alive or style.body:
             count = self.synth.n_harmonics
             own = levels.new_zeros(frames, count)
             if style.alive:
@@ -424,8 +459,8 @@ class DrumKit:
               DRUMS["crash"]: -0.5, DRUMS["hightom"]: 0.3, DRUMS["midtom"]: -0.1, DRUMS["lowtom"]: -0.45,
               DRUMS["rim"]: 0.15, DRUMS["taiko"]: -0.2, DRUMS["midtaiko"]: 0.2, DRUMS["hightaiko"]: 0.4}
 
-    def __init__(self, sample_rate: int) -> None:
-        self.sample_rate = sample_rate
+    def __init__(self, sample_rate: int, dance: bool = False) -> None:
+        self.sample_rate, self.dance = sample_rate, dance
 
     def perform(self, notes: list[MidiNote], first_seed: int = 0) -> Tensor:
         """Mix all hits into stereo [2, T] samples; unknown drums are silent."""
@@ -435,7 +470,7 @@ class DrumKit:
             drum = self.NEAREST.get(note.pitch, note.pitch)
             if drum not in DRUMS.values():
                 continue
-            audio = drum_hit(drum, note.velocity, self.sample_rate, first_seed + index)
+            audio = drum_hit(drum, note.velocity, self.sample_rate, first_seed + index, self.dance)
             if drum == DRUMS["openhat"]:  # the next closed hat stops it
                 close = next((n.start for n in ordered[index + 1 :] if n.start > note.start
                               and self.NEAREST.get(n.pitch, n.pitch) == DRUMS["hat"]), None)
@@ -459,3 +494,55 @@ class Timpani:
         for i, n in enumerate(ordered):
             mix.add(round(n.start * self.sample_rate), timpani_hit(n.pitch, n.velocity, self.sample_rate, first_seed + i))
         return mix.result()[0]
+
+
+class SynthPlayer:
+    """Plays a synthesiser of `lnae.dsp.synths`. Touching single notes become one gliding sound if `legato`."""
+
+    def __init__(self, name: str, sample_rate: int) -> None:
+        self.name, self.sample_rate = name, sample_rate
+
+    def perform(self, notes: list[MidiNote], first_seed: int = 0, legato: bool = False, vibrato: float = 0.0,
+                glide: float = 0.05) -> Tensor:
+        """Mix all notes into stereo [2, T] samples."""
+        ordered = sorted(notes, key=lambda n: (n.start, n.pitch))
+        mix = _Mix(2, round((max(n.start + n.duration for n in ordered) + 1) * self.sample_rate) if ordered else 0)
+        for i, phrase in enumerate(slurs(ordered) if legato else [[n] for n in ordered]):
+            begin = phrase[0].start
+            audio = synth_tone(self.name, [(n.start - begin, float(n.pitch)) for n in phrase],
+                               phrase[-1].start + phrase[-1].duration - begin, phrase[0].velocity, self.sample_rate,
+                               first_seed + i, glide, vibrato)
+            mix.add(round(begin * self.sample_rate), audio)
+        return mix.result()
+
+
+class StruckPlayer:
+    """Plays pianos, harps and bars with `lnae.dsp.struck`.
+
+    `damping` is the time in seconds in which the damper silences middle C, longer for low notes; 0 lets every note
+    ring. Notes above `undamped` have no damper, like the top of a piano. The same key struck again ends its old sound.
+    """
+
+    def __init__(self, path: Path, sample_rate: int, damping: float = 0.0, undamped: float = 128) -> None:
+        self.model, self.sample_rate = load_struck(path), sample_rate
+        self.damping, self.undamped = damping, undamped
+        self.provenance = Provenance(**self.model.provenance)
+
+    def perform(self, notes: list[MidiNote], first_seed: int = 0, mute: float = 0.0) -> Tensor:
+        """Mix all notes into stereo [2, T] samples."""
+        ordered = sorted(notes, key=lambda n: (n.start, n.pitch))
+        mix = _Mix(2, round((max(n.start + n.duration for n in ordered) + 1) * self.sample_rate) if ordered else 0)
+        again: dict[int, float] = {}
+        ends = []
+        for n in reversed(ordered):
+            ends.append(again.get(n.pitch, math.inf) - n.start)
+            again[n.pitch] = n.start
+        for i, (n, until) in enumerate(zip(ordered, reversed(ends))):
+            damping = self.damping * 2 ** ((60 - n.pitch) / 24) if n.pitch < self.undamped else 0.0
+            held = n.duration if damping else math.inf
+            if until < held:
+                held, damping = until, damping or 0.15
+            audio = struck_note(self.model, float(n.pitch), float(n.velocity), held, self.sample_rate, first_seed + i,
+                                damping if held < math.inf else 0.0, mute)
+            mix.add(round(n.start * self.sample_rate), audio)
+        return mix.result()

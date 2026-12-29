@@ -1,0 +1,39 @@
+# The five crackling sounds alone (radio, vinyl, spark, zap, glitch), then together in a short beat. Composed by Claude.
+title: "Noise Lab"
+tempo: 120
+beats_per_bar: 4
+key: D minor
+humanize: 0.3
+room: 0.9
+loudness: -14
+purpose: commercial
+parts:
+  radio: {instrument: radio, volume: 0.9}
+  vinyl: {instrument: vinyl, volume: 1.0}
+  spark: {instrument: spark, volume: 0.9}
+  zap: {instrument: zap, volume: 0.8}
+  glitch: {instrument: glitch, volume: 0.8}
+  piano: {instrument: piano, volume: 0.8, pedal: 4}
+  bass: {instrument: reese, volume: 0.7}
+  drums: {instrument: dancedrums, volume: 0.9}
+sections:
+  alone:
+    bars: 10
+    radio: "C4:4@100~ | C4:3 r:1 | r:4 | r:4 | r:4 | r:4 | r:4 | r:4 | r:4 | r:4"
+    vinyl: "r:4 | r:4 | C4:4@100~ | C4:3 r:1 | r:4 | r:4 | r:4 | r:4 | r:4 | r:4"
+    spark: "r:4 | r:4 | r:4 | r:4 | C4:4@110~ | C4:3 r:1 | r:4 | r:4 | r:4 | r:4"
+    zap: "r:4 | r:4 | r:4 | r:4 | r:4 | r:4 | C4:2@115 C4:2@100 | G3:3@115 r:1 | r:4 | r:4"
+    glitch: "r:4 | r:4 | r:4 | r:4 | r:4 | r:4 | r:4 | r:4 | C4:4@100~ | C4:3 r:1"
+  old:
+    bars: 4
+    vinyl: "C4:4@100~ | C4:4~ | C4:4~ | C4:4"
+    piano: "[D3 A3 F4]:2@62 C5:1@74 A4:1 | [Bb2 F3 D4]:2@60 A4:1@70 F4:1 | [G2 D3 Bb3]:2@62 G4:1@72 A4:1 | [A2 E3 C#4]:4@66"
+    radio: "r:4 | r:4 | r:4 | r:2 C4:2@80"
+  machine:
+    bars: 8
+    bass: "D2:4@100 | D2:3 F2:1 | Bb1:4 | A1:4 | D2:4 | D2:3 F2:1 | Bb1:4 | A1:4"
+    drums: "kick:1@112 hat:0.5@80 kick:0.5@100 snare:1@110 hat:0.5@80 openhat:0.5@84 | kick:1@112 hat:0.5@80 kick:0.5@100 snare:1@110 hat:0.5@80 openhat:0.5@84 | kick:1@112 hat:0.5@80 kick:0.5@100 snare:1@110 hat:0.5@80 openhat:0.5@84 | kick:1@112 hat:0.5@80 kick:0.5@100 snare:1@110 snare:0.5@90 snare:0.5@104 | kick:1@112 hat:0.5@80 kick:0.5@100 snare:1@110 hat:0.5@80 openhat:0.5@84 | kick:1@112 hat:0.5@80 kick:0.5@100 snare:1@110 hat:0.5@80 openhat:0.5@84 | kick:1@112 hat:0.5@80 kick:0.5@100 snare:1@110 hat:0.5@80 openhat:0.5@84 | [kick crash]:4@116"
+    zap: "C4:2@112 r:2 | r:4 | r:4 | r:4 | G4:2@112 r:2 | r:4 | r:4 | C3:4@118"
+    spark: "r:4 | C4:0.25@110 r:0.25 C4:0.25 r:0.25 C5:0.5 r:2.5 | r:4 | r:2 C4:2@100 | r:4 | C4:0.25@110 r:0.25 C4:0.25 r:0.25 C5:0.5 r:2.5 | r:4 | r:4"
+    glitch: "r:4 | r:3 C4:1@100 | r:4 | r:3 C5:1@110 | r:4 | r:3 C4:1@100 | r:2 C5:2@115 | r:4"
+form: [alone, old, machine]

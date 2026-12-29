@@ -200,6 +200,24 @@ def lufs(audio: Tensor, rate: int) -> float:
     return float(-0.691 + 10 * torch.log10(power[kept].mean()))
 
 
+def _true_peaks(audio: Tensor, block: int) -> Tensor:
+    """The highest level in every `block` samples of [2, T], also between the samples, which players and MP3 encoders restore."""
+    length, edge, step = audio.shape[1], 512, 100 * block
+    ramp = torch.linspace(0, 1, edge // 2)
+    size = step + 2 * edge
+    window = torch.ones(size)
+    window[: edge // 2], window[-(edge // 2) :] = ramp, ramp.flip(0)
+    peaks = []
+    for start in range(0, length, step):
+        begin = start - edge
+        piece = audio[:, max(0, begin) : start + step + edge]
+        left = max(0, -begin)
+        piece = torch.nn.functional.pad(piece, (left, size - left - piece.shape[1])) * window
+        fine = 4 * torch.fft.irfft(torch.fft.rfft(piece), 4 * size)
+        peaks.append(fine[:, 4 * edge : 4 * (edge + step)].abs().amax(0).view(-1, 4 * block).amax(1))
+    return torch.cat(peaks)[: math.ceil(length / block)]
+
+
 def limit(audio: Tensor, rate: int, ceiling: float = 0.89) -> tuple[Tensor, float]:
     """Turn down only the peaks above `ceiling`, both sides alike. Also returns the largest cut in dB."""
     gain, cut = limiter_gain(audio, rate, ceiling)
@@ -215,8 +233,7 @@ def limiter_gain(audio: Tensor, rate: int, ceiling: float = 0.89) -> tuple[Tenso
     count = math.ceil(audio.shape[1] / block)
     if count == 0:
         return audio.new_ones(0), 0.0
-    peaks = torch.cat([torch.nn.functional.pad(piece.abs().amax(0), (0, -piece.shape[1] % block)).view(-1, block).amax(1)
-                       for piece in audio.split(1000 * block, 1)])
+    peaks = _true_peaks(audio, block)
     need = (ceiling / peaks.clamp_min(1e-9)).clamp_max(1)
     # Lowest gain needed nearby, then a mean over a shorter span, so no peak can slip through.
     lowest = -torch.nn.functional.max_pool1d(-need[None, None], 2 * reach + 3, 1, reach + 1)

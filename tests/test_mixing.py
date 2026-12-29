@@ -49,14 +49,14 @@ def test_low_cut_removes_only_the_bottom() -> None:
 
 
 def test_limiter_never_passes_the_ceiling_and_leaves_quiet_sound_alone() -> None:
-    quiet = 0.5 * white_noise(2, 40000, torch.Generator().manual_seed(0))
+    quiet = 0.3 * white_noise(2, 40000, torch.Generator().manual_seed(0))
     same, cut = limit(quiet, RATE)
     assert cut == 0 and torch.equal(same, quiet)
     loud = quiet.clone()
     loud[:, [0, 7, 15999, 16000, 39999]] = 3.0
     limited, cut = limit(loud, RATE)
     assert limited.abs().max() <= 0.89 + 1e-5
-    assert cut == pytest.approx(20 * math.log10(3 / 0.89), abs=0.01)
+    assert 20 * math.log10(3 / 0.89) < cut < 20 * math.log10(3 * 1.5 / 0.89)  # two neighbours at 3 peak higher in between
     assert torch.equal(limited[:, 8000:12000], loud[:, 8000:12000])  # far from any peak
     assert limit(torch.zeros(2, 0), RATE)[1] == 0
 
@@ -112,3 +112,12 @@ def test_working_in_pieces_gives_the_sound_of_working_at_once() -> None:
 def test_lufs_of_a_long_tone_matches_the_standard() -> None:
     long = (torch.sin(2 * math.pi * 997 * torch.arange(48000 * 35, dtype=torch.float64) / 48000)).float()
     assert lufs(torch.stack([long, torch.zeros_like(long)]), 48000) == pytest.approx(-3.01, abs=0.05)
+
+
+def test_limiter_also_catches_peaks_between_the_samples() -> None:
+    # At a quarter of the rate and 45 degrees every sample is 3 dB below the crest of the wave.
+    wave = 1.2 * torch.sin(math.pi / 2 * torch.arange(RATE) + math.pi / 4).expand(2, -1) * torch.hann_window(RATE)
+    assert wave.abs().max() < 0.89
+    limited, cut = limit(wave, RATE)
+    assert 2 < cut < 3
+    assert resample(limited, RATE, 8 * RATE).abs().max() < 0.9

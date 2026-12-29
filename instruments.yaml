@@ -4,9 +4,12 @@
 # level: gain that makes instruments equally loud at volume 1. decays: dies away while held.
 # drift_cents, drift_db: slow wandering, as measured on held notes of the recordings.
 # breath (s): how long a singer lasts; the members of a choir breathe at different moments.
+# motion: 1 lets every partial move as measured in the recordings (`lnae.training.motion`); alive and body are then not used.
 # swell (dB), bow (dB of noise at note starts), glide (s): how notes are shaped and joined.
+# quick: 1 lets soft notes start as fast as the loudest; single soft notes were recorded swelling in.
 # legato, vibrato (cents), strum (ms): normal way of playing; scores can change them per part.
 trumpet44:
+  motion: 1.0
   checkpoint: weights/trumpet44.pt
   level: 5.31
   legato: true
@@ -23,15 +26,16 @@ trumpet44:
   stroke: 0.8
   about: Trumpet at the full 44.1 kHz (TinySOL, CC BY 4.0). Round when soft and brassy when loud, so use velocity to shape phrases.
 violin44:
+  motion: 1.0
   checkpoint: weights/violin44.pt
-  swell: 2.0
+  swell: 1.0
   bow: 12
   glide: 0.03
   level: 3.55
   reverb: 0.3
   low_cut: 150
   legato: true
-  vibrato: 11
+  vibrato: 9
   drift_cents: 2
   drift_db: 0.35
   dynamics: 2.0
@@ -42,6 +46,7 @@ violin44:
   stroke: 1.2
   about: Violin, 44.1 kHz (TinySOL, CC BY 4.0). Bright solo lines; set players 6 to 12 for a section.
 flute44:
+  motion: 1.0
   checkpoint: weights/flute44.pt
   level: 3.31
   reverb: 0.3
@@ -58,6 +63,7 @@ flute44:
   stroke: 0.8
   about: Flute, 44.1 kHz (TinySOL, CC BY 4.0). Soft and airy melodies.
 oboe44:
+  motion: 1.0
   checkpoint: weights/oboe44.pt
   level: 1.38
   reverb: 0.28
@@ -74,6 +80,7 @@ oboe44:
   stroke: 0.8
   about: Oboe, 44.1 kHz (TinySOL, CC BY 4.0). Penetrating, lyrical melodies.
 bassoon44:
+  motion: 1.0
   checkpoint: weights/bassoon44.pt
   level: 2.24
   reverb: 0.26
@@ -90,6 +97,7 @@ bassoon44:
   stroke: 0.8
   about: Bassoon, 44.1 kHz (TinySOL, CC BY 4.0). Low woodwind lines and basses.
 horn44:
+  motion: 1.0
   checkpoint: weights/horn44.pt
   level: 2.29
   reverb: 0.35
@@ -106,6 +114,7 @@ horn44:
   stroke: 0.8
   about: French horn, 44.1 kHz (TinySOL, CC BY 4.0). Round when soft, brassy when loud; calls, chords and slow melodies. players 3 or 4 for a section.
 tuba44:
+  motion: 1.0
   checkpoint: weights/tuba44.pt
   level: 2.88
   reverb: 0.25
@@ -122,6 +131,7 @@ tuba44:
   stroke: 0.8
   about: Bass tuba, 44.1 kHz (TinySOL, CC BY 4.0). Deep brass bass.
 altosax44:
+  motion: 1.0
   checkpoint: weights/altosax44.pt
   level: 1.84
   reverb: 0.25
@@ -138,6 +148,7 @@ altosax44:
   stroke: 0.8
   about: Alto saxophone, 44.1 kHz (TinySOL, CC BY 4.0). Expressive melodies.
 cello44:
+  motion: 1.0
   checkpoint: weights/cello44.pt
   swell: 2.0
   bow: 12
@@ -157,6 +168,7 @@ cello44:
   stroke: 1.2
   about: Cello, 44.1 kHz (TinySOL, CC BY 4.0). Warm low and tenor lines; set players 6 to 10 for a section.
 contrabass44:
+  motion: 0.6
   checkpoint: weights/contrabass44.pt
   swell: 2.0
   bow: 12
@@ -176,6 +188,7 @@ contrabass44:
   stroke: 1.2
   about: Double bass, bowed, 44.1 kHz (TinySOL, CC BY 4.0). Foundation of the strings; set players 3 to 6 for a section.
 trombone44:
+  motion: 1.0
   checkpoint: weights/trombone44.pt
   level: 5.2
   legato: true
@@ -192,6 +205,7 @@ trombone44:
   stroke: 0.8
   about: Trombone, 44.1 kHz (TinySOL, CC BY 4.0). Solemn chords when soft, brassy menace when loud. players 3 for a section.
 clarinet44:
+  motion: 0.5
   checkpoint: weights/clarinet44.pt
   level: 2.09
   legato: true
@@ -208,6 +222,7 @@ clarinet44:
   stroke: 0.8
   about: Clarinet, 44.1 kHz (TinySOL, CC BY 4.0). Hollow and dark when low, clear when high; quiet melodies and inner voices.
 viola44:  # misses the energy limit of E8 (2.01 times, limit 2); the user listened and approved it
+  motion: 1.0
   checkpoint: weights/viola44.pt
   swell: 2.0
   bow: 12
@@ -227,6 +242,7 @@ viola44:  # misses the energy limit of E8 (2.01 times, limit 2); the user listen
   stroke: 1.2
   about: Viola, 44.1 kHz (TinySOL, CC BY 4.0). Dark middle voice of the strings; set players 6 to 10 for a section.
 accordion44:  # misses the energy limit of E8 (2.21 times, limit 2); the user listened and approved it
+  motion: 1.0
   checkpoint: weights/accordion44.pt
   level: 2.98
   legato: true
@@ -240,28 +256,6 @@ accordion44:  # misses the energy limit of E8 (2.21 times, limit 2); the user li
   alive: 0.08
   stroke: 0.8
   about: Accordion, 44.1 kHz (TinySOL, CC BY 4.0). Reedy and steady; town and folk melodies, sustained chords.
-spiccato44:
-  checkpoint: weights/spiccato44.pt
-  level: 3.0
-  rings: 1.4
-  held: 1.4
-  decays: true
-  reverb: 0.3
-  low_cut: 35
-  dynamics: 2.0
-  stroke: 2.4
-  about: Short bowed strings from basses to violins, 44.1 kHz (VSCO 2 CE, CC0). Every note is one short stroke, so write eighths and sixteenths; driving battle patterns.
-pizzicato44:
-  checkpoint: weights/pizzicato44.pt
-  level: 4.8
-  rings: 1.9
-  held: 1.9
-  decays: true
-  reverb: 0.3
-  low_cut: 35
-  dynamics: 2.0
-  stroke: 2.5
-  about: Plucked strings from basses to violins, 44.1 kHz (VSCO 2 CE, CC0). Every note rings out by itself; light patterns and basses.
 # Choirs, computed from the shapes of twelve throats (`lnae.models.vocal_tract`), without weights. `voice` is the vowel;
 # `players` is the number of singers, at most 12.
 women_ah: &choir
@@ -320,3 +314,37 @@ men_oo:
   level: 5.01
   low_cut: 80
   about: Men's choir on 'oo', soft and dark, 44.1 kHz. 12 singers computed from MRI scans (CC0), no recordings. Slow, connected lines; no words.
+# Struck and plucked, measured partial by partial (`lnae.dsp.struck`). damping (s): how fast the damper silences middle C; without it notes ring.
+piano: {checkpoint: weights/piano.pt, struck: true, level: 2.03, damping: 0.25, undamped: 89, reverb: 0.15, low_cut: 25, strum: 4, about: "Upright piano in stereo, 44.1 kHz (VSCO 2, CC0). Natural decay, beating strings and hammer; warm when soft, bright when loud, so vary velocity from 35 to 115. pedal: 4 or 2 for ballads and arpeggios, none for tight pop and rock chords."}
+harp: {checkpoint: weights/harp.pt, struck: true, level: 0.72, reverb: 0.3, low_cut: 30, strum: 12, about: "Concert harp, 44.1 kHz (VSCO 2, CC0). Rings freely. Arpeggios, broken chords, single notes that colour a melody."}
+marimba: {checkpoint: weights/marimba.pt, struck: true, level: 1.2, reverb: 0.25, low_cut: 50, about: "Wooden marimba, warm and short, 44.1 kHz (VSCO 2, CC0). Repeated patterns, playful or minimal music."}
+xylophone: {checkpoint: weights/xylophone.pt, struck: true, level: 1.45, reverb: 0.25, low_cut: 150, about: "Dry bright wooden bars, 44.1 kHz (VSCO 2, CC0). Doubles fast lines, comic or skeletal."}
+glockenspiel: {checkpoint: weights/glockenspiel.pt, struck: true, level: 0.62, reverb: 0.35, low_cut: 300, about: "Small steel bars that ring, 44.1 kHz (VSCO 2, CC0). Sparkle on top of a melody; few notes."}
+vibraphone: {checkpoint: weights/vibraphone.pt, struck: true, level: 1.1, damping: 0.5, reverb: 0.3, low_cut: 100, about: "Vibraphone, soft mallets when soft and hard when loud, 44.1 kHz (VCSL, CC0). Jazz and city pop chords, calm melodies; pedal: 4 lets it ring."}
+steelguitar: {checkpoint: weights/steelguitar.pt, struck: true, level: 1.83, damping: 0.15, reverb: 0.12, low_cut: 70, strum: 18, about: "Steel-string acoustic guitar with a pick, 44.1 kHz (Meta Open Sound, CC0). Strummed chords (strum 12 to 30, written E2 to E5) and picking; pedal: 4 lets picked chords ring."}
+cleanguitar: {checkpoint: weights/cleanguitar.pt, struck: true, level: 0.83, damping: 0.1, amp: true, drive: 0.12, reverb: 0.12, low_cut: 80, strum: 10, about: "Electric guitar through a clean amplifier, 44.1 kHz (FreePats, CC0). Arpeggios, funk chords (short notes, mute 0.3), soft leads; chorus and delay suit it."}
+driveguitar: {checkpoint: weights/cleanguitar.pt, struck: true, level: 0.8, damping: 0.08, amp: true, drive: 0.72, reverb: 0.06, low_cut: 90, strum: 4, about: "The same guitar through a distorted amplifier. Power chords (root, fifth, octave) from C2, and leads one note at a time. For a wide wall write it in two parts, pan -0.8 and 0.8, with slightly different voicings; a third part with mute: 0.7 chugs."}
+fingerbass: {checkpoint: weights/fingerbass.pt, struck: true, level: 0.72, damping: 0.1, reverb: 0.02, low_cut: 28, about: "Electric bass played with the fingers, round and warm, 44.1 kHz (Meta Open Sound, CC0). Pop, ballads, city pop; E1 to G3."}
+pickbass: {checkpoint: weights/pickbass.pt, struck: true, level: 0.87, damping: 0.08, reverb: 0.02, low_cut: 28, about: "Electric bass with a pick, punchy, 44.1 kHz (Meta Open Sound, CC0). Rock in eighths; drive 0.2 for grit, mute 0.4 for tight lines."}
+pizzicato44: {checkpoint: weights/pizzicato44.pt, struck: true, level: 6.61, reverb: 0.3, low_cut: 35, about: "Plucked strings of whole sections in stereo, from basses to violins, 44.1 kHz (VSCO 2 CE, CC0). Every note rings out by itself; light patterns and basses. It already is a section: `players` does nothing."}
+spiccato44: {checkpoint: weights/spiccato44.pt, struck: true, level: 3.48, reverb: 0.25, low_cut: 35, about: "Short bowed strokes of whole string sections in stereo, from basses to violins, 44.1 kHz (VSCO 2 CE, CC0). Every note is one short stroke, so write eighths and sixteenths; driving battle patterns. It already is a section: `players` does nothing."}
+# Synthesisers, computed (`lnae.dsp.synths`), without weights or recordings. `synth` is the name of the patch.
+supersaw: {synth: supersaw, level: 0.21, reverb: 0.2, low_cut: 130, about: "Seven detuned saws, wide and bright. The big chords and leads of artcore, trance and dance pop; duck it by the kick."}
+sawlead: {synth: sawlead, level: 0.27, reverb: 0.18, low_cut: 150, legato: true, vibrato: 14, about: "Cutting saw lead that glides between touching notes. Fast melodies; delay suits it."}
+chiplead: {synth: chiplead, level: 0.21, reverb: 0.1, low_cut: 150, about: "Pulse wave of old game consoles. Arpeggios, doubling of leads, retro."}
+synthpluck: {synth: synthpluck, level: 0.36, reverb: 0.22, low_cut: 130, about: "Short filtered pluck. Arpeggios in sixteenths and offbeat chords; velocity opens the filter."}
+synthpad: {synth: synthpad, level: 0.24, reverb: 0.4, low_cut: 150, about: "Slow wide pad behind everything; attack about half a second, so give it long chords. `gate` chops it."}
+subbass: {synth: subbass, level: 0.21, reverb: 0.0, low_cut: 25, about: "Almost pure sine below E2. Felt more than heard; put it under another bass."}
+reese: {synth: reese, level: 0.4, reverb: 0.03, low_cut: 28, legato: true, glide: 0.06, about: "Dark growling detuned bass of drum and bass and artcore. Long notes."}
+sawbass: {synth: sawbass, level: 0.32, reverb: 0.02, low_cut: 28, about: "Punchy filtered bass with a sub of its own. Eighths and offbeats."}
+bass808: {synth: bass808, level: 0.58, reverb: 0.0, low_cut: 25, legato: true, glide: 0.08, about: "Long falling drum bass of hip-hop and pop; touching notes slide."}
+synthkeys: {synth: synthkeys, level: 0.2, reverb: 0.2, low_cut: 90, strum: 6, about: "Electric piano by frequency modulation, bell-like when loud. Chords of ballads, city pop and pop verses; chorus suits it."}
+synthbell: {synth: synthbell, level: 0.22, reverb: 0.35, low_cut: 250, about: "Glassy bell that rings. High hooks and sparkle; one line, few notes."}
+riser: {synth: riser, level: 0.52, reverb: 0.25, low_cut: 150, about: "Noise and a tone that climb into the written pitch over the whole note. One long note before a drop."}
+faller: {synth: faller, level: 0.49, reverb: 0.3, low_cut: 100, about: "The same falling away. One long note on the first beat after a drop."}
+cymbalswell: {synth: cymbalswell, level: 0.4, reverb: 0.2, low_cut: 300, about: "Reversed cymbal; swells for the whole note and stops at its end. 1 to 4 beats before a strong beat."}
+radio: {synth: radio, level: 0.85, reverb: 0.05, low_cut: 200, about: "Radio static between two stations: torn hiss, crackle, a wandering whistle. Fills its written length, like the four below; the pitch moves the colour (C4 normal), velocity makes it denser."}
+vinyl: {synth: vinyl, level: 2.76, reverb: 0.0, low_cut: 30, about: "Dust and motor of an old record. One note as long as the section, quietly, under lo-fi and sad pieces."}
+spark: {synth: spark, level: 1.07, reverb: 0.1, low_cut: 200, about: "Loose cable, electric arc that buzzes and snaps. Machines, horror, or short notes as a rhythm."}
+zap: {synth: zap, level: 0.83, reverb: 0.15, low_cut: 60, about: "Electric shock: one strike that falls in pitch, then sparks dying away. Accents, before a drop, hits in a game."}
+glitch: {synth: glitch, level: 0.46, reverb: 0.02, low_cut: 120, about: "Broken digital data: stuck loops, stepped noise, silence. Fills of a beat or two in artcore; whole notes for a failing machine."}

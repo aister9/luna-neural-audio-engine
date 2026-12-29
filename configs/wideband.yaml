@@ -2,7 +2,7 @@
 # Settings other than these come from configs/wideband_play.yaml. Both datasets are CC BY 4.0.
 # `moving` follows vibrato. `all_notes: false` holds notes out, which the first two did.
 trumpet44: {tinysol: Trumpet in C, all_notes: false}
-violin44: {tinysol: Violin, moving: true}
+violin44: {tinysol: Violin, moving: true, steps: 30000}  # the published one: 15,000 steps, then 15,000 more (E15)
 viola44: {tinysol: Viola, moving: true, steps: 30000}
 cello44: {tinysol: Cello, moving: true, steps: 30000}
 contrabass44: {tinysol: Contrabass, moving: true, steps: 30000}
@@ -21,6 +21,7 @@ soprano2: {vocalset: female2, steps: 30000}
 tenor: {vocalset: male3, steps: 30000}
 baritone: {vocalset: male1, steps: 30000}
 # Short strings of VSCO 2 CE (CC0): folder: [lowest, highest pitch]. Second takes are held out for validation.
+# spiccato44 and pizzicato44 are no longer published from here: weights/ has the measured ones of configs/struck.yaml (E17).
 spiccato44:
   short: {Strings/Solo Contrabass/Spic: [24, 35], Strings/Cello Section/spic: [36, 54],
           Strings/Viola Section/spic: [55, 63], Strings/Violin Section/Spic: [64, 96]}
